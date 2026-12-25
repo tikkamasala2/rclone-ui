@@ -36,6 +36,9 @@ type QueueState struct {
 	Held         int   `json:"held"`
 	WaitingBytes int64 `json:"waitingBytes"`
 	SizesKnown   bool  `json:"sizesKnown"`
+	// Growing is set while a folder is still to be listed, so that there are more items than
+	// these counts say.
+	Growing bool `json:"growing"`
 	// Transfers counts the open transfers.
 	Transfers int `json:"transfers"`
 	// Unpausable lists the running syncs, bisyncs and whole folders, which the pause can't stop.
@@ -88,6 +91,8 @@ type PendingGroup struct {
 	Running     int                  `json:"running"`
 	Done        int                  `json:"done"` // the failed ones too
 	Total       int                  `json:"total"`
+	// Growing is set while Total is still to grow.
+	Growing bool `json:"growing"`
 	// QueuePosition is as in Transfer: 0 for a transfer that doesn't wait.
 	QueuePosition int  `json:"queuePosition"`
 	WholeHeld     bool `json:"wholeHeld"`
@@ -179,6 +184,7 @@ func (s *Service) Queue() QueueState {
 		q.Held += c.Held
 		q.WaitingBytes += c.WaitingBytes
 		q.SizesKnown = q.SizesKnown && c.SizesKnown
+		q.Growing = q.Growing || c.Growing
 		if s.running[id] == nil {
 			continue
 		}
@@ -239,7 +245,7 @@ func (s *Service) Pending(q PendingQuery) PendingPage {
 		page.Groups = append(page.Groups, PendingGroup{
 			Transfer: id, Seq: p.seq, Operation: p.rw.operation, Action: action,
 			Destination: p.rw.destination, Waiting: c.Waiting, Held: c.Held, Running: c.Running,
-			Done: done, Total: done + c.Waiting + c.Held + c.Running + c.Listing,
+			Done: done, Total: done + c.Waiting + c.Held + c.Running + c.Listing, Growing: c.Growing,
 			QueuePosition: places[id], WholeHeld: state.Whole && c.Waiting == 0, Restored: state.Restored,
 			// A waiting transfer can be held whole, also one whose order can't change.
 			Pausable:      !p.free && (p.board.Holdable() || s.queue.has(id) && c.Waiting > 0),

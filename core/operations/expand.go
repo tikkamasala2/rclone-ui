@@ -12,6 +12,10 @@ package operations
 // that rclone would follow with a change (a new modification time, or on some backends a removal
 // and a new upload) is made in the file's own turn, right before the copy that it asks for.
 //
+// Files that appear in the source while the transfer is open are looked for before the last
+// pass, and queued like the others, in at most lateRounds rounds. What is left then, and a file
+// whose name differs only in case or form from one that is already known, is reported.
+//
 // A folder is only split when this gives the same result as CopyDir. When in doubt it runs as one
 // (see mayExpand and splittable).
 
@@ -33,14 +37,20 @@ import (
 	"github.com/rclone/rclone/fs/fserrors"
 	"github.com/rclone/rclone/fs/march"
 	rcops "github.com/rclone/rclone/fs/operations"
+	"github.com/rclone/rclone/fs/walk"
 	"github.com/rclone/rclone/lib/transform"
 	"golang.org/x/text/unicode/norm"
 
+	"github.com/rclone/rclone-ui/core/errs"
+	"github.com/rclone/rclone-ui/core/i18n"
 	"github.com/rclone/rclone-ui/core/rclone"
 )
 
 // A file that was listed longer ago than this is looked up again before it is copied.
 var staleAfter = 5 * time.Minute
+
+// lateRounds is how many times files that have appeared in the source are queued.
+const lateRounds = 3
 
 // splitOptions are the options that a split folder obeys as CopyDir does. Any other one keeps
 // every folder of the plan whole.
@@ -193,6 +203,9 @@ type folderRun struct {
 	check  context.Context // of the listing's comparisons: a dry run
 	view   listing
 
+	// only is set after the first listing: the files that a later one is to queue.
+	only map[string]bool
+
 	mu sync.Mutex
 	// The errors of files, in rclone's order of precedence: fatal, plain, not to be retried.
 	fatal, plain, noRetry error
@@ -210,6 +223,9 @@ type listing struct {
 	seen bool
 	at   map[string]time.Time    // when the listing of each source folder began
 	dirs map[string]fs.Directory // the source's subfolders
+	// known holds the source's files that a listing has dealt with, listed the folders that the
+	// first one has read, and first the folders that it has found.
+	known, listed, first map[string]bool
 	// unlisted holds the destination folders that couldn't be listed, without case: a file
 	// under one of them may well be there.
 	unlisted map[string]bool
@@ -227,16 +243,20 @@ func (p Plan) runFolder(ctx context.Context, i int, id string, s Step, rec *Reco
 	board.Open(id)
 	f := &folderRun{
 		step: s, i: i, id: id, rec: rec, board: board, src: src, dst: dst, touched: map[string]bool{},
-		view: listing{at: map[string]time.Time{}, dirs: map[string]fs.Directory{}, unlisted: map[string]bool{}},
+		view: listing{
+			at: map[string]time.Time{}, dirs: map[string]fs.Directory{}, known: map[string]bool{},
+			listed: map[string]bool{}, unlisted: map[string]bool{},
+		},
 	}
 	f.ctx, f.cancel = context.WithCancel(ctx)
 	defer func() {
 		f.cancel()
 		board.Drain(id)
 		removed := board.Removed(id)
+		emptied := board.Emptied(id)
 		partial := f.isPartial()
 		rec.update(i, func(r *StepRecord) {
-			r.Partial, r.Removed = partial, len(removed)
+			r.Partial, r.Removed, r.Emptied = partial, len(removed), emptied
 			if len(removed) > 0 {
 				r.Except = slices.Concat(s.Except, removed)
 			}
@@ -250,12 +270,13 @@ func (p Plan) runFolder(ctx context.Context, i int, id string, s Step, rec *Reco
 	compared := newStats(ctx, group, "check", i)
 	defer rclone.DeleteGroup(context.Background(), compared.group)
 	listErr := f.list(listed.group, compared.group)
+	f.view.firstDone()
 	board.Listed(id)
-	listErrors := listed.stats.GetErrors()
 	countErrors := func(n int64) { accounting.Stats(ctx).Errors(n) }
-	countErrors(compared.stats.GetErrors())
 	// cause is why the folder can't go on: a file's fatal error, or the stop of the job.
 	cause := func() error {
+		countErrors(listed.stats.GetErrors())
+		countErrors(compared.stats.GetErrors())
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		f.partial = true
@@ -264,20 +285,55 @@ func (p Plan) runFolder(ctx context.Context, i int, id string, s Step, rec *Reco
 		}
 		return ctx.Err()
 	}
+	if listErr != nil && !f.view.sawAny() && f.ctx.Err() == nil {
+		countErrors(listed.stats.GetErrors())
+		countErrors(compared.stats.GetErrors())
+		f.markPartial()
+		return listErr
+	}
+	// left are the files that appeared in the source and aren't copied, and kept is what the
+	// last check for them listed.
+	var left []string
+	var kept map[string]fs.DirEntries
+	for round := 0; ; round++ {
+		if f.ctx.Err() != nil || !board.Finish(f.ctx, id) {
+			return cause()
+		}
+		// A listing that failed makes the step fail, to be run again as a whole.
+		if listErr != nil || listed.stats.GetErrors() > 0 {
+			break
+		}
+		fresh, twins, found, err := f.recheck(listed.group)
+		if err != nil {
+			listErr = err
+			break
+		}
+		if len(fresh) == 0 || round == lateRounds {
+			left, kept = append(twins, fresh...), found
+			break
+		}
+		f.only = map[string]bool{}
+		for _, remote := range fresh {
+			f.only[remote] = true
+		}
+		board.Relist(id)
+		listErr = f.list(listed.group, compared.group)
+		board.Listed(id)
+	}
 	if f.ctx.Err() != nil {
-		countErrors(listErrors)
 		return cause()
 	}
+	listErrors := listed.stats.GetErrors()
+	countErrors(compared.stats.GetErrors())
 	if listErr != nil || listErrors > 0 {
 		f.markPartial()
 	}
-	if listErr != nil && !f.view.sawAny() {
-		countErrors(listErrors)
-		return listErr
-	}
-	if !board.Finish(f.ctx, id) {
-		countErrors(listErrors)
-		return cause()
+	var lateErr error
+	if n := len(left); n > 0 {
+		f.markPartial()
+		fs.Logf(f.src, "Added after the copy started and not copied: %q", left)
+		// i18n: Why a copied folder failed: the value is a number of files.
+		lateErr = errs.Sentence(i18n.MN("%d file was added after the copy started and wasn't copied. Run it again to copy it.", "%d files were added after the copy started and weren't copied. Run it again to copy them.", n, n))
 	}
 	f.mu.Lock()
 	fileErr := f.plain
@@ -291,7 +347,7 @@ func (p Plan) runFolder(ctx context.Context, i int, id string, s Step, rec *Reco
 	last := newStats(ctx, group, "dirs", i)
 	defer rclone.DeleteGroup(context.Background(), last.group)
 	lastCtx := accounting.WithStatsGroup(ctx, last.group)
-	lastErr := p.transferDir(lastCtx, s, f.withoutFiles(), dst)
+	lastErr := p.transferDir(lastCtx, s, f.withoutFiles(kept, f.view.newDirs(left)), f.forLastPass())
 	// setFolderTimes sets some of them again, which counts no second time.
 	checks, met := last.stats.GetChecks(), last.stats.GetErrors()
 	if ctx.Err() == nil {
@@ -310,7 +366,7 @@ func (p Plan) runFolder(ctx context.Context, i int, id string, s Step, rec *Reco
 		listErr = fmt.Errorf("couldn't list every file: %w", listed.stats.GetLastError())
 	}
 	var all []error
-	for _, err := range []error{fileErr, listErr, lastErr} {
+	for _, err := range []error{fileErr, listErr, lastErr, lateErr} {
 		if err != nil && !slices.ContainsFunc(all, func(have error) bool { return have.Error() == err.Error() }) {
 			all = append(all, err)
 		}
@@ -361,7 +417,7 @@ func (f *folderRun) list(group, compared string) error {
 			return nil, err
 		}
 		entries = leaveOut(entries, f.step.Except)
-		f.view.sawSource(dir, at, entries)
+		f.view.sawSource(dir, at, entries, f.only == nil)
 		return entries, nil
 	})
 	dst := newListedFs(f.dst, func(listCtx context.Context, dir string) (fs.DirEntries, error) {
@@ -387,7 +443,9 @@ func (f *folderRun) list(group, compared string) error {
 
 // SrcOnly is march's: an entry that only the source has.
 func (f *folderRun) SrcOnly(src fs.DirEntry) bool {
-	f.view.saw()
+	if !f.takes(src) {
+		return false
+	}
 	switch x := src.(type) {
 	case fs.Object:
 		// march says so too of each file in a folder that it couldn't list.
@@ -402,6 +460,16 @@ func (f *folderRun) SrcOnly(src fs.DirEntry) bool {
 	return false
 }
 
+// takes notes an entry of the source, and reports whether this listing is to deal with it.
+func (f *folderRun) takes(src fs.DirEntry) bool {
+	f.view.saw()
+	if _, ok := src.(fs.Object); ok && f.only != nil && !f.only[src.Remote()] {
+		return false
+	}
+	f.view.note(src)
+	return true
+}
+
 // DstOnly is march's. A copy leaves what only the destination has.
 func (f *folderRun) DstOnly(fs.DirEntry) bool { return false }
 
@@ -409,7 +477,9 @@ func (f *folderRun) DstOnly(fs.DirEntry) bool { return false }
 // A file that rclone would act on is an item: one that it would copy, and one whose time it would
 // bring up to date, which it decides in the file's turn.
 func (f *folderRun) Match(_ context.Context, dst, src fs.DirEntry) bool {
-	f.view.saw()
+	if !f.takes(src) {
+		return false
+	}
 	switch x := src.(type) {
 	case fs.Object:
 		o, ok := dst.(fs.Object)
@@ -618,19 +688,82 @@ func (f *folderRun) setFolderTimes(ctx context.Context) error {
 	return failed
 }
 
-// withoutFiles returns the source as the last pass is to see it: its folders, and none of its
-// files. A file that marks a folder as excluded stays, because hiding it would include the folder.
-func (f *folderRun) withoutFiles() fs.Fs {
-	return newListedFs(f.src, func(ctx context.Context, dir string) (fs.DirEntries, error) {
+// recheck lists the source once more for files that no listing has seen. It returns the ones to
+// queue, and the ones whose name is taken to be that of a file that is known: copying one of
+// those could overwrite it. kept holds what the last pass needs of each folder listed, so that
+// it needn't list it again, and can't find anything that wasn't looked at here.
+func (f *folderRun) recheck(group string) (fresh, twins []string, kept map[string]fs.DirEntries, err error) {
+	ctx := accounting.WithStatsGroup(f.ctx, group)
+	var mu sync.Mutex
+	var found []string
+	kept = map[string]fs.DirEntries{}
+	src := newListedFs(f.src, func(ctx context.Context, dir string) (fs.DirEntries, error) {
 		entries, err := f.src.List(ctx, dir)
 		if err != nil {
 			return nil, err
 		}
+		entries = leaveOut(entries, f.step.Except)
 		markers := filter.GetConfig(ctx).Opt.ExcludeFile
-		return slices.DeleteFunc(entries, func(e fs.DirEntry) bool {
-			_, isDir := e.(fs.Directory)
-			return !isDir && !slices.Contains(markers, path.Base(e.Remote()))
+		mu.Lock()
+		defer mu.Unlock()
+		for _, e := range entries {
+			if _, isDir := e.(fs.Directory); isDir || slices.Contains(markers, path.Base(e.Remote())) {
+				kept[dir] = append(kept[dir], e)
+			}
+		}
+		if kept[dir] == nil {
+			kept[dir] = fs.DirEntries{}
+		}
+		return entries, nil
+	})
+	err = walk.ListR(ctx, src, "", false, -1, walk.ListObjects, func(entries fs.DirEntries) error {
+		mu.Lock()
+		defer mu.Unlock()
+		for _, e := range entries {
+			found = append(found, e.Remote())
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	fresh, twins = f.view.unknown(found, f.step.Except)
+	return fresh, twins, kept, nil
+}
+
+// withoutFiles returns the source as the last pass is to see it: its folders, without the ones in
+// hidden, and none of its files. A file that marks a folder as excluded stays, because hiding it
+// would include the folder. kept has the folders that are listed already.
+func (f *folderRun) withoutFiles(kept map[string]fs.DirEntries, hidden map[string]bool) fs.Fs {
+	return newListedFs(f.src, func(ctx context.Context, dir string) (fs.DirEntries, error) {
+		entries, ok := kept[dir]
+		if !ok {
+			var err error
+			if entries, err = f.src.List(ctx, dir); err != nil {
+				return nil, err
+			}
+		}
+		markers := filter.GetConfig(ctx).Opt.ExcludeFile
+		return slices.DeleteFunc(slices.Clone(entries), func(e fs.DirEntry) bool {
+			if _, isDir := e.(fs.Directory); isDir {
+				return hidden[e.Remote()]
+			}
+			return !slices.Contains(markers, path.Base(e.Remote()))
 		}), nil
+	})
+}
+
+// forLastPass returns the destination as the last pass is to see it. It lists folders that the
+// listing has listed, or found missing, a second time, which CopyDir doesn't: no file depends on
+// this one, so its failure is no failure of the copy, and the folder is taken to be new.
+func (f *folderRun) forLastPass() fs.Fs {
+	return newListedFs(f.dst, func(ctx context.Context, dir string) (fs.DirEntries, error) {
+		entries, err := f.dst.List(ctx, dir)
+		if err != nil && !errors.Is(err, fs.ErrorDirNotFound) && ctx.Err() == nil && !f.view.cantTell(dir) {
+			fs.Logf(f.dst, "Listing %q again failed, going on as CopyDir would: %v", dir, err)
+			return nil, fs.ErrorDirNotFound
+		}
+		return entries, err
 	})
 }
 
@@ -685,15 +818,112 @@ func (f *listedFs) List(ctx context.Context, dir string) (fs.DirEntries, error) 
 	return f.list(ctx, dir)
 }
 
-func (l *listing) sawSource(dir string, at time.Time, entries fs.DirEntries) {
+// sawSource records a listing of a source folder. With all, its files are all dealt with by the
+// listing; else only the ones that march is told of.
+func (l *listing) sawSource(dir string, at time.Time, entries fs.DirEntries, all bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.at[dir] = at
+	if all {
+		l.listed[dir] = true
+	}
 	for _, e := range entries {
-		if d, ok := e.(fs.Directory); ok {
-			l.dirs[d.Remote()] = d
+		switch x := e.(type) {
+		case fs.Directory:
+			if all {
+				l.dirs[x.Remote()] = x
+			}
+		default:
+			if all {
+				l.known[x.Remote()] = true
+			}
 		}
 	}
+}
+
+// firstDone keeps the folders that the first listing found.
+func (l *listing) firstDone() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.first = map[string]bool{}
+	for dir := range l.dirs {
+		l.first[dir] = true
+	}
+}
+
+func (l *listing) note(e fs.DirEntry) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	switch x := e.(type) {
+	case fs.Directory:
+		l.dirs[x.Remote()] = x
+	default:
+		l.known[x.Remote()] = true
+	}
+}
+
+// unknown sorts out the files of found that no listing has seen. except are left out on purpose,
+// and so are the files of a folder that the listing found and didn't read: rclone takes one of
+// two folders whose names it takes to be one.
+func (l *listing) unknown(found, except []string) (fresh, twins []string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	taken := map[string]bool{}
+	for remote := range l.known {
+		taken[foldPath(remote)] = true
+	}
+	for _, remote := range except {
+		taken[foldPath(remote)] = true
+	}
+	for _, remote := range found {
+		switch {
+		case l.known[remote] || slices.Contains(except, remote) || l.passedOver(remote):
+		case taken[foldPath(remote)]:
+			twins = append(twins, remote)
+		default:
+			fresh = append(fresh, remote)
+		}
+	}
+	return fresh, twins
+}
+
+func (l *listing) passedOver(remote string) bool {
+	for dir := path.Dir(remote); dir != "."; dir = path.Dir(dir) {
+		if l.first[dir] && !l.listed[dir] {
+			return true
+		}
+	}
+	return false
+}
+
+// newDirs returns the folders above files that the first listing didn't find, and that hold no
+// file that is dealt with.
+func (l *listing) newDirs(files []string) map[string]bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	held := map[string]bool{}
+	for remote := range l.known {
+		for dir := path.Dir(remote); dir != "."; dir = path.Dir(dir) {
+			held[dir] = true
+		}
+	}
+	out := map[string]bool{}
+	for _, remote := range files {
+		for dir := path.Dir(remote); dir != "."; dir = path.Dir(dir) {
+			if !l.first[dir] && !held[dir] {
+				out[dir] = true
+			}
+		}
+	}
+	return out
+}
+
+// cantTell reports whether the listing couldn't list the destination folder dir, or one above it.
+func (l *listing) cantTell(dir string) bool {
+	l.mu.Lock()
+	here := l.unlisted[foldPath(dir)]
+	l.mu.Unlock()
+	return here || l.missingIsUnknown(dir)
 }
 
 func (l *listing) saw() {

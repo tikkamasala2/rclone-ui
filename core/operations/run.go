@@ -48,6 +48,8 @@ type StepRecord struct {
 	// Partial is set on a split folder that didn't attempt or record every file, so that only
 	// the whole folder can be retried.
 	Partial bool
+	// Emptied is set on a split folder that every file was removed from.
+	Emptied bool
 }
 
 // Failures are recorded here because rclone keeps only the last maxCompleted snapshots of a

@@ -199,32 +199,39 @@ func progressOf(seq int64, stats *accounting.StatsInfo, done []accounting.Transf
 func ofBoard(p *bus.TransferProgress, plan operations.Plan, board *operations.Board, paused bool) {
 	c := board.Counts()
 	p.Waiting, p.Held, p.Skipped, p.Listing = c.Waiting, c.Held, c.Skipped, c.Listing
-	// A folder that still lists has more to come, also once it has files.
-	if board.Listing() {
+	// A folder that still lists, or waits to be listed, has more to come.
+	if c.Growing {
 		p.Listing = max(p.Listing, 1)
 	}
 	p.Paused = board.Idle() || paused && board.Pauses() && !plan.Whole() && !board.RunningFolder()
 	p.SizesKnown = true
 	if !plan.Whole() && (len(plan.Steps) > 1 || board.Split()) {
 		running, _ := board.List(operations.Filter{States: []operations.ItemState{operations.ItemRunning}}, 0, 0)
-		p.SizesKnown = c.SizesKnown && !slices.ContainsFunc(running, func(it operations.Item) bool { return it.Folder })
+		p.SizesKnown = c.SizesKnown && !c.Growing && !slices.ContainsFunc(running, func(it operations.Item) bool { return it.Folder })
 		settled := c.Done + c.Failed
 		p.Files = int64(settled)
 		p.TotalFiles = int64(settled + c.Running + c.Waiting + c.Held + c.Listing)
-		total := p.Bytes + c.WaitingBytes
+		total := p.Bytes + c.WaitingBytes + c.HeldBytes
 		for _, t := range p.Transferring {
 			total += max(t.Size-t.Bytes, 0)
 		}
 		p.TotalBytes, p.Pct, p.ETASeconds = total, 0, nil
 		switch {
+		case c.Growing:
+			// A share of a total that grows would run backwards.
 		case p.SizesKnown && total > 0:
 			p.Pct = int(min(100, p.Bytes*100/total))
+			// What is held takes no time until it is resumed.
 			if p.Speed > 0 {
-				eta := int64(math.Round(float64(total-p.Bytes) / p.Speed))
+				eta := int64(math.Round(float64(total-c.HeldBytes-p.Bytes) / p.Speed))
 				p.ETASeconds = &eta
 			}
 		case p.TotalFiles > 0:
 			p.Pct = int(p.Files * 100 / p.TotalFiles)
+		}
+		// Items without a size would add nothing to the total.
+		if c.Waiting+c.Held > 0 {
+			p.Pct = min(p.Pct, 99)
 		}
 	}
 	if p.Paused {

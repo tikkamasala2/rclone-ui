@@ -22,6 +22,8 @@ type outcome struct {
 	Removed int              `json:"removed,omitempty"`
 	// Partial lists the split steps that can only be retried as a whole.
 	Partial []int `json:"partial,omitempty"`
+	// Emptied lists the split steps that every file was removed from.
+	Emptied []int `json:"emptied,omitempty"`
 }
 
 func outcomeOf(rec *operations.Record) outcome {
@@ -37,6 +39,9 @@ func outcomeOf(rec *operations.Record) outcome {
 		out.Removed += s.Removed
 		if s.Partial {
 			out.Partial = append(out.Partial, i)
+		}
+		if s.Emptied {
+			out.Emptied = append(out.Emptied, i)
 		}
 	}
 	return out
@@ -117,8 +122,8 @@ func stateOf(jobErr i18n.Text, out outcome) (State, i18n.Text) {
 	if !jobErr.IsZero() {
 		return StateFailed, jobErr
 	}
-	// Every step was removed from the queue, so nothing was done.
-	if len(out.Skipped) > 0 && len(out.Skipped) == len(out.Errors) {
+	// Every step, or every file of it, was removed from the queue, so nothing was done.
+	if n := len(out.Skipped) + len(out.Emptied); n > 0 && n == len(out.Errors) {
 		return StateStopped, i18n.Text{}
 	}
 	return StateCompleted, i18n.Text{}

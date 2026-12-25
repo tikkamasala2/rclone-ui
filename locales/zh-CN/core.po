@@ -92,6 +92,12 @@ msgid "%d file not uploaded yet"
 msgid_plural "%d files not uploaded yet"
 msgstr[0] "%d 个文件尚未上传"
 
+#. Why a copied folder failed: the value is a number of files.
+#: core/operations/expand.go
+msgid "%d file was added after the copy started and wasn't copied. Run it again to copy it."
+msgid_plural "%d files were added after the copy started and weren't copied. Run it again to copy them."
+msgstr[0] "复制开始后新增了 %d 个文件，未被复制。请重新运行以复制它们。"
+
 #: app/launcher/engine/providers/progress.go
 msgid "%d h ago"
 msgid_plural "%d h ago"

@@ -35,6 +35,7 @@ import {
     finishingExplained,
     finishingWords,
     queueWords,
+    shareDone,
     speedWords,
     timeLeft,
     totalsOf,
@@ -143,7 +144,8 @@ export default function TransfersBar({
     const { queue } = useQueueState()
     const { transfers: active } = useActiveTransfers()
     const live = useLiveNumbers(active.length > 0)
-    const { bytes, totalBytes, speed, eta, finishingSince } = totalsOf(live, active)
+    const totals = totalsOf(live, active)
+    const { totalBytes, speed, eta, finishingSince } = totals
     const words = queueWords(queue)
 
     const { items: tracked } = useTracked(trackedIds)
@@ -222,7 +224,7 @@ export default function TransfersBar({
                             {!queue?.paused && totalBytes > 0 && (
                                 <ToneProgress
                                     tone="blue"
-                                    value={bytes / totalBytes}
+                                    value={shareDone(totals)}
                                     label={t`Overall transfer progress`}
                                     className="hidden w-24 lg:block xl:w-40 shrink-0"
                                 />

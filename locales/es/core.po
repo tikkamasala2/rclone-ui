@@ -103,6 +103,13 @@ msgid_plural "%d files not uploaded yet"
 msgstr[0] "%d archivo aún sin subir"
 msgstr[1] "%d archivos aún sin subir"
 
+#. Why a copied folder failed: the value is a number of files.
+#: core/operations/expand.go
+msgid "%d file was added after the copy started and wasn't copied. Run it again to copy it."
+msgid_plural "%d files were added after the copy started and weren't copied. Run it again to copy them."
+msgstr[0] "Se añadió %d archivo después de que empezara la copia y no se copió. Ejecútala de nuevo para copiarlo."
+msgstr[1] "Se añadieron %d archivos después de que empezara la copia y no se copiaron. Ejecútala de nuevo para copiarlos."
+
 #: app/launcher/engine/providers/progress.go
 msgid "%d h ago"
 msgid_plural "%d h ago"

@@ -60,7 +60,11 @@ type Filter struct {
 
 type Counts struct {
 	Waiting, Held, Running, Done, Failed, Skipped, Listing int
-	WaitingBytes                                           int64
+	// WaitingBytes and HeldBytes are what the items of those states are to transfer.
+	WaitingBytes, HeldBytes int64
+	// Growing is set while a folder is being listed, or waits to be, so that the number of items
+	// isn't known yet.
+	Growing bool
 	// SizesKnown is false while a waiting or held item has no size.
 	SizesKnown bool
 }
@@ -264,8 +268,8 @@ func (b *Board) free() bool {
 }
 
 // finishable reports whether f's last pass may start now. It doesn't while the queue is paused
-// or the transfer held, and a folder that files were removed from waits until nothing else runs
-// or waits, so that the removal can be undone until then.
+// or the transfer held, and a folder that files were removed from waits until nothing else runs,
+// waits or is held, so that the removal can be undone until then.
 func (b *Board) finishable(f *boardFolder) bool {
 	if f.listing || f.open > 0 || f.finishing || b.whole {
 		return false
@@ -276,7 +280,8 @@ func (b *Board) finishable(f *boardFolder) bool {
 	return f.boost || !b.stopped() && b.free()
 }
 
-// busy reports whether something runs or waits for its turn.
+// busy reports whether something runs, waits for its turn or is held, so that the transfer goes
+// on for now.
 func (b *Board) busy() bool {
 	for _, f := range b.folders {
 		if f.listing || f.finishing {
@@ -284,7 +289,7 @@ func (b *Board) busy() bool {
 		}
 	}
 	return len(b.running) > 0 || slices.ContainsFunc(b.pending, func(it *boardItem) bool {
-		return !it.claimed() && it.State == ItemWaiting
+		return !it.claimed()
 	})
 }
 
@@ -559,6 +564,33 @@ func (b *Board) Listed(id string) {
 		b.pending = without(b.pending, it)
 		b.changed()
 	}
+}
+
+// Relist takes a folder that Finish returned for back to listing, so that it takes files again.
+// Listed ends this.
+func (b *Board) Relist(id string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	it, ok := b.byID[id]
+	if !ok || it.folder == nil || it.folder.closed {
+		return
+	}
+	it.folder.finishing, it.folder.listing = false, true
+	if !slices.Contains(b.pending, it) {
+		b.pending = append(b.pending, it)
+	}
+	b.changed()
+}
+
+// Emptied reports whether every file of a split step was removed from the queue.
+func (b *Board) Emptied(id string) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	it, ok := b.byID[id]
+	if !ok || it.folder == nil {
+		return false
+	}
+	return it.folder.removals > 0 && it.folder.removals == it.folder.files
 }
 
 // Finish waits until every file of the folder has settled and its last pass may start, which
@@ -958,16 +990,21 @@ func (b *Board) Counts() Counts {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	c := Counts{SizesKnown: true, Done: b.filesDone, Failed: b.filesFailed, Skipped: b.filesSkip}
+	// A file that only waits for its comparison most likely transfers nothing.
+	bytes := func(it *boardItem) int64 {
+		if it.Item.file != nil && it.Item.file.check {
+			return 0
+		}
+		return max(it.Size, 0)
+	}
 	count := func(it *boardItem) {
 		switch it.State {
 		case ItemWaiting:
 			c.Waiting++
-			// A file that only waits for its comparison most likely transfers nothing.
-			if it.Item.file == nil || !it.Item.file.check {
-				c.WaitingBytes += max(it.Size, 0)
-			}
+			c.WaitingBytes += bytes(it)
 		case ItemHeld:
 			c.Held++
+			c.HeldBytes += bytes(it)
 		case ItemListing:
 			c.Listing++
 		case ItemRunning:
@@ -987,6 +1024,10 @@ func (b *Board) Counts() Counts {
 		if it.folder == nil || it.folder.files == 0 {
 			count(it)
 		}
+		if it.folder == nil && it.candidate && !b.noSplit &&
+			(it.State == ItemWaiting || it.State == ItemHeld || it.State == ItemRunning) {
+			c.Growing = true
+		}
 	}
 	// Skipped files are in filesSkip.
 	for _, it := range b.pending {
@@ -1001,7 +1042,7 @@ func (b *Board) Counts() Counts {
 	}
 	for _, f := range b.folders {
 		if f.listing {
-			c.SizesKnown = false
+			c.SizesKnown, c.Growing = false, true
 		}
 	}
 	return c

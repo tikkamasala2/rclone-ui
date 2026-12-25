@@ -172,6 +172,13 @@ function amountOf(transfer: Transfer): string[] {
     return parts
 }
 
+/** "3 of 45+ files", for a total that is still growing. */
+export function countOf(live: Pick<TransferProgress, 'files' | 'totalFiles'>): string {
+    const done = formatNumber(live.files)
+    const all = `${formatNumber(live.totalFiles)}+`
+    return t`${done} of ${all} files`
+}
+
 export function statusOf(transfer: Transfer, live: TransferProgress | null | undefined): string {
     switch (transfer.state) {
         case 'queued':
@@ -197,7 +204,10 @@ export function statusOf(transfer: Transfer, live: TransferProgress | null | und
             }
             const bytes = live?.bytes ?? 0
             const total = live?.totalBytes ?? 0
-            const parts = [total > 0 ? bytesOf(bytes, total) : formatBytes(bytes)]
+            // While folders are still listed, the total isn't known.
+            const growing = (live?.listing ?? 0) > 0
+            const parts = [total > 0 && !growing ? bytesOf(bytes, total) : formatBytes(bytes)]
+            if (growing && live) parts.push(countOf(live))
             if (live?.finishingSince) parts.push(finishingWords(live.finishingSince))
             if (live?.eta) {
                 const duration = formatDuration(live.eta * 1000)
@@ -233,7 +243,9 @@ export function standingOf(transfer: Transfer) {
     if (!ended) return null
     if (transfer.state !== 'stopped') return ended
     const stats = transfer.stats
-    const share = formatNumber(percent(stats?.bytes ?? 0, stats?.totalBytes ?? 0) / 100, {
+    // What wasn't listed yet isn't in the total, so it can't say that all was done.
+    const done = Math.min(99, percent(stats?.bytes ?? 0, stats?.totalBytes ?? 0))
+    const share = formatNumber(done / 100, {
         style: 'percent',
     })
     return {

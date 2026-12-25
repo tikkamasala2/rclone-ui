@@ -339,8 +339,8 @@ func putMemory(t *testing.T, remote string, names ...string) {
 	}
 }
 
-// A file that appears in the source after the listing isn't copied, so it can't overwrite one
-// whose name the destination takes to be the same.
+// A file that appears in the source after the listing is copied, unless it could overwrite one
+// whose name the destination takes to be the same; that one is reported.
 func TestSplitLateTwinInCase(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir+"/probe", "")
@@ -360,9 +360,12 @@ func TestSplitLateTwinInCase(t *testing.T) {
 	if err := r.wait(t); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]string{"a.txt": "a.txt", "sub/b.txt": "sub/b.txt", "held": "held"}
+	want := map[string]string{"a.txt": "a.txt", "sub/b.txt": "sub/b.txt", "held": "held", "later": "later"}
 	if d := diff(want, contents(t, dst)); d != "" {
 		t.Errorf("destination:\n%s", d)
+	}
+	if e := stepErrors(r.rec)[0]; !strings.HasPrefix(e, "2 files were added") {
+		t.Errorf("error %q", e)
 	}
 }
 
@@ -383,8 +386,8 @@ func TestSplitExceptIsExact(t *testing.T) {
 	}
 }
 
-// While the queue is paused or the transfer held, the last pass doesn't start, and it copies
-// nothing that wasn't listed.
+// While the queue is paused or the transfer held, the last pass doesn't start. A file that
+// appeared meanwhile is copied before it.
 func TestSplitLastPassWaits(t *testing.T) {
 	for _, how := range []string{"pause", "whole hold"} {
 		src, dst := filepath.ToSlash(t.TempDir()), filepath.ToSlash(t.TempDir())+"/to"
@@ -416,7 +419,7 @@ func TestSplitLastPassWaits(t *testing.T) {
 		} else {
 			b.Hold([]string{""}, false)
 		}
-		if err := r.wait(t); err != nil || !exists(dst+"/empty") || exists(dst+"/later") {
+		if err := r.wait(t); err != nil || !exists(dst+"/empty") || !exists(dst+"/later") {
 			t.Errorf("%s: %v %v", how, err, contents(t, dst))
 		}
 	}

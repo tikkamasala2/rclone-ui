@@ -315,6 +315,10 @@ msgstr ""
 msgid "{count} uploading"
 msgstr ""
 
+#: src/components/transfers/summary.ts
+msgid "{count} waiting"
+msgstr ""
+
 #. The day of the month, as an ordinal: "Photos runs every month on the 1st at 03:00."
 #: src/components/schedule/when.ts
 msgid "{day, selectordinal, one {{name} runs every month on the #st at {time}.} two {{name} runs every month on the #nd at {time}.} few {{name} runs every month on the #rd at {time}.} other {{name} runs every month on the #th at {time}.}}"
@@ -341,6 +345,10 @@ msgstr ""
 
 #: src/pages/Commander/TransfersBar.tsx
 msgid "{done, plural, one {# transferred} other {# transferred}}"
+msgstr ""
+
+#: src/pages/History/describe.ts
+msgid "{done} of {all} files"
 msgstr ""
 
 #. How much of a transfer has moved: "1.2 GB of 4 GB".
@@ -447,7 +455,7 @@ msgid "{listedCount, plural, one {Listing… # entry} other {Listing… # entrie
 msgstr ""
 
 #: src/components/transfers/QueuePane.tsx
-msgid "{lost, plural, one {# item couldn't be put back: its transfer has ended.} other {# items couldn't be put back: their transfer has ended.}}"
+msgid "{lost, plural, one {# item couldn't be put back: it's too late.} other {# items couldn't be put back: it's too late.}}"
 msgstr ""
 
 #. The time a transfer still needs, in minutes.
@@ -682,10 +690,6 @@ msgstr ""
 
 #: src/components/StopAllButton.tsx
 msgid "{waiting, plural, one {# waiting item won't be started.} other {# waiting items won't be started.}}"
-msgstr ""
-
-#: src/components/transfers/summary.ts
-msgid "{waiting, plural, one {# waiting} other {# waiting}}"
 msgstr ""
 
 #. How many watchers run.

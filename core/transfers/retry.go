@@ -29,6 +29,10 @@ type retrySource struct {
 	failed   []failedFile
 	recorded i18n.Text
 	errors   int64
+	// cut is set for a transfer that was stopped or interrupted. left is what was recorded of
+	// its steps, and ran that it had started.
+	cut, ran bool
+	left     *outcome
 }
 
 func (s *Service) retrySource(ctx context.Context, id string) (retrySource, error) {
@@ -39,8 +43,9 @@ func (s *Service) retrySource(ctx context.Context, id string) (retrySource, erro
 			state                  State
 			output, errText, final sql.NullString
 		)
-		err := tx.QueryRowContext(ctx, `SELECT request, state, job_output, error, final_stats
-			FROM transfers WHERE id = ?`, id).Scan(&request, &state, &output, &errText, &final)
+		err := tx.QueryRowContext(ctx, `SELECT request, state, job_output, error, final_stats,
+			started_ms IS NOT NULL FROM transfers WHERE id = ?`, id).
+			Scan(&request, &state, &output, &errText, &final, &src.ran)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -55,7 +60,11 @@ func (s *Service) retrySource(ctx context.Context, id string) (retrySource, erro
 		if src.plan, err = operations.ParsePlan([]byte(request)); err != nil {
 			return nil
 		}
-		if out, ok := parseOutcome([]byte(output.String)); ok && state != StateStopped && state != StateInterrupted {
+		src.cut = state == StateStopped || state == StateInterrupted
+		switch out, ok := parseOutcome([]byte(output.String)); {
+		case ok && src.cut:
+			src.left = &out
+		case ok:
 			src.out = &out
 		}
 		rows, err := tx.QueryContext(ctx, `SELECT src_fs, name, what, dst_fs, error, input
@@ -189,6 +198,9 @@ func retryPlan(src retrySource) []RetryItem {
 		}
 		return items
 	}
+	if src.cut {
+		return leftOver(src)
+	}
 
 	errorOf := func(i int) string {
 		if src.out != nil && i < len(src.out.Errors) {
@@ -229,6 +241,32 @@ func retryPlan(src retrySource) []RetryItem {
 		if e := errorOf(i); e != "" {
 			items = append(items, stepItem(i, src.out.leaveOut(i, st), e))
 		}
+	}
+	return items
+}
+
+// leftOver offers, of a transfer that was stopped or interrupted, each copy and move step that
+// isn't known to have succeeded, as a whole: what never started is recorded nowhere, and rclone
+// skips the files that have arrived. What was removed from the queue stays out.
+func leftOver(src retrySource) []RetryItem {
+	items := []RetryItem{}
+	out := src.left
+	for i, st := range src.plan.Steps {
+		switch st.Op {
+		case operations.OpCopy, operations.OpMove, operations.OpCopyFile, operations.OpMoveFile, operations.OpCopyURL:
+		default:
+			continue
+		}
+		err := ""
+		if out != nil && len(out.Errors) == len(src.plan.Steps) {
+			err = out.Errors[i]
+			// The errors of a transfer that never ran say nothing of a success.
+			if slices.Contains(out.Skipped, i) || slices.Contains(out.Emptied, i) ||
+				src.ran && err == "" && !slices.Contains(out.Partial, i) {
+				continue
+			}
+		}
+		items = append(items, stepItem(i, out.leaveOut(i, st), err))
 	}
 	return items
 }

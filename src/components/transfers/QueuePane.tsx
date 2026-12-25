@@ -98,8 +98,8 @@ function offerUndo(refs: ItemRef[], removed: number) {
             if (lost > 0) {
                 toastWarning(
                     plural(lost, {
-                        one: "# item couldn't be put back: its transfer has ended.",
-                        other: "# items couldn't be put back: their transfer has ended.",
+                        one: "# item couldn't be put back: it's too late.",
+                        other: "# items couldn't be put back: it's too late.",
                     })
                 )
             }

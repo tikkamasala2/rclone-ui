@@ -46,6 +46,8 @@ export type QueueGroup = {
     running: number
     done: number
     total: number
+    /** Set while folders are still to be listed, so that `total` is still growing. */
+    growing?: boolean
     /** 0 when the transfer is running. */
     queuePosition: number
     wholeHeld: boolean
@@ -219,7 +221,8 @@ export function groupTitle(group: QueueGroup): string {
 
 /** "8/35", with how many are paused when any are. */
 export function groupProgress(group: QueueGroup, roomy: boolean): string {
-    const share = `${formatNumber(group.done)}/${formatNumber(group.total)}`
+    const more = group.growing ? '+' : ''
+    const share = `${formatNumber(group.done)}/${formatNumber(group.total)}${more}`
     const held = group.held
     if (!roomy) return share
     if (group.finishingSince) return `${share} · ${finishingWords(group.finishingSince)}`

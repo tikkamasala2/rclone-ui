@@ -315,6 +315,10 @@ msgstr "{count} {attention}"
 msgid "{count} uploading"
 msgstr "{count} uploading"
 
+#: src/components/transfers/summary.ts
+msgid "{count} waiting"
+msgstr "{count} waiting"
+
 #. The day of the month, as an ordinal: "Photos runs every month on the 1st at 03:00."
 #: src/components/schedule/when.ts
 msgid "{day, selectordinal, one {{name} runs every month on the #st at {time}.} two {{name} runs every month on the #nd at {time}.} few {{name} runs every month on the #rd at {time}.} other {{name} runs every month on the #th at {time}.}}"
@@ -342,6 +346,10 @@ msgstr "{deleted, plural, one {# deleted} other {# deleted}}"
 #: src/pages/Commander/TransfersBar.tsx
 msgid "{done, plural, one {# transferred} other {# transferred}}"
 msgstr "{done, plural, one {# transferred} other {# transferred}}"
+
+#: src/pages/History/describe.ts
+msgid "{done} of {all} files"
+msgstr "{done} of {all} files"
 
 #. How much of a transfer has moved: "1.2 GB of 4 GB".
 #: src/pages/History/describe.ts
@@ -447,8 +455,8 @@ msgid "{listedCount, plural, one {Listing… # entry} other {Listing… # entrie
 msgstr "{listedCount, plural, one {Listing… # entry} other {Listing… # entries}}"
 
 #: src/components/transfers/QueuePane.tsx
-msgid "{lost, plural, one {# item couldn't be put back: its transfer has ended.} other {# items couldn't be put back: their transfer has ended.}}"
-msgstr "{lost, plural, one {# item couldn't be put back: its transfer has ended.} other {# items couldn't be put back: their transfer has ended.}}"
+msgid "{lost, plural, one {# item couldn't be put back: it's too late.} other {# items couldn't be put back: it's too late.}}"
+msgstr "{lost, plural, one {# item couldn't be put back: it's too late.} other {# items couldn't be put back: it's too late.}}"
 
 #. The time a transfer still needs, in minutes.
 #: src/components/transfers/summary.ts
@@ -685,10 +693,6 @@ msgstr "{value} (default)"
 #: src/components/StopAllButton.tsx
 msgid "{waiting, plural, one {# waiting item won't be started.} other {# waiting items won't be started.}}"
 msgstr "{waiting, plural, one {# waiting item won't be started.} other {# waiting items won't be started.}}"
-
-#: src/components/transfers/summary.ts
-msgid "{waiting, plural, one {# waiting} other {# waiting}}"
-msgstr "{waiting, plural, one {# waiting} other {# waiting}}"
 
 #. How many watchers run.
 #: src/pages/Watchers/status.ts

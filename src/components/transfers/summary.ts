@@ -6,16 +6,26 @@ import type { LiveNumbers } from '../../../lib/transfers'
 import { formatDuration } from '../../pages/History/describe'
 import type { QueueGroup, QueueItem } from './rows'
 
+/** The share of `totals` that is done, for a bar: never full while something is left. */
+export function shareDone({ bytes, totalBytes, unfinished }: Totals): number {
+    return Math.min(unfinished ? 0.99 : 1, bytes / totalBytes)
+}
+
 /** "8 in progress · 27 waiting · 3 paused", "Paused · 27 waiting", or "" when nothing is. */
 export function queueWords(queue: Transfers.QueueState | undefined): string {
     if (!queue) return ''
     const { paused, running, waiting, held } = queue
     const parts: string[] = []
     if (paused) parts.push(t({ message: 'Paused', context: 'state of the whole queue' }))
+    // Folders that aren't listed yet will add to what waits.
+    const more = queue.growing ? '+' : ''
     if (running > 0) {
         parts.push(plural(running, { one: '# in progress', other: '# in progress' }))
     }
-    if (waiting > 0) parts.push(plural(waiting, { one: '# waiting', other: '# waiting' }))
+    if (waiting > 0) {
+        const count = `${formatNumber(waiting)}${more}`
+        parts.push(t`${count} waiting`)
+    }
     if (held > 0) parts.push(plural(held, { one: '# paused', other: '# paused' }))
     return parts.join(' · ')
 }
@@ -24,6 +34,8 @@ export type Totals = {
     bytes: number
     /** 0 while a size is unknown, because a share of it would jump. */
     totalBytes: number
+    /** Set while something waits or is paused, so that nothing shows as all done. */
+    unfinished?: boolean
     speed: number
     /** Seconds, 0 when unknown or paused. */
     eta: number
@@ -47,6 +59,7 @@ export function totalsOf(live: LiveNumbers, open: readonly { id: string }[]): To
         totals.eta = Math.max(totals.eta, job.eta ?? 0)
         known &&= job.sizesKnown !== false
         paused ||= job.paused
+        if ((job.waiting ?? 0) + (job.held ?? 0) > 0) totals.unfinished = true
         // One that only waits has no file to finish.
         if (job.transferring.length === 0 && job.paused) continue
         jobs++

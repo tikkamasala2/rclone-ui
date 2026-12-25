@@ -43,7 +43,15 @@ import {
     finishingWords,
 } from '../../components/transfers/summary'
 import { WINDOWS, type WindowLook } from '../../routes'
-import { bytesOf, formatWhen, operationLabel, originOf, standingOf, timingOf } from './describe'
+import {
+    bytesOf,
+    countOf,
+    formatWhen,
+    operationLabel,
+    originOf,
+    standingOf,
+    timingOf,
+} from './describe'
 import { ArrowRotateLeftIcon, lookOfOperation, ORIGINS, STANDING_KIND } from './rows'
 
 type SectionKey = 'checking' | 'transferring' | 'transferred' | 'failed' | 'checked'
@@ -296,14 +304,24 @@ function Figures({
                     ? t({ message: 'Queued', context: 'state of a transfer' })
                     : live?.finishingSince
                       ? finishingWords(live.finishingSince)
-                      : formatNumber(percent(bytes, total) / 100, { style: 'percent' }),
-            sub: total > 0 ? bytesOf(bytes, total) : undefined,
+                      : live && live.listing > 0
+                        ? countOf(live)
+                        : formatNumber((live?.pct ?? percent(bytes, total)) / 100, {
+                              style: 'percent',
+                          }),
+            sub:
+                live && live.listing > 0
+                    ? formatBytes(bytes)
+                    : total > 0
+                      ? bytesOf(bytes, total)
+                      : undefined,
         })
         figures.push({
             label: t({ message: 'Speed', comment: 'Above how fast a transfer moves: "4 MB/s".' }),
             value: live?.finishingSince ? '—' : `${formatBytes(live?.speed ?? 0)}/s`,
         })
-        const all = live?.totalFiles ? formatNumber(live.totalFiles) : ''
+        const more = live && live.listing > 0 ? '+' : ''
+        const all = live?.totalFiles ? `${formatNumber(live.totalFiles)}${more}` : ''
         figures.push({
             label: files,
             value: formatNumber(counts.transferred),

@@ -718,6 +718,11 @@ export class PendingGroup {
     "total": number;
 
     /**
+     * Growing is set while Total is still to grow.
+     */
+    "growing": boolean;
+
+    /**
      * QueuePosition is as in Transfer: 0 for a transfer that doesn't wait.
      */
     "queuePosition": number;
@@ -765,6 +770,9 @@ export class PendingGroup {
         }
         if (!("total" in $$source)) {
             this["total"] = 0;
+        }
+        if (!("growing" in $$source)) {
+            this["growing"] = false;
         }
         if (!("queuePosition" in $$source)) {
             this["queuePosition"] = 0;
@@ -1032,6 +1040,12 @@ export class QueueState {
     "sizesKnown": boolean;
 
     /**
+     * Growing is set while a folder is still to be listed, so that there are more items than
+     * these counts say.
+     */
+    "growing": boolean;
+
+    /**
      * Transfers counts the open transfers.
      */
     "transfers": number;
@@ -1061,6 +1075,9 @@ export class QueueState {
         if (!("sizesKnown" in $$source)) {
             this["sizesKnown"] = false;
         }
+        if (!("growing" in $$source)) {
+            this["growing"] = false;
+        }
         if (!("transfers" in $$source)) {
             this["transfers"] = 0;
         }
@@ -1075,10 +1092,10 @@ export class QueueState {
      * Creates a new QueueState instance from a string or object.
      */
     static createFrom($$source: any = {}): QueueState {
-        const $$createField7_0 = $$createType23;
+        const $$createField8_0 = $$createType23;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("unpausable" in $$parsedSource) {
-            $$parsedSource["unpausable"] = $$createField7_0($$parsedSource["unpausable"]);
+            $$parsedSource["unpausable"] = $$createField8_0($$parsedSource["unpausable"]);
         }
         return new QueueState($$parsedSource as Partial<QueueState>);
     }
