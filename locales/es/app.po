@@ -422,6 +422,10 @@ msgstr "Termina en {h} h {min} min"
 msgid "{held, plural, one {# paused} other {# paused}}"
 msgstr "{held, plural, one {# en pausa} other {# en pausa}}"
 
+#: src/components/transfers/summary.ts
+msgid "{heldByUser, plural, one {Resume all, including # that you paused} other {Resume all, including # that you paused}}"
+msgstr "{heldByUser, plural, one {Reanudar todo, incluido # que pausaste} other {Reanudar todo, incluidos # que pausaste}}"
+
 #. A length of time: "2 h" is 2 hours.
 #: src/pages/History/describe.ts
 msgid "{hours} h"
@@ -3415,9 +3419,9 @@ msgstr "De lunes a viernes"
 msgid "Every weekday at {time}"
 msgstr "De lunes a viernes a las {time}"
 
-#: src/components/transfers/PauseButton.tsx
-msgid "Everything is paused. Resume all of it."
-msgstr "Todo está en pausa. Reanúdalo todo."
+#: src/components/transfers/QueuePane.tsx
+msgid "Everything is paused."
+msgstr "Todo está en pausa."
 
 #: src/components/transfers/TransferTable.tsx
 msgid "Expand {title}"
@@ -7323,6 +7327,10 @@ msgstr "Reanudar {name}"
 #: src/pages/Settings/StartupGroup.tsx
 msgid "Resume after logout or restart"
 msgstr "Reanudar tras cerrar sesión o reiniciar"
+
+#: src/components/transfers/summary.ts
+msgid "Resume all"
+msgstr "Reanudar todo"
 
 #: src/components/transfers/menu.ts
 msgid "Resume paused items"

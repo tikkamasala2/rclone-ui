@@ -89,13 +89,7 @@ func (u *ui) setTransfersPaused(on bool) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	var err error
-	if on {
-		err = u.apis.Transfers.SetPaused(ctx, true)
-	} else {
-		err = u.apis.Transfers.ResumeAll(ctx)
-	}
-	if err != nil {
+	if err := u.apis.Transfers.SetPaused(ctx, on); err != nil {
 		u.log.Error("pausing or resuming the transfers", "paused", on, "error", err)
 		interaction.Message(interaction.Error, "Rclone UI", rclone.ErrorOf(err).Localized().Message)
 	}

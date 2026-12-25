@@ -50,6 +50,14 @@ func (j *journal) Moving(item string, seen operations.Seen) {
 	}
 }
 
+// Moved marks an item as moved, at once: the board is written only every few seconds, and a move
+// that isn't known to be done runs again. It is one small row, so it costs little beside the move.
+func (j *journal) Moved(item string) {
+	seen, _ := j.Seen(item)
+	seen.Done = true
+	j.Moving(item, seen)
+}
+
 func keepMoving(ctx context.Context, tx *sql.Tx, id, item string, seen operations.Seen) error {
 	var open bool
 	err := tx.QueryRowContext(ctx, `SELECT ended_ms IS NULL FROM transfers WHERE id = ?`, id).Scan(&open)

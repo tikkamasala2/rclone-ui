@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 import { describe, expect, it } from 'vitest'
 import type { Transfers } from '../../../lib/core/types'
 import type { LiveNumbers } from '../../../lib/transfers'
@@ -5,8 +6,9 @@ import { itemWord, shareOf } from './rows'
 import {
     finishingCount,
     finishingWords,
-    offersResume,
+    offersResumeAll,
     queueWords,
+    resumeAllWords,
     totalsOf,
     withLive,
 } from './summary'
@@ -131,11 +133,18 @@ describe('a file whose data is all read', () => {
     })
 })
 
-describe('the button beside the queue', () => {
-    it('resumes when the queue is paused, or everything in it is', () => {
-        expect(offersResume(undefined)).toBe(false)
-        expect(offersResume(queue({ waiting: 2 }))).toBe(false)
-        expect(offersResume(queue({ paused: true, waiting: 2 }))).toBe(true)
-        expect(offersResume(queue({ held: 3, stalled: true }))).toBe(true)
+describe('Resume all', () => {
+    it('is offered only when everything is paused and the queue is not', () => {
+        expect(offersResumeAll(undefined)).toBe(false)
+        expect(offersResumeAll(queue({ waiting: 2 }))).toBe(false)
+        expect(offersResumeAll(queue({ paused: true, held: 3, stalled: true }))).toBe(false)
+        expect(offersResumeAll(queue({ held: 3, stalled: true }))).toBe(true)
+    })
+
+    it('says how many the user had paused', () => {
+        i18n.loadAndActivate({ locale: 'en', messages: {} })
+        expect(resumeAllWords(0)).toBe('Resume all')
+        expect(resumeAllWords(1)).toBe('Resume all, including 1 that you paused')
+        expect(resumeAllWords(3)).toBe('Resume all, including 3 that you paused')
     })
 })

@@ -48,6 +48,9 @@ type QueueState struct {
 	Transfers int `json:"transfers"`
 	// Stalled is set when everything that is pending is paused, so that nothing goes on.
 	Stalled bool `json:"stalled"`
+	// HeldByUser counts the items that the user has paused by hand, which only resuming them,
+	// or "Resume all", lets go.
+	HeldByUser int `json:"heldByUser"`
 	// Unsaved is set while a change of the queue isn't written.
 	Unsaved bool `json:"unsaved"`
 	// Unpausable lists the running syncs, bisyncs and whole folders, which the pause can't stop.
@@ -113,27 +116,41 @@ type PendingGroup struct {
 	// RunningFolder is set while a folder runs that no pause can stop.
 	RunningFolder bool `json:"runningFolder"`
 	Restored      bool `json:"restored"`
-	// OwnHeld counts the items of a restored transfer that the user had paused one by one, which
-	// resuming it leaves paused.
+	// OwnHeld counts the items that the user has paused, which resuming what came back leaves
+	// paused.
 	OwnHeld int `json:"ownHeld"`
 }
 
-// ResumeAll is Resume: it lifts the pause of the queue, and when everything that is pending is
-// paused all the same, lets all of it go.
+// ResumeRestored is the Resume of the "from last time" banner: what came back stops waiting, and
+// everything that the user paused stays paused.
+func (s *Service) ResumeRestored() error {
+	_, err := s.act(s.openRefs(), func(p *pending, _ []string, n *Changed) []*pending {
+		if p.board.LiftRestored() {
+			n.Changed++
+		}
+		return nil
+	})
+	return err
+}
+
+func (s *Service) openRefs() []ItemRef {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	refs := make([]ItemRef, 0, len(s.open))
+	for id := range s.open {
+		refs = append(refs, ItemRef{Transfer: id})
+	}
+	return refs
+}
+
+// ResumeAll is "Resume all": it lifts the pause of the queue and every pause that the user made of
+// a transfer or an item. Only an action that says so calls it.
 func (s *Service) ResumeAll() error {
 	var failed error
 	if s.Queue().Paused {
 		failed = s.SetPaused(false)
 	}
-	if !s.Queue().Stalled {
-		return failed
-	}
-	s.mu.Lock()
-	refs := make([]ItemRef, 0, len(s.open))
-	for id := range s.open {
-		refs = append(refs, ItemRef{Transfer: id})
-	}
-	s.mu.Unlock()
+	refs := s.openRefs()
 	// The first round ends the wait of a restored transfer, which leaves the pauses of single
 	// items, and the second ends those.
 	for range 2 {
@@ -229,6 +246,9 @@ func (s *Service) Queue() QueueState {
 		q.Running += c.Running
 		q.Waiting += c.Waiting
 		q.Held += c.Held
+		if !p.free {
+			q.HeldByUser += p.board.OwnHeld()
+		}
 		q.WaitingBytes += c.WaitingBytes
 		q.SizesKnown = q.SizesKnown && c.SizesKnown
 		q.Growing = q.Growing || c.Growing

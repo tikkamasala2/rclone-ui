@@ -112,7 +112,9 @@ func (s *Service) Retryable(ctx context.Context, id string) (Retryable, error) {
 		return Retryable{}, err
 	}
 	if r.Continued == nil {
-		r.Items = retryPlan(src)
+		if r.Items, err = s.retryItems(ctx, id, src); err != nil {
+			return Retryable{}, err
+		}
 	}
 	if len(r.Items) > 0 {
 		if err := retryOf(r.Items, src.plan).Check(); err != nil {
@@ -126,6 +128,68 @@ func (s *Service) Retryable(ctx context.Context, id string) (Retryable, error) {
 	}
 	r.General = generalErrors(src.recorded, src.plan, src.out, shown)
 	return r, nil
+}
+
+// retryItems is what a retry of id offers. A transfer that was stopped or interrupted may have been
+// carried on by others, and what one of them has done, or the user removed from it, isn't offered
+// again.
+func (s *Service) retryItems(ctx context.Context, id string, src retrySource) ([]RetryItem, error) {
+	items := retryPlan(src)
+	if !src.cut || len(items) == 0 {
+		return items, nil
+	}
+	rows, err := s.db.R.QueryContext(ctx, `WITH RECURSIVE later(id) AS (
+			SELECT id FROM transfers WHERE retry_of = ?
+			UNION SELECT t.id FROM transfers t JOIN later ON t.retry_of = later.id)
+		SELECT request, job_output, started_ms IS NOT NULL FROM transfers WHERE id IN (SELECT id FROM later)`, id)
+	if err != nil {
+		return nil, err
+	}
+	// A step is the same one in another plan when it goes from and to the same places.
+	same := func(st operations.Step) [6]string {
+		return [6]string{st.Op, st.Src, st.SrcRemote, st.Dst, st.DstRemote, st.URL}
+	}
+	gone, except := map[[6]string]bool{}, map[[6]string][]string{}
+	type after struct {
+		request string
+		output  sql.NullString
+		ran     bool
+	}
+	all, err := db.Collect(rows, func(r db.Scanner) (after, error) {
+		var x after
+		err := r.Scan(&x.request, &x.output, &x.ran)
+		return x, err
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, x := range all {
+		plan, err := operations.ParsePlan([]byte(x.request))
+		if err != nil {
+			continue
+		}
+		out, ok := parseOutcome([]byte(x.output.String))
+		ok = ok && len(out.Errors) == len(plan.Steps)
+		for i, st := range plan.Steps {
+			key := same(st)
+			except[key] = append(except[key], st.Except...)
+			if !ok {
+				continue
+			}
+			except[key] = append(except[key], out.Except[i]...)
+			if slices.Contains(out.Skipped, i) || slices.Contains(out.Emptied, i) ||
+				x.ran && out.Errors[i] == "" && !slices.Contains(out.Partial, i) {
+				gone[key] = true
+			}
+		}
+	}
+	items = slices.DeleteFunc(items, func(it RetryItem) bool { return gone[same(it.step)] })
+	for i, it := range items {
+		if more := except[same(it.step)]; len(more) > 0 {
+			items[i].step.Except = slices.Compact(slices.Sorted(slices.Values(slices.Concat(it.step.Except, more))))
+		}
+	}
+	return items, nil
 }
 
 // continued returns the open transfer that goes on from the interrupted one id, directly or
@@ -188,7 +252,10 @@ func (s *Service) Retry(ctx context.Context, id string, keys [][2]string) (Start
 	} else if on != nil {
 		return Started{}, errs.Errorf("Transfer #%d already goes on from this one", on.Seq)
 	}
-	items := retryPlan(src)
+	items, err := s.retryItems(ctx, id, src)
+	if err != nil {
+		return Started{}, err
+	}
 	if len(keys) > 0 {
 		items = slices.DeleteFunc(items, func(it RetryItem) bool { return !slices.Contains(keys, it.Key) })
 	}

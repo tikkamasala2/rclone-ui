@@ -14,6 +14,11 @@ type journal map[string]Seen
 
 func (j journal) Seen(id string) (Seen, bool) { s, ok := j[id]; return s, ok }
 func (j journal) Moving(id string, s Seen)    { j[id] = s }
+func (j journal) Moved(id string) {
+	s := j[id]
+	s.Done = true
+	j[id] = s
+}
 
 // A move whose source is missing counts as done only when that is proven.
 func TestMovedIsProven(t *testing.T) {
@@ -137,5 +142,57 @@ func TestEmptyPrefixOfARestoredStep(t *testing.T) {
 	}
 	if got := rec.Steps()[0].Err; got == nil || !strings.Contains(got.Error(), "The source can't be found") {
 		t.Errorf("%v", got)
+	}
+}
+
+// A move of a folder that was done just before a kill, and not recorded, says what is true.
+func TestAMoveThatMayHaveHappened(t *testing.T) {
+	src, dst := filepath.ToSlash(t.TempDir())+"/src", filepath.ToSlash(t.TempDir())
+	write(t, dst+"/a", "x")
+	p := Plan{V: PlanVersion, Steps: []Step{{Op: OpMove, Src: src, Dst: dst}}}
+	b := NewBoard(p)
+	b.SetJournal(journal{"0": {}})
+	rec := NewRecord(p)
+	if err := p.Run(context.Background(), "", rec, b); err != nil {
+		t.Fatal(err)
+	}
+	if got := rec.Steps()[0].Err; got == nil || !strings.Contains(got.Error(), "may have been moved") {
+		t.Errorf("%v", got)
+	}
+}
+
+// A folder that is left where a drive was mounted takes nothing: it is on the system's disk.
+func TestUnmountedDestination(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("drives have letters")
+	}
+	for _, op := range []string{OpCopy, OpMove, OpMoveFile, OpSync} {
+		src, left := filepath.ToSlash(t.TempDir()), filepath.ToSlash(t.TempDir())
+		write(t, src+"/a", "x")
+		s := Step{Op: op, Src: src, Dst: left, DstMount: left}
+		if op == OpMoveFile {
+			s.SrcRemote, s.DstRemote = "a", "a"
+		}
+		rec, err := runPlan(t, Plan{V: PlanVersion, Steps: []Step{s}})
+		got := rec.Steps()[0].Err
+		if got == nil || !strings.Contains(got.Error(), "The destination can't be found") {
+			t.Errorf("%s: %v %v", op, err, got)
+		}
+		if exists(left+"/a") || !exists(src+"/a") {
+			t.Errorf("%s: files went to the folder", op)
+		}
+	}
+}
+
+// A sync from a folder that is left of an unmounted drive would delete everything.
+func TestUnmountedSourceOfASync(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("drives have letters")
+	}
+	left, dst := filepath.ToSlash(t.TempDir()), filepath.ToSlash(t.TempDir())
+	write(t, dst+"/keep", "x")
+	_, err := runPlan(t, Plan{V: PlanVersion, Steps: []Step{{Op: OpSync, Src: left, Dst: dst, SrcMount: left}}})
+	if err == nil || !exists(dst+"/keep") {
+		t.Errorf("%v", err)
 	}
 }

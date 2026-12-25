@@ -327,8 +327,15 @@ func (s *Service) Recover(ctx context.Context, lastLogMS int64) error {
 			// Only an intact shutdown that no other build has run since has a say.
 			cont := intact && (x.resume || k.Continue && !x.ended)
 			state := k.BoardState
-			if marked && !same && planErr == nil {
-				if err := recordRemoved(ctx, tx, x.id, plan, []byte(x.output.String), state); err != nil {
+			// What the journal says is done is newer than the board's last write.
+			for item, seen := range moving[x.id] {
+				i, err := strconv.Atoi(item)
+				if seen.Done && err == nil && !slices.Contains(state.Done, i) {
+					state.Done, state.Finished = append(state.Done, i), state.Finished+1
+				}
+			}
+			if !same && planErr == nil && (marked || len(moving[x.id]) > 0) {
+				if err := recordLeft(ctx, tx, x.id, plan, []byte(x.output.String), state); err != nil {
 					return err
 				}
 			}
@@ -461,10 +468,11 @@ func (s *Service) requeue(ctx context.Context, todo []requeue) {
 	}
 }
 
-// recordRemoved writes what was removed from a transfer's queue into its outcome, where a retry
-// and History read it. A killed app wrote no outcome, and a retry would offer what was removed.
-func recordRemoved(ctx context.Context, tx *sql.Tx, id string, p operations.Plan, output []byte, state operations.BoardState) error {
-	if len(state.Skipped) == 0 {
+// recordLeft writes what was done, and what was removed from the queue, into the outcome of a
+// transfer that another goes on from, where a retry and History read it. A killed app wrote no
+// outcome, and the row that goes on leaves both out of its plan.
+func recordLeft(ctx context.Context, tx *sql.Tx, id string, p operations.Plan, output []byte, state operations.BoardState) error {
+	if len(state.Skipped)+len(state.Done) == 0 {
 		return nil
 	}
 	out, ok := parseOutcome(output)
@@ -474,6 +482,11 @@ func recordRemoved(ctx context.Context, tx *sql.Tx, id string, p operations.Plan
 			if !slices.Contains(state.Done, i) {
 				out.Errors[i] = i18n.Save(context.Canceled)
 			}
+		}
+	}
+	for _, i := range state.Done {
+		if i >= 0 && i < len(out.Errors) {
+			out.Errors[i] = ""
 		}
 	}
 	files := map[int][]string{}

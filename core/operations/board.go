@@ -778,15 +778,26 @@ func (b *Board) Pauses() bool {
 }
 
 // liftRestored ends the wait of a restored transfer. It reports that nothing else is to be let
-// go: the items that were held one by one stay held while others can run.
+// go: the items that were paused one by one stay paused, also when no other is left.
 func (b *Board) liftRestored() bool {
 	if !b.restored {
 		return false
 	}
 	b.restored = false
-	return !b.whole && (slices.ContainsFunc(b.pending, func(it *boardItem) bool {
-		return !it.claimed() && it.State == ItemWaiting
-	}) || slices.ContainsFunc(b.folders, func(f *boardFolder) bool { return f.listing }))
+	return !b.whole
+}
+
+// LiftRestored ends the wait of a restored transfer and keeps every pause that the user made, also
+// one of the whole transfer. It reports whether the transfer was waiting.
+func (b *Board) LiftRestored() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if !b.restored {
+		return false
+	}
+	b.restored = false
+	b.changed()
+	return true
 }
 
 // shown is the state that an item is listed and counted with. What waits for a restored transfer
@@ -805,34 +816,20 @@ func (b *Board) FinishedBefore() int {
 	return b.before
 }
 
-// OwnHeld counts the items of a restored transfer that were paused one by one, and stay paused
-// when it is resumed. There are none when nothing else would be left to run, because resuming then
-// lets them all go.
+// OwnHeld counts the items that the user has paused, one by one or with the whole transfer.
 func (b *Board) OwnHeld() int {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if !b.restored || b.whole {
-		return 0
-	}
-	others := slices.ContainsFunc(b.folders, func(f *boardFolder) bool { return f.listing })
 	n := 0
 	for _, it := range b.pending {
-		if it.claimed() {
-			continue
-		}
-		if it.State == ItemHeld {
+		if !it.claimed() && (it.State == ItemHeld || b.whole) {
 			n++
-		} else {
-			others = true
 		}
 	}
 	for _, state := range b.kept {
 		if state == ItemHeld {
 			n++
 		}
-	}
-	if !others {
-		return 0
 	}
 	return n
 }

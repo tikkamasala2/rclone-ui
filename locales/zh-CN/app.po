@@ -422,6 +422,10 @@ msgstr "剩余 {h} 小时 {min} 分钟"
 msgid "{held, plural, one {# paused} other {# paused}}"
 msgstr "{held, plural, other {# 项已暂停}}"
 
+#: src/components/transfers/summary.ts
+msgid "{heldByUser, plural, one {Resume all, including # that you paused} other {Resume all, including # that you paused}}"
+msgstr "{heldByUser, plural, other {全部继续（包括您暂停的 # 项）}}"
+
 #. A length of time: "2 h" is 2 hours.
 #: src/pages/History/describe.ts
 msgid "{hours} h"
@@ -3415,9 +3419,9 @@ msgstr "每个工作日"
 msgid "Every weekday at {time}"
 msgstr "每个工作日 {time}"
 
-#: src/components/transfers/PauseButton.tsx
-msgid "Everything is paused. Resume all of it."
-msgstr "所有项目均已暂停。全部继续。"
+#: src/components/transfers/QueuePane.tsx
+msgid "Everything is paused."
+msgstr "所有项目均已暂停。"
 
 #: src/components/transfers/TransferTable.tsx
 msgid "Expand {title}"
@@ -7323,6 +7327,10 @@ msgstr "恢复“{name}”"
 #: src/pages/Settings/StartupGroup.tsx
 msgid "Resume after logout or restart"
 msgstr "注销或重启后恢复运行"
+
+#: src/components/transfers/summary.ts
+msgid "Resume all"
+msgstr "全部继续"
 
 #: src/components/transfers/menu.ts
 msgid "Resume paused items"

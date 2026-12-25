@@ -3,6 +3,8 @@
 package operations
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"syscall"
@@ -22,7 +24,12 @@ func deviceOf(path string) (any, bool) {
 
 // mountOf returns where the file system that holds path is mounted, or "" for the root.
 func mountOf(path string) string {
+	// A destination may not be made yet: the nearest folder above it that is there says.
 	dir, err := filepath.EvalSymlinks(path)
+	for errors.Is(err, fs.ErrNotExist) && filepath.Dir(path) != path {
+		path = filepath.Dir(path)
+		dir, err = filepath.EvalSymlinks(path)
+	}
 	if err != nil || !filepath.IsAbs(dir) {
 		return ""
 	}

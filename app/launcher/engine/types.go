@@ -207,8 +207,8 @@ type Data struct {
 
 // Queue is the state of the transfer queue.
 type Queue struct {
-	// Paused is the pause of the whole queue, and Stalled that everything pending is paused.
-	Paused, Stalled bool
+	// Paused is the pause of the whole queue.
+	Paused bool
 	// Waiting counts the items that wait or are paused, and Restored those of them that came
 	// back after the app was closed.
 	Waiting, Restored int
@@ -218,7 +218,7 @@ type Queue struct {
 
 // Equal reports whether q and o say the same.
 func (q Queue) Equal(o Queue) bool {
-	return q.Paused == o.Paused && q.Stalled == o.Stalled && q.Waiting == o.Waiting && q.Restored == o.Restored && maps.Equal(q.Stopped, o.Stopped)
+	return q.Paused == o.Paused && q.Waiting == o.Waiting && q.Restored == o.Restored && maps.Equal(q.Stopped, o.Stopped)
 }
 
 type Remote struct {

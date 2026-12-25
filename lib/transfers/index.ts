@@ -72,9 +72,14 @@ export async function setTransfersPaused(on: boolean): Promise<void> {
     await api.SetPaused(on)
 }
 
-/** Lifts the pause of the queue, or resumes everything when all that is pending is paused. */
-export async function resumeTransfers(): Promise<void> {
+/** Lifts the pause of the queue, and every pause of a transfer or item that the user made. */
+export async function resumeAllTransfers(): Promise<void> {
     await api.ResumeAll()
+}
+
+/** Resumes what came back after the app was closed, and leaves what the user paused. */
+export async function resumeRestoredTransfers(): Promise<void> {
+    await api.ResumeRestored()
 }
 
 /** Pauses items, or resumes them. */

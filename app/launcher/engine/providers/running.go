@@ -208,7 +208,7 @@ func transferRunResults(q engine.Query, d *engine.Data) []engine.Result {
 		default:
 			subtitle += " · " + progress
 		}
-		_, pause := pauseAction(d.Queue.Paused || d.Queue.Stalled)
+		_, pause := pauseAction(d.Queue.Paused)
 		out = append(out, engine.Result{
 			ID: "run:transfers", Key: historyKey("transfers", "running"), Subtitle: subtitle,
 			Icon: icons.Transfers, Score: 132,
@@ -227,7 +227,7 @@ func pauseResults(q engine.Query, d *engine.Data) []engine.Result {
 	if len(q.Paths) > 0 {
 		return nil
 	}
-	paused := d.Queue.Paused || d.Queue.Stalled
+	paused := d.Queue.Paused
 	name, a := pauseAction(paused)
 	// i18n: What the launcher's Pause Transfers does.
 	subtitle := i18n.T("Files in progress finish. Nothing new starts.")
@@ -255,13 +255,7 @@ func pauseAction(paused bool) (i18n.Text, engine.Action) {
 			if c == nil {
 				return errNoCore
 			}
-			var err error
-			if paused {
-				err = c.ResumeAll(ctx)
-			} else {
-				err = c.SetPaused(ctx, true)
-			}
-			if err != nil {
+			if err := c.SetPaused(ctx, !paused); err != nil {
 				return err
 			}
 			if paused {

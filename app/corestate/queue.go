@@ -34,7 +34,7 @@ func IsPaused(t transfers.Transfer, q engine.Queue) bool {
 // queueOf sums up what the pages show of the queue. groups are every open transfer's, whatever
 // the page of items that they came with.
 func queueOf(s transfers.QueueState, groups []transfers.PendingGroup) engine.Queue {
-	q := engine.Queue{Paused: s.Paused, Stalled: s.Stalled, Waiting: s.Waiting + s.Held}
+	q := engine.Queue{Paused: s.Paused, Waiting: s.Waiting + s.Held}
 	for _, g := range groups {
 		if !g.Restored && !g.WholeHeld {
 			continue

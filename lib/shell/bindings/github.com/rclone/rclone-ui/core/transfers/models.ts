@@ -789,8 +789,8 @@ export class PendingGroup {
     "restored": boolean;
 
     /**
-     * OwnHeld counts the items of a restored transfer that the user had paused one by one, which
-     * resuming it leaves paused.
+     * OwnHeld counts the items that the user has paused, which resuming what came back leaves
+     * paused.
      */
     "ownHeld": number;
 
@@ -1117,6 +1117,12 @@ export class QueueState {
     "stalled": boolean;
 
     /**
+     * HeldByUser counts the items that the user has paused by hand, which only resuming them,
+     * or "Resume all", lets go.
+     */
+    "heldByUser": number;
+
+    /**
      * Unsaved is set while a change of the queue isn't written.
      */
     "unsaved": boolean;
@@ -1155,6 +1161,9 @@ export class QueueState {
         if (!("stalled" in $$source)) {
             this["stalled"] = false;
         }
+        if (!("heldByUser" in $$source)) {
+            this["heldByUser"] = 0;
+        }
         if (!("unsaved" in $$source)) {
             this["unsaved"] = false;
         }
@@ -1169,10 +1178,10 @@ export class QueueState {
      * Creates a new QueueState instance from a string or object.
      */
     static createFrom($$source: any = {}): QueueState {
-        const $$createField10_0 = $$createType23;
+        const $$createField11_0 = $$createType23;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("unpausable" in $$parsedSource) {
-            $$parsedSource["unpausable"] = $$createField10_0($$parsedSource["unpausable"]);
+            $$parsedSource["unpausable"] = $$createField11_0($$parsedSource["unpausable"]);
         }
         return new QueueState($$parsedSource as Partial<QueueState>);
     }

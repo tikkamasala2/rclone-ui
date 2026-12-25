@@ -422,6 +422,10 @@ msgstr "{h} h {min} min left"
 msgid "{held, plural, one {# paused} other {# paused}}"
 msgstr "{held, plural, one {# paused} other {# paused}}"
 
+#: src/components/transfers/summary.ts
+msgid "{heldByUser, plural, one {Resume all, including # that you paused} other {Resume all, including # that you paused}}"
+msgstr "{heldByUser, plural, one {Resume all, including # that you paused} other {Resume all, including # that you paused}}"
+
 #. A length of time: "2 h" is 2 hours.
 #: src/pages/History/describe.ts
 msgid "{hours} h"
@@ -3415,9 +3419,9 @@ msgstr "Every weekday"
 msgid "Every weekday at {time}"
 msgstr "Every weekday at {time}"
 
-#: src/components/transfers/PauseButton.tsx
-msgid "Everything is paused. Resume all of it."
-msgstr "Everything is paused. Resume all of it."
+#: src/components/transfers/QueuePane.tsx
+msgid "Everything is paused."
+msgstr "Everything is paused."
 
 #: src/components/transfers/TransferTable.tsx
 msgid "Expand {title}"
@@ -7323,6 +7327,10 @@ msgstr "Resume {name}"
 #: src/pages/Settings/StartupGroup.tsx
 msgid "Resume after logout or restart"
 msgstr "Resume after logout or restart"
+
+#: src/components/transfers/summary.ts
+msgid "Resume all"
+msgstr "Resume all"
 
 #: src/components/transfers/menu.ts
 msgid "Resume paused items"

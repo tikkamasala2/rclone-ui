@@ -503,27 +503,9 @@ func TestKeepAfterAKill(t *testing.T) {
 			if !removed() {
 				t.Fatal("the removed file was taken")
 			}
-			// A retry of the interrupted row, once that is over, leaves the removal out too.
-			r, err := s.Retryable(ctx, old)
-			if err != nil || len(r.Items) == 0 {
+			// Everything was done or removed, so the interrupted row has nothing to offer.
+			if r, err := s.Retryable(ctx, old); err != nil || len(r.Items) != 0 {
 				t.Fatal(r, err)
-			}
-			for _, it := range r.Items {
-				if strings.HasSuffix(it.Source, "/f5") {
-					t.Error("the removed file is offered again")
-				}
-			}
-			if op == "copy" {
-				if err := os.RemoveAll(dir + "/dst"); err != nil {
-					t.Fatal(err)
-				}
-				retry, err := s.Retry(ctx, old, nil)
-				if err != nil {
-					t.Fatal(err)
-				}
-				if done, err := waitEnded(deadline, s, retry.ID); err != nil || done.State != StateCompleted || !removed() || count() != 7 {
-					t.Fatal(done.State, done.Error, err, count())
-				}
 			}
 			for i := range 8 {
 				if i == 5 {

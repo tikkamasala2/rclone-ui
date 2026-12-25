@@ -30,9 +30,22 @@ export function queueWords(queue: Transfers.QueueState | undefined): string {
     return parts.join(' · ')
 }
 
-/** Whether the button beside the queue resumes: a queue with everything paused has nothing to pause. */
-export function offersResume(queue: Transfers.QueueState | undefined): boolean {
-    return !!queue && (queue.paused || !!queue.stalled)
+/**
+ * Whether "Resume all" is offered: everything is paused, although the queue itself isn't. The
+ * queue's own Resume never releases what was paused by hand.
+ */
+export function offersResumeAll(queue: Transfers.QueueState | undefined): boolean {
+    return !!queue && !queue.paused && !!queue.stalled
+}
+
+/** The name of "Resume all", which says what it releases of the pauses that the user made. */
+export function resumeAllWords(heldByUser: number): string {
+    return heldByUser > 0
+        ? plural(heldByUser, {
+              one: 'Resume all, including # that you paused',
+              other: 'Resume all, including # that you paused',
+          })
+        : t`Resume all`
 }
 
 export type Totals = {

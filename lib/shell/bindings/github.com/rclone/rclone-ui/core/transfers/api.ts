@@ -178,11 +178,18 @@ export function Queue(): $CancellablePromise<$models.QueueState> {
 }
 
 /**
- * ResumeAll lifts the pause of the queue, and when everything that is pending is paused all the
- * same, resumes all of it.
+ * ResumeAll lifts the pause of the queue and every pause that the user made.
  */
 export function ResumeAll(): $CancellablePromise<void> {
     return $Call.ByID(891484409);
+}
+
+/**
+ * ResumeRestored resumes what came back after the app was closed, and leaves every pause that the
+ * user made.
+ */
+export function ResumeRestored(): $CancellablePromise<void> {
+    return $Call.ByID(3131404804);
 }
 
 /**

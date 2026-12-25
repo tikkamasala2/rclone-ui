@@ -53,6 +53,8 @@ type Step struct {
 	Except []string `json:"except,omitempty"`
 	// SrcMount is where the drive or share that holds a local source was mounted.
 	SrcMount string `json:"srcMount,omitempty"`
+	// DstMount is the same for a local destination.
+	DstMount string `json:"dstMount,omitempty"`
 	// Again is set on a step that has been tried before, in this transfer or the one it goes on
 	// from or retries.
 	Again bool `json:"again,omitempty"`

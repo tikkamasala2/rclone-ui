@@ -3018,6 +3018,10 @@ msgstr "配置文件的密码已在应用之外更改，因此你的更改未保
 msgid "The connection to the server was lost. (%s)"
 msgstr "与服务器的连接已断开。（%s）"
 
+#: core/operations/missing.go
+msgid "The destination can't be found. If it is on a drive or server that isn't connected, connect it and retry."
+msgstr "找不到目标位置。如果它位于未连接的驱动器或服务器上，请连接后重试。"
+
 #: core/rclone/errors.go
 msgid "The file is too small for this remote's multipart upload. (%s)"
 msgstr "文件太小，无法使用此远程存储的分段上传。（%s）"
@@ -3124,6 +3128,10 @@ msgstr "源和目标相互重叠，无法在两者之间同步或移动文件。
 #: core/operations/missing.go
 msgid "The source can't be found. If it is on a drive or server that isn't connected, connect it and retry."
 msgstr "找不到来源。如果它位于未连接的驱动器或服务器上，请连接后重试。"
+
+#: core/operations/missing.go
+msgid "The source is no longer there. It may have been moved before Rclone UI closed: check the destination. If it is on a drive or server that isn't connected, connect it and retry."
+msgstr "来源已不在原处。它可能在 Rclone UI 关闭前已被移动：请检查目标位置。如果它位于未连接的驱动器或服务器上，请连接后重试。"
 
 #: core/notifications/webhooks.go
 msgid "The target's URL cannot be called."

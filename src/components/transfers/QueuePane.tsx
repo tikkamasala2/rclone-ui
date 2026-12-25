@@ -10,7 +10,9 @@ import {
     holdItems,
     type ItemRef,
     prioritizeItems,
-    resumeTransfers,
+    resumeAllTransfers,
+    resumeRestoredTransfers,
+    setTransfersPaused,
     skipItems,
     startItemsNow,
     stopTransfer,
@@ -25,7 +27,13 @@ import { toastSuccess, toastWarning } from '../toast'
 import { changeQueue } from './act'
 import { type Chosen, type Command, endsATransfer, goneWords } from './menu'
 import { pauseLimit, type QueueGroup, type QueueItem } from './rows'
-import { finishingCount, finishingWarning, withLive } from './summary'
+import {
+    finishingCount,
+    finishingWarning,
+    offersResumeAll,
+    resumeAllWords,
+    withLive,
+} from './summary'
 import TransferTable from './TransferTable'
 
 function call(command: Command, refs: ItemRef[]) {
@@ -258,7 +266,7 @@ export default function QueuePane({
                     <p className="flex-1 min-w-0 text-pretty">
                         <Trans>Paused. New transfers wait.</Trans>
                     </p>
-                    <NoticeButton onPress={() => changeQueue(resumeTransfers)}>
+                    <NoticeButton onPress={() => changeQueue(() => setTransfersPaused(false))}>
                         <Trans context="button that resumes all transfers">Resume</Trans>
                     </NoticeButton>
                 </Notice>
@@ -292,13 +300,23 @@ export default function QueuePane({
                         )}
                         <Trans>A file that was in progress starts over.</Trans>
                     </p>
-                    <NoticeButton onPress={() => change('resume', wholeRestored(), queued)}>
+                    <NoticeButton onPress={() => changeQueue(resumeRestoredTransfers)}>
                         <Trans context="button that resumes the transfers from last time">
                             Resume
                         </Trans>
                     </NoticeButton>
                     <NoticeButton onPress={removeRestored}>
                         <Trans>Remove</Trans>
+                    </NoticeButton>
+                </Notice>
+            )}
+            {offersResumeAll(queue) && (queue?.heldByUser ?? 0) > 0 && (
+                <Notice>
+                    <p className="flex-1 min-w-0 text-pretty">
+                        <Trans>Everything is paused.</Trans>
+                    </p>
+                    <NoticeButton onPress={() => changeQueue(resumeAllTransfers)}>
+                        {resumeAllWords(queue?.heldByUser ?? 0)}
                     </NoticeButton>
                 </Notice>
             )}

@@ -1,20 +1,34 @@
 import { Button, Tooltip } from '@heroui/react'
 import { t } from '@lingui/core/macro'
 import { Pause as PauseIcon, Play as PlayIcon } from '@zappicon/react'
-import { resumeTransfers, setTransfersPaused, useQueueState } from '../../../lib/transfers'
+import { resumeAllTransfers, setTransfersPaused, useQueueState } from '../../../lib/transfers'
 import { TIP } from '../look/tip'
 import { changeQueue } from './act'
-import { offersResume } from './summary'
+import { offersResumeAll, resumeAllWords } from './summary'
 
 /** Pauses the whole queue, or resumes it. `compact` leaves only the icon. */
 export default function PauseButton({ compact }: { compact?: boolean }) {
     const { queue } = useQueueState()
-    const paused = offersResume(queue)
+    const paused = !!queue?.paused
+    // The full button names it, in the place of a Pause that would have nothing to pause. The
+    // icon alone couldn't say what it releases, so it stays the queue's pause.
+    if (!compact && offersResumeAll(queue)) {
+        return (
+            <Button
+                size="sm"
+                variant="flat"
+                radius="md"
+                onPress={() => changeQueue(resumeAllTransfers)}
+                startContent={<PlayIcon className="size-4 shrink-0" variant="filled" />}
+                data-focus-visible="false"
+            >
+                {resumeAllWords(queue?.heldByUser ?? 0)}
+            </Button>
+        )
+    }
     const label = paused ? t`Resume transfers` : t`Pause transfers`
     const tip = paused
-        ? queue?.paused
-            ? t`Start what is waiting.`
-            : t`Everything is paused. Resume all of it.`
+        ? t`Start what is waiting.`
         : t`Files already in progress finish. Nothing new starts, also not from watchers and schedules.`
     const Icon = paused ? PlayIcon : PauseIcon
     return (
@@ -31,9 +45,7 @@ export default function PauseButton({ compact }: { compact?: boolean }) {
                 radius="md"
                 aria-label={label}
                 isDisabled={!queue}
-                onPress={() =>
-                    changeQueue(() => (paused ? resumeTransfers() : setTransfersPaused(true)))
-                }
+                onPress={() => changeQueue(() => setTransfersPaused(!paused))}
                 startContent={
                     compact ? undefined : <Icon className="size-4 shrink-0" variant="filled" />
                 }

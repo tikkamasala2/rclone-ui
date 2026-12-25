@@ -27,7 +27,7 @@ func TestResumeAll(t *testing.T) {
 	if tr := f.wait(st.ID); tr.State != StateCompleted || len(present(dst, "a", "b")) != 2 {
 		t.Fatal(tr.State)
 	}
-	// With something left to run, only the pause of the queue is lifted.
+	// It releases what was paused by hand, also with other things waiting.
 	f.pause(true)
 	q, qdst := filePlan(t, "a", "b")
 	next := f.plan(q)
@@ -38,10 +38,7 @@ func TestResumeAll(t *testing.T) {
 	if err := f.s.ResumeAll(); err != nil {
 		t.Fatal(err)
 	}
-	testutil.Eventually(t, 10*time.Second, "b copied", func() bool { return len(present(qdst, "b")) == 1 })
-	if len(present(qdst, "a")) != 0 || f.s.Queue().Paused {
-		t.Fatal("the held file was resumed")
-	}
+	testutil.Eventually(t, 10*time.Second, "both copied", func() bool { return len(present(qdst, "a", "b")) == 2 })
 }
 
 // What comes back says how many items the user had paused, counts what was finished before, and

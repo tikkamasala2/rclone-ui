@@ -3065,6 +3065,10 @@ msgstr ""
 msgid "The connection to the server was lost. (%s)"
 msgstr ""
 
+#: core/operations/missing.go
+msgid "The destination can't be found. If it is on a drive or server that isn't connected, connect it and retry."
+msgstr ""
+
 #: core/rclone/errors.go
 msgid "The file is too small for this remote's multipart upload. (%s)"
 msgstr ""
@@ -3170,6 +3174,10 @@ msgstr ""
 
 #: core/operations/missing.go
 msgid "The source can't be found. If it is on a drive or server that isn't connected, connect it and retry."
+msgstr ""
+
+#: core/operations/missing.go
+msgid "The source is no longer there. It may have been moved before Rclone UI closed: check the destination. If it is on a drive or server that isn't connected, connect it and retry."
 msgstr ""
 
 #: core/notifications/webhooks.go

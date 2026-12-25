@@ -897,13 +897,41 @@ func TestRowsMatchBothLanguages(t *testing.T) {
 	}
 }
 
-// With everything that is pending paused, the launcher offers to resume, not to pause.
-func TestResumeWhenAllIsPaused(t *testing.T) {
+type queueCalls struct {
+	engine.Transfers
+	calls []string
+}
+
+func (q *queueCalls) SetPaused(_ context.Context, on bool) error {
+	q.calls = append(q.calls, fmt.Sprintf("paused %v", on))
+	return nil
+}
+
+func (q *queueCalls) ResumeAll(context.Context) error {
+	q.calls = append(q.calls, "resume all")
+	return nil
+}
+
+type queueEnv struct {
+	env
+	transfers *queueCalls
+}
+
+func (e *queueEnv) Core() engine.Services { return engine.Services{Transfers: e.transfers} }
+
+// The launcher's Resume lifts the pause of the queue, and nothing that was paused by hand.
+func TestResumeLiftsOnlyThePauseOfTheQueue(t *testing.T) {
 	d := data()
-	d.Queue = engine.Queue{Stalled: true, Waiting: 3}
-	got := titles(run(t, "resume", d, nil))
-	if !slices.Contains(got, "Resume Transfers") || slices.Contains(titles(run(t, "pause", d, nil)), "Pause Transfers") {
-		t.Errorf("%q", got)
+	d.Queue = engine.Queue{Paused: true, Waiting: 3}
+	rs := run(t, "resume", d, nil)
+	i := slices.IndexFunc(rs, func(r engine.Result) bool { return r.Title == "Resume Transfers" })
+	if i < 0 {
+		t.Fatalf("%q", titles(rs))
+	}
+	a, _ := rs[i].Default()
+	e := &queueEnv{transfers: &queueCalls{}}
+	if err := a.Run(context.Background(), e); err != nil || !slices.Equal(e.transfers.calls, []string{"paused false"}) {
+		t.Errorf("%v %q", err, e.transfers.calls)
 	}
 }
 

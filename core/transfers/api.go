@@ -236,8 +236,13 @@ func (a *API) SetPaused(ctx context.Context, on bool) error {
 	return a.s.Do(ctx, func(s *Service) error { return s.SetPaused(on) })
 }
 
-// ResumeAll lifts the pause of the queue, and when everything that is pending is paused all the
-// same, resumes all of it.
+// ResumeRestored resumes what came back after the app was closed, and leaves every pause that the
+// user made.
+func (a *API) ResumeRestored(ctx context.Context) error {
+	return a.s.Do(ctx, func(s *Service) error { return s.ResumeRestored() })
+}
+
+// ResumeAll lifts the pause of the queue and every pause that the user made.
 func (a *API) ResumeAll(ctx context.Context) error {
 	return a.s.Do(ctx, func(s *Service) error { return s.ResumeAll() })
 }

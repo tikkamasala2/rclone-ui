@@ -3065,6 +3065,10 @@ msgstr "La contraseña del archivo de configuración se cambió fuera de la app,
 msgid "The connection to the server was lost. (%s)"
 msgstr "Se perdió la conexión con el servidor. (%s)"
 
+#: core/operations/missing.go
+msgid "The destination can't be found. If it is on a drive or server that isn't connected, connect it and retry."
+msgstr "No se encuentra el destino. Si está en una unidad o un servidor que no está conectado, conéctalo y vuelve a intentarlo."
+
 #: core/rclone/errors.go
 msgid "The file is too small for this remote's multipart upload. (%s)"
 msgstr "El archivo es demasiado pequeño para la subida por partes de este remoto. (%s)"
@@ -3171,6 +3175,10 @@ msgstr "El origen y el destino se solapan, así que no se pueden sincronizar ni 
 #: core/operations/missing.go
 msgid "The source can't be found. If it is on a drive or server that isn't connected, connect it and retry."
 msgstr "No se encuentra el origen. Si está en una unidad o un servidor que no está conectado, conéctalo y vuelve a intentarlo."
+
+#: core/operations/missing.go
+msgid "The source is no longer there. It may have been moved before Rclone UI closed: check the destination. If it is on a drive or server that isn't connected, connect it and retry."
+msgstr "El origen ya no está ahí. Puede que se haya movido antes de cerrarse Rclone UI: revisa el destino. Si está en una unidad o un servidor que no está conectado, conéctalo y vuelve a intentarlo."
 
 #: core/notifications/webhooks.go
 msgid "The target's URL cannot be called."
