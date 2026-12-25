@@ -55,13 +55,13 @@ type ListRow = VirtualizedEntry & {
 // HeroUI passes this option on to react-aria, even though its types don't declare it.
 const TAB_INTO_ROWS = { allowsTabNavigation: true }
 
-export const ROW_HEIGHT = 36
+export const ROW_HEIGHT = 28
 
 export const ROW_GRID = 'grid-cols-(--file-columns) @max-lg:grid-cols-(--file-columns-compact)'
 
 export const ROWS_MIN_WIDTH = 'min-w-(--rows-min) @max-lg:min-w-(--rows-min-compact)'
 
-const ROW_ACTION = 'min-w-7 w-7 h-7 rounded-md text-default-600'
+const ROW_ACTION = 'min-w-6 w-6 h-6 rounded-md text-default-600'
 
 const UNDER_ACTIONS =
     'transition-opacity duration-100 group-hover:opacity-0 group-has-focus-visible:opacity-0'
@@ -589,7 +589,7 @@ export default function FileList({
                                 {hasActions && (
                                     <div
                                         className={cn(
-                                            'absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-px p-0.5 rounded-[10px]',
+                                            'absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-px p-px rounded-lg',
                                             'bg-content1 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_8px_-2px_rgb(0_0_0/0.16)] dark:bg-zinc-800 dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1),0_2px_8px_-2px_rgb(0_0_0/0.6)]',
                                             'opacity-0 pointer-events-none transition-opacity duration-100',
                                             'group-hover:opacity-100 group-hover:pointer-events-auto group-has-focus-visible:opacity-100 group-has-focus-visible:pointer-events-auto'

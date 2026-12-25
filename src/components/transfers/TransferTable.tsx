@@ -184,7 +184,7 @@ const ACTION_ICONS: Record<Action, ComponentType<{ className?: string }>> = {
 }
 
 const ROW_ACTION =
-    'flex items-center justify-center w-7 h-7 rounded-md text-default-600 outline-hidden hover:bg-default-200/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary'
+    'flex items-center justify-center w-6 h-6 rounded-md text-default-600 outline-hidden hover:bg-default-200/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary'
 
 const UNDER_ACTIONS =
     'transition-opacity duration-100 group-hover:opacity-0 group-has-focus-visible:opacity-0'
@@ -1071,7 +1071,7 @@ function QueueRow({
                     <div
                         role="gridcell"
                         className={cn(
-                            'absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-px p-0.5 rounded-[10px]',
+                            'absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-px p-px rounded-lg',
                             'bg-content1 shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_2px_8px_-2px_rgb(0_0_0/0.16)] dark:bg-zinc-800 dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1),0_2px_8px_-2px_rgb(0_0_0/0.6)]',
                             'opacity-0 pointer-events-none transition-opacity duration-100',
                             'group-hover:opacity-100 group-hover:pointer-events-auto group-has-focus-visible:opacity-100 group-has-focus-visible:pointer-events-auto'

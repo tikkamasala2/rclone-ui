@@ -694,7 +694,7 @@ function RowsSkeleton() {
     return (
         <div aria-busy={true} aria-label={t`Loading`} className="flex flex-col flex-1 px-4">
             {Array.from({ length: 8 }, (_, i) => (
-                <div key={i} className="flex items-center h-9 gap-3">
+                <div key={i} className="flex items-center h-7 gap-3">
                     <Skeleton className="rounded-md size-4" />
                     <Skeleton className="w-1/2 h-3 rounded-md" />
                     <Skeleton className="w-12 h-3 ml-auto rounded-md" />
