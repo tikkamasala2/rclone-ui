@@ -85,6 +85,7 @@ type Service struct {
 	shutdownOnce sync.Once
 
 	mu      sync.Mutex
+	queue   queue[*pending]
 	running map[string]*running
 	ticking bool
 	onEnded func(Transfer)
@@ -156,6 +157,12 @@ type Spec struct {
 	Preset      *operations.Form
 	RetryOf     string
 	Owner       Owner
+	// Ready runs when the transfer's turn comes, before its plan, if it had to wait: it
+	// repeats a check that was made before Start and may no longer hold. Its error fails the
+	// transfer.
+	Ready func(context.Context) error
+	// noWait returns without waiting for a launch error.
+	noWait bool
 }
 
 type Started struct {
@@ -188,6 +195,13 @@ func (s *Service) Start(ctx context.Context, r Spec) (Started, error) {
 	if err != nil {
 		return Started{}, err
 	}
+	// A bisync without a baseline aborts at once and changes nothing. It doesn't wait, so that
+	// Start still answers with that error, which the pages act on. This lists no files, but it
+	// opens both remotes, so it happens before the lock that a shutdown waits for.
+	s.mu.Lock()
+	limited := s.queue.limit > 0
+	s.mu.Unlock()
+	over := limited && rw.plan.NeedsBaseline(ctx)
 	s.startMu.RLock()
 	held := true
 	release := func() {
@@ -218,58 +232,41 @@ func (s *Service) Start(ctx context.Context, r Spec) (Started, error) {
 		s.inserted(rw.id)
 	}
 	started := Started{ID: rw.id, Seq: seq}
-	group := groupOf(rw.id)
 	asked := ctx
-	ctx = logs.With(context.WithoutCancel(ctx), logs.Transfer(rw.id), logs.StatsGroup(group),
+	ctx = logs.With(context.WithoutCancel(ctx), logs.Transfer(rw.id), logs.StatsGroup(groupOf(rw.id)),
 		logs.Operation(string(rw.operation)))
+	p := &pending{
+		ctx: ctx, rw: rw, seq: seq, owner: owner, ready: r.Ready,
+		quiet: r.Form.Operation == operations.OperationRename || r.Form.Operation == operations.OperationDeleteFolder ||
+			r.Form.Operation == operations.OperationDeleteEntries,
+	}
 
-	// Get the group before the job starts, and use only this handle afterwards. Looking the
-	// group up by name after it was deleted would create it again.
-	stats := accounting.StatsGroup(ctx, group)
-	stats.SetMaxCompletedTransfers(maxCompleted)
+	s.mu.Lock()
+	now := s.queue.enter(rw.id, p, over)
+	p.waited = !now
+	s.mu.Unlock()
+	if !now {
+		s.wait(p)
+		return started, nil
+	}
 
-	plan, rec := rw.plan, operations.NewRecord(rw.plan)
 	startedMS := s.now().UnixMilli()
-	ranOut := new(atomic.Bool)
-	job, err := rclone.Run(ctx, rclone.CallOpts{Group: group, Async: true}, func(ctx context.Context) error {
-		err := plan.Run(ctx, s.exe, rec)
-		ranOut.Store(ctx.Err() == nil)
-		return err
-	})
+	rn, err := s.launch(p)
 	if err != nil {
 		release()
 		s.refused(ctx, rw, seq, err)
+		s.release()
 		return started, err
 	}
-	rn := &running{
-		id: rw.id, group: group, seq: seq, operation: rw.operation, dryRun: rw.dryRun,
-		plan: plan, rec: rec, stats: stats, job: job, ranOut: ranOut,
-		owner: owner, watcher: owner != nil && rw.origin.Kind == OriginWatcher,
-		ended: make(chan struct{}), launched: make(chan struct{}),
-		quiet: r.Form.Operation == operations.OperationRename || r.Form.Operation == operations.OperationDeleteFolder ||
-			r.Form.Operation == operations.OperationDeleteEntries,
-		prev: map[fileKey]int64{},
-	}
 	defer close(rn.launched)
-	s.mu.Lock()
-	s.running[rw.id] = rn
-	s.startTicker()
-	s.mu.Unlock()
-	s.ends.Add(1)
-	job.OnFinish(func() { s.finish(rn) })
 	release()
 
-	state, err := s.markRunning(ctx, rw.id, startedMS)
-	if err != nil {
-		s.log.ErrorContext(ctx, "marking a transfer running; stopping it", "error", err)
-		job.Stop()
+	if err := s.begin(p, rn, startedMS); err != nil {
 		return started, fmt.Errorf("recording the transfer's start: %w", err)
 	}
-	if state == StateStopped || state == StateInterrupted {
-		job.Stop()
+	if r.noWait {
+		return started, nil
 	}
-	s.changed(rw.id, state, rw.operation, rw.sources, rw.destination)
-	s.log.InfoContext(ctx, "transfer started", "seq", seq, "job", job.ID)
 
 	select {
 	case <-rn.ended:
@@ -486,6 +483,8 @@ func (s *Service) sleep(d time.Duration) {
 
 func (s *Service) finish(rn *running) {
 	defer s.ends.Done()
+	// Deferred after Done, so it runs before it: the next transfer is counted in ends first.
+	defer s.release()
 	ctx := logs.With(context.Background(), logs.Transfer(rn.id), logs.StatsGroup(rn.group),
 		logs.Operation(string(rn.operation)), logs.Job(rn.job.ID))
 	job := rn.job // its fields are final, because OnFinish runs after the job's finish() sets them
@@ -904,6 +903,8 @@ func (s *Service) Stop(ctx context.Context, id string) error {
 	s.mu.Unlock()
 	if rn != nil {
 		rn.job.Stop()
+	} else {
+		s.unqueue(id)
 	}
 	var srcs []string
 	_ = json.Unmarshal([]byte(sources), &srcs)
@@ -912,6 +913,11 @@ func (s *Service) Stop(ctx context.Context, id string) error {
 }
 
 func (s *Service) StopAll(ctx context.Context) (int, error) {
+	// Nothing that waits starts while the others are being stopped.
+	s.mu.Lock()
+	s.queue.hold()
+	s.mu.Unlock()
+	defer s.promote(func() []*pending { return s.queue.unhold() })
 	active, err := s.Active(ctx)
 	if err != nil {
 		return 0, err
@@ -989,6 +995,9 @@ func (s *Service) Recover(ctx context.Context, lastLogMS int64) error {
 			s.toast(ctx, notifications.NotificationEventJobFailed, t)
 		}
 	}
+	s.mu.Lock()
+	limited := s.queue.limit > 0
+	s.mu.Unlock()
 	for _, r := range todo {
 		var sources []string
 		whole, err := operations.ParsePlan([]byte(r.request))
@@ -1008,10 +1017,10 @@ func (s *Service) Recover(ctx context.Context, lastLogMS int64) error {
 				sources[i] = st.Source()
 			}
 		}
-		wg.Go(func() {
+		again := func() {
 			started, err := s.Start(ctx, Spec{
 				Form: operations.Form{Operation: r.operation}, Plan: &plan, Sources: sources,
-				Destination: r.destination.String, RetryOf: r.id,
+				Destination: r.destination.String, RetryOf: r.id, noWait: limited,
 			})
 			switch {
 			case err != nil && started.ID == "":
@@ -1024,7 +1033,13 @@ func (s *Service) Recover(ctx context.Context, lastLogMS int64) error {
 			default:
 				s.log.InfoContext(ctx, "transfer resumed", "transfer", r.id, "as", started.ID)
 			}
-		})
+		}
+		// With a limit, they are started one after another, so that they wait in their order.
+		if limited {
+			again()
+		} else {
+			wg.Go(again)
+		}
 	}
 	wg.Wait()
 	return nil
@@ -1097,6 +1112,13 @@ func (s *Service) Shutdown(ctx context.Context, resume bool) {
 	})
 	if err != nil {
 		s.log.ErrorContext(ctx, "claiming the running transfers", "error", err)
+	}
+	s.mu.Lock()
+	waiting := s.queue.drain()
+	s.mu.Unlock()
+	for _, p := range waiting {
+		s.ends.Add(1)
+		go s.drop(p)
 	}
 	s.mu.Lock()
 	toStop := make([]*jobs.Job, 0, len(s.running))

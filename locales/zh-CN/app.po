@@ -89,6 +89,11 @@ msgstr "{0, plural, other {无法重命名 # 项：}}"
 msgid "{0, plural, one {# to rename} other {# to rename}}"
 msgstr "{0, plural, other {# 项待重命名}}"
 
+#. placeholder {0}: running.length
+#: src/pages/Commander/TransfersBar.tsx
+msgid "{0, plural, one {# transfer waiting to start} other {# transfers waiting to start}}"
+msgstr "{0, plural, other {# 个传输等待开始}}"
+
 #. placeholder {0}: itemCount - 1
 #: src/pages/Commander/OperationDialog.tsx
 msgid "{0, plural, one {and # more} other {and # more}}"
@@ -2301,6 +2306,11 @@ msgstr "调试信息已复制"
 msgid "Default"
 msgstr "默认"
 
+#. The app’s own number of files that a transfer handles at once.
+#: src/pages/Settings/TransfersGroup.tsx
+msgid "Default (8)"
+msgstr "默认（8）"
+
 #: src/pages/Guides/guides.ts
 msgid "delete"
 msgstr "删除"
@@ -3392,6 +3402,10 @@ msgstr "目标中已有的文件会跳过，不会删除任何内容。"
 msgid "Files are being verified before transfer. This can take a while for large directories."
 msgstr "传输前正在检查文件。文件夹较大时，可能需要一段时间。"
 
+#: src/pages/Settings/TransfersGroup.tsx
+msgid "Files at once per transfer"
+msgstr "每个传输同时处理的文件数"
+
 #: src/components/operation/confirmations.ts
 msgid "Files in {destination} that aren't in {source} will be deleted."
 msgstr "{destination} 中有而 {source} 中没有的文件将被删除。"
@@ -3692,6 +3706,10 @@ msgstr "适用于 Claude Desktop、Cursor 和其他通过运行命令连接的�
 msgid "For FTP clients."
 msgstr "适用于 FTP 客户端。"
 
+#: src/pages/Settings/TransfersGroup.tsx
+msgid "For new transfers. A number set in an operation’s own options wins."
+msgstr "适用于新的传输。操作自身选项中设置的数值优先。"
+
 #: src/components/navigator/PlacesMenu.tsx
 msgid "For S3 and Swift. Each file's date needs a separate request, so large folders open slowly."
 msgstr "适用于 S3 和 Swift。每个文件的日期都要单独请求一次，因此大文件夹打开较慢。"
@@ -3924,6 +3942,10 @@ msgstr "如何比较、复制和删除文件"
 #: src/pages/Guides/guides.ts
 msgid "How it works"
 msgstr "工作原理"
+
+#: src/pages/Settings/sections.tsx
+msgid "How much is copied, moved or synced at once."
+msgstr "同时复制、移动或同步多少内容。"
 
 #: src/pages/Wizard/flow.ts
 msgid "How much should go?"
@@ -8638,6 +8660,10 @@ msgstr "操作页面会打开并填好以上内容，此时还不会运行。你
 msgid "The options of {remote} aren't valid JSON"
 msgstr "{remote} 的选项不是有效的 JSON"
 
+#: src/pages/Settings/TransfersGroup.tsx
+msgid "The others wait their turn, in the order they were started. Lowering this stops none that run."
+msgstr "其余传输按启动顺序排队等待。调低此值不会停止正在运行的传输。"
+
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "The password has been saved in the system keychain."
 msgstr "密码已保存到系统钥匙串。"
@@ -9157,6 +9183,14 @@ msgstr "正在传输"
 msgid "transfers"
 msgstr "传输任务"
 
+#: src/pages/Settings/sections.tsx
+msgid "Transfers"
+msgstr "传输"
+
+#: src/pages/Settings/TransfersGroup.tsx
+msgid "Transfers running at once"
+msgstr "同时运行的传输数"
+
 #: src/pages/Guides/guides.ts
 msgid "tray"
 msgstr "托盘"
@@ -9322,6 +9356,10 @@ msgstr "未知"
 #: src/pages/Remotes/RemoteEditDrawer.tsx
 msgid "Unknown error occurred"
 msgstr "发生未知错误"
+
+#: src/pages/Settings/TransfersGroup.tsx
+msgid "Unlimited"
+msgstr "不限"
 
 #. Menu item: unlocks the encrypted config.
 #: src/pages/Remotes/Config/ConfigPanel.tsx

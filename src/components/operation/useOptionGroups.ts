@@ -155,16 +155,18 @@ export function useOptionGroups<K extends GroupKey>({
                 JSON.stringify(options, null, 2),
             ])
         ) as Record<string, string>,
-        complete: defaults !== undefined,
+        of: defaults,
     })
     const [seeds, setSeeds] = useState(() => seedsOf(defaults))
     const [jsonStrings, setJsonStrings] = useState<Record<K, string>>(seeds.groups)
     const [remoteJson, setRemoteJson] = useState<Record<string, string>>(seeds.remotes)
     const [bases, setBases] = useState(() => basesOf(keys, defaults))
 
-    if (defaults && !seeds.complete) {
+    // The defaults arrive with the catalog, and change with the settings. A form that the user
+    // hasn't edited follows them.
+    if (defaults && seeds.of !== defaults) {
         if (textsEdited(seeds.groups, jsonStrings)) {
-            setSeeds({ ...seeds, complete: true })
+            setSeeds({ ...seeds, of: defaults })
         } else {
             const next = seedsOf(defaults)
             setSeeds(next)

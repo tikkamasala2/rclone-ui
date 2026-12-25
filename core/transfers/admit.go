@@ -1,0 +1,224 @@
+package transfers
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"sync/atomic"
+
+	"github.com/rclone/rclone/fs/accounting"
+
+	"github.com/rclone/rclone-ui/core/i18n"
+	"github.com/rclone/rclone-ui/core/notifications"
+	"github.com/rclone/rclone-ui/core/operations"
+	"github.com/rclone/rclone-ui/core/rclone"
+)
+
+// pending is a recorded transfer whose rclone job hasn't started.
+type pending struct {
+	ctx   context.Context
+	rw    row
+	seq   int64
+	owner Owner
+	// quiet leaves a failure without a desktop toast, because Start answers with it.
+	quiet bool
+	ready func(context.Context) error
+	// waited is set once the transfer had to wait for its turn.
+	waited bool
+}
+
+// SetLimit sets how many transfers run at once, and 0 for no limit. The waiting ones that fit
+// start at once. A lower limit stops nothing.
+func (s *Service) SetLimit(n int) {
+	s.promote(func() []*pending { return s.queue.setLimit(n) })
+}
+
+// launch starts p's rclone job, with p's slot already taken. The caller holds startMu for
+// reading, and closes launched once the start has been said.
+func (s *Service) launch(p *pending) (*running, error) {
+	rw, ctx := p.rw, p.ctx
+	group := groupOf(rw.id)
+	// Get the group before the job starts, and use only this handle afterwards. Looking the
+	// group up by name after it was deleted would create it again.
+	stats := accounting.StatsGroup(ctx, group)
+	stats.SetMaxCompletedTransfers(maxCompleted)
+
+	plan, rec := rw.plan, operations.NewRecord(rw.plan)
+	ranOut := new(atomic.Bool)
+	var ready func(context.Context) error
+	if p.waited {
+		ready = p.ready
+	}
+	job, err := rclone.Run(ctx, rclone.CallOpts{Group: group, Async: true}, func(ctx context.Context) error {
+		var err error
+		if ready != nil {
+			err = ready(ctx)
+		}
+		if err == nil {
+			err = plan.Run(ctx, s.exe, rec)
+		}
+		ranOut.Store(ctx.Err() == nil)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	rn := &running{
+		id: rw.id, group: group, seq: p.seq, operation: rw.operation, dryRun: rw.dryRun,
+		plan: plan, rec: rec, stats: stats, job: job, ranOut: ranOut,
+		owner: p.owner, watcher: p.owner != nil && rw.origin.Kind == OriginWatcher,
+		ended: make(chan struct{}), launched: make(chan struct{}),
+		quiet: p.quiet && !p.waited,
+		prev:  map[fileKey]int64{},
+	}
+	s.mu.Lock()
+	s.running[rw.id] = rn
+	s.startTicker()
+	s.mu.Unlock()
+	s.ends.Add(1)
+	job.OnFinish(func() { s.finish(rn) })
+	return rn, nil
+}
+
+// begin records that rn's job runs, and stops it when the transfer was stopped meanwhile.
+func (s *Service) begin(p *pending, rn *running, startedMS int64) error {
+	ctx, rw := p.ctx, p.rw
+	state, err := s.markRunning(ctx, rw.id, startedMS)
+	if err != nil {
+		s.log.ErrorContext(ctx, "marking a transfer running; stopping it", "error", err)
+		rn.job.Stop()
+		return err
+	}
+	if state == StateStopped || state == StateInterrupted {
+		rn.job.Stop()
+	}
+	s.changed(rw.id, state, rw.operation, rw.sources, rw.destination)
+	s.log.InfoContext(ctx, "transfer started", "seq", p.seq, "job", rn.job.ID)
+	return nil
+}
+
+// promote changes the queue with change, and starts the waiting transfers that it admits. It
+// does nothing during a shutdown, which takes the waiting ones itself.
+func (s *Service) promote(change func() []*pending) {
+	type started struct {
+		p  *pending
+		rn *running
+		ms int64
+	}
+	var (
+		run     []started
+		refused []*pending
+		causes  []error
+	)
+	s.startMu.RLock()
+	if s.stopping.Load() {
+		s.startMu.RUnlock()
+		return
+	}
+	s.mu.Lock()
+	admitted := change()
+	s.mu.Unlock()
+	for _, p := range admitted {
+		ms := s.now().UnixMilli()
+		rn, err := s.launch(p)
+		if err != nil {
+			refused, causes = append(refused, p), append(causes, err)
+			continue
+		}
+		run = append(run, started{p, rn, ms})
+	}
+	s.startMu.RUnlock()
+
+	for _, r := range run {
+		if s.begin(r.p, r.rn, r.ms) == nil && !r.p.rw.dryRun && r.p.owner == nil {
+			s.notifier.Notify(r.p.ctx, notifications.NotificationEventJobStarted,
+				jobPayload(r.p.seq, r.p.rw.operation, r.p.rw.sources, r.p.rw.destination))
+		}
+		close(r.rn.launched)
+	}
+	for i, p := range refused {
+		s.refused(p.ctx, p.rw, p.seq, causes[i])
+		s.release()
+	}
+}
+
+// release gives back the slot of a transfer that was admitted.
+func (s *Service) release() {
+	s.promote(func() []*pending { return s.queue.leave() })
+}
+
+// wait says that p waits for its turn, unless it was stopped while it was being queued. The
+// caller holds startMu for reading.
+func (s *Service) wait(p *pending) {
+	var state State
+	err := s.db.R.QueryRowContext(p.ctx, `SELECT state FROM transfers WHERE id = ?`, p.rw.id).Scan(&state)
+	if err == nil && state != StateQueued {
+		s.unqueue(p.rw.id)
+		return
+	}
+	s.changed(p.rw.id, StateQueued, p.rw.operation, p.rw.sources, p.rw.destination)
+	s.log.InfoContext(p.ctx, "transfer queued", "seq", p.seq)
+}
+
+// unqueue takes a transfer out of the queue and records its end, without it having run.
+func (s *Service) unqueue(id string) bool {
+	s.mu.Lock()
+	p, ok := s.queue.remove(id)
+	s.mu.Unlock()
+	if ok {
+		s.ends.Add(1)
+		go s.drop(p)
+	}
+	return ok
+}
+
+// drop records the end of a transfer that left the queue without running. Its row already says
+// stopped or interrupted.
+func (s *Service) drop(p *pending) {
+	defer s.ends.Done()
+	ctx, id := p.ctx, p.rw.id
+	fallback := StateStopped
+	if s.stopping.Load() {
+		fallback = StateInterrupted
+	}
+	var final State
+	err := s.retryEnd(ctx, func() error {
+		var err error
+		final, err = s.endRow(ctx, id, fallback, i18n.Text{}, true)
+		return err
+	})
+	if err != nil {
+		s.log.ErrorContext(ctx, "recording the end of a waiting transfer", "error", err)
+	}
+	if final == "" {
+		s.mu.Lock()
+		delete(s.owners, id)
+		s.mu.Unlock()
+		return
+	}
+	s.said(ctx, id, final, 0, false)
+	s.retain(ctx)
+}
+
+// StopWaiting stops a transfer only while it waits for its turn: a running one goes on. It
+// reports whether it stopped it.
+func (s *Service) StopWaiting(ctx context.Context, id string) (bool, error) {
+	s.mu.Lock()
+	p, ok := s.queue.remove(id)
+	s.mu.Unlock()
+	if !ok {
+		return false, nil
+	}
+	s.ends.Add(1)
+	defer func() { go s.drop(p) }()
+	err := s.db.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `UPDATE transfers SET state = 'stopped'
+			WHERE id = ? AND state = 'queued'`, id)
+		return err
+	})
+	if err != nil {
+		return false, fmt.Errorf("stopping a waiting transfer: %w", err)
+	}
+	s.changed(id, StateStopped, p.rw.operation, p.rw.sources, p.rw.destination)
+	return true, nil
+}

@@ -163,6 +163,9 @@ func (s *Service) Update(ctx context.Context, p Patch) (out Settings, restart bo
 	return next, restart, nil
 }
 
+// maxCount bounds both of the transfers' counts.
+const maxCount = 256
+
 func validate(st Settings) error {
 	switch st.Appearance.TrayIcon {
 	case TrayIconDefault, TrayIconSystem, TrayIconColor, TrayIconDark, TrayIconLight:
@@ -182,6 +185,12 @@ func validate(st Settings) error {
 	}
 	if _, err := BwLimit(st.Transfers.BwLimit); err != nil {
 		return err
+	}
+	if n := st.Transfers.MaxActive; n < 0 || n > maxCount {
+		return invalid(errs.Field("transfers.max_active", "The number is from 0 to %d.", maxCount))
+	}
+	if n := st.Transfers.FilesAtOnce; n < 0 || n > maxCount {
+		return invalid(errs.Field("transfers.files_at_once", "The number is from 0 to %d.", maxCount))
 	}
 	if !i18n.Valid(st.General.Language) {
 		return invalid(errs.Field("general.language", "%q is not one of the app's languages", st.General.Language))

@@ -207,6 +207,28 @@ func (p Plan) firstBisync(ctx context.Context, path1, path2 fs.Fs) bool {
 	return false
 }
 
+// NeedsBaseline reports whether p is a bisync that will abort as soon as it runs, because
+// rclone has no listings of its two folders yet and it isn't a resync.
+func (p Plan) NeedsBaseline(ctx context.Context) bool {
+	if !p.Whole() || p.Steps[0].Op != OpBisync {
+		return false
+	}
+	first := false
+	_, err := rclone.Run(ctx, rclone.CallOpts{}, func(ctx context.Context) error {
+		path1, err := cache.Get(ctx, p.Steps[0].Src)
+		if err != nil {
+			return err
+		}
+		path2, err := cache.Get(ctx, p.Steps[0].Dst)
+		if err != nil {
+			return err
+		}
+		first = p.firstBisync(ctx, path1, path2)
+		return nil
+	})
+	return err == nil && first
+}
+
 // rclone's cache pins the Fs until the job ends.
 func open(ctx context.Context, path string, set func(name string)) (fs.Fs, error) {
 	f, err := cache.Get(ctx, path)

@@ -198,6 +198,8 @@ func (r *fakeRunner) Stop(_ context.Context, id string) error {
 	return nil
 }
 
+func (r *fakeRunner) StopWaiting(context.Context, string) (bool, error) { return false, nil }
+
 func (r *fakeRunner) Open(_ context.Context, id string) (bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

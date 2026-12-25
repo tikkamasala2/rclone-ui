@@ -201,7 +201,7 @@ type transferTemplateIn struct {
 
 const transferDryRunFirst = " Run it with dry_run first, read what it would do with get_transfer, and tell the user before you run it for real."
 
-const transferStartsAtOnce = " It runs in the background: this returns the transfer's id at once. Follow it with wait_for_transfer."
+const transferStartsAtOnce = " It runs in the background: this returns the transfer's id at once. If the user limits how many transfers run at once, it may be queued first. Follow it with wait_for_transfer."
 
 func (s *Server) transferTools() {
 	add(s, &mcp.Tool{

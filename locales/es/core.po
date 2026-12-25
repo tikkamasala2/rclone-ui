@@ -2954,6 +2954,10 @@ msgstr "No se pudo crear la carpeta del punto de montaje. Prueba a crearla tú p
 msgid "The name is too long for this remote. (%s)"
 msgstr "El nombre es demasiado largo para este remoto. (%s)"
 
+#: core/settings/service.go
+msgid "The number is from 0 to %d."
+msgstr "El número va de 0 a %d."
+
 #. An option's name, the remote's name, and the error from the JSON reader.
 #: core/operations/args.go
 msgid "The option %s of %s is not valid JSON: %v"

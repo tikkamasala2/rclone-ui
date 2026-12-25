@@ -132,9 +132,16 @@ func (o *owner) Start(ctx context.Context, id string, r *run, end transfers.Owne
 	merge := s.states[id] != nil && s.states[id].merge
 	s.mu.Unlock()
 	r.Data.a, r.Data.b = w.PathA, w.PathB
+	// A forced sync from an empty folder deletes the other one's files, so the folder is checked
+	// again if the run has to wait for its turn.
+	var ready func(context.Context) error
 	if r.Mode == modeForce && w.Attention == AttentionEmptied {
-		if err := s.stillEmpty(ctx, w); err != nil {
+		ready = func(ctx context.Context) error {
+			err := s.stillEmpty(ctx, w)
 			r.Data.refilled = errors.Is(err, errRefilled)
+			return err
+		}
+		if err := ready(ctx); err != nil {
 			return transfers.Started{}, true, err
 		}
 	}
@@ -142,7 +149,7 @@ func (o *owner) Start(ctx context.Context, id string, r *run, end transfers.Owne
 	r.Data.resync = r.Mode == modeResync || (!w.Baselined || merge) && r.Mode != modeForce
 	started, err := s.o.Transfers.Start(ctx, transfers.Spec{
 		Form: s.runArgs(w, r), Origin: transfers.Origin{Kind: transfers.OriginWatcher, ID: w.ID, Name: w.Name},
-		Owner: end,
+		Owner: end, Ready: ready,
 	})
 	return started, true, err
 }

@@ -12,6 +12,7 @@ import (
 
 	"github.com/rclone/rclone-ui/core/browse"
 	"github.com/rclone/rclone-ui/core/bus"
+	"github.com/rclone/rclone-ui/core/catalog"
 	"github.com/rclone/rclone-ui/core/children"
 	"github.com/rclone/rclone-ui/core/config"
 	"github.com/rclone/rclone-ui/core/datadir"
@@ -173,6 +174,13 @@ func (c *Core) start(ctx context.Context) error {
 	c.remotes.Start(ctx)
 	c.Go("config.watch", c.store.Watch)
 	c.settings.OnBwLimit(c.setBwLimit)
+	// Set before Recover, so that what it starts again waits its turn.
+	saved, err := c.settings.Get(ctx)
+	if err != nil {
+		return fmt.Errorf("settings: %w", err)
+	}
+	c.applyTransferSettings(saved)
+	c.settings.OnChange(c.applyTransferSettings)
 	c.startTelemetry(ctx)
 	if err := c.startChildren(ctx); err != nil {
 		return fmt.Errorf("children: %w", err)
@@ -185,6 +193,11 @@ func (c *Core) start(ctx context.Context) error {
 		return fmt.Errorf("transfers: %w", err)
 	}
 	return nil
+}
+
+func (c *Core) applyTransferSettings(st settings.Settings) {
+	catalog.SetTransfers(st.Transfers.FilesAtOnce)
+	c.transfers.SetLimit(st.Transfers.MaxActive)
 }
 
 func (c *Core) background() {

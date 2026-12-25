@@ -417,6 +417,7 @@ func (s *Service) Delete(ctx context.Context, id string) error {
 	s.mu.Lock()
 	delete(s.reruns, id)
 	s.mu.Unlock()
+	s.runs.CancelWaiting(ctx, id)
 	s.runs.Forget(ctx, id, false)
 	s.changed()
 	return nil
@@ -426,6 +427,7 @@ func (s *Service) Pause(ctx context.Context, id string) error {
 	if err := s.update(ctx, id, `paused = 1`); err != nil {
 		return err
 	}
+	s.runs.CancelWaiting(ctx, id)
 	s.changed()
 	return nil
 }

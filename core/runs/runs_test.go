@@ -38,6 +38,8 @@ func (ft *fakeTransfers) Stop(_ context.Context, id string) error {
 	return nil
 }
 
+func (ft *fakeTransfers) StopWaiting(context.Context, string) (bool, error) { return false, nil }
+
 func (ft *fakeTransfers) Open(_ context.Context, id string) (bool, error) {
 	ft.mu.Lock()
 	defer ft.mu.Unlock()

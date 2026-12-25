@@ -154,6 +154,8 @@ export class Patch {
     "trayIcon"?: TrayIcon | null;
     "proxy"?: Proxy | null;
     "bwLimit"?: string | null;
+    "maxActive"?: number | null;
+    "filesAtOnce"?: number | null;
     "channel"?: string | null;
     "skippedVersion"?: string | null;
     "agentsEnabled"?: boolean | null;
@@ -348,10 +350,28 @@ export class Transfers {
      */
     "bwLimit": string;
 
+    /**
+     * MaxActive is how many transfers run at once. The others wait their turn. 0 means no
+     * limit. A change applies at once, and stops nothing that runs.
+     */
+    "maxActive": number;
+
+    /**
+     * FilesAtOnce is how many files each new transfer handles at once, rclone's --transfers,
+     * unless the transfer's own options say. 0 means the app's default.
+     */
+    "filesAtOnce": number;
+
     /** Creates a new Transfers instance. */
     constructor($$source: Partial<Transfers> = {}) {
         if (!("bwLimit" in $$source)) {
             this["bwLimit"] = "";
+        }
+        if (!("maxActive" in $$source)) {
+            this["maxActive"] = 0;
+        }
+        if (!("filesAtOnce" in $$source)) {
+            this["filesAtOnce"] = 0;
         }
 
         Object.assign(this, $$source);

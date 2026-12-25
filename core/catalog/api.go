@@ -19,11 +19,20 @@ func NewAPI(s *Service, ready *late.Value[struct{}]) *API { return &API{s: s, re
 // Get returns the catalog with rclone's text in the app's language. The backends come without
 // their options.
 func (a *API) Get(context.Context) (Catalog, error) {
-	return *a.s.SummaryIn(i18n.Language()), nil
+	return withCurrentDefaults(a.s.SummaryIn(i18n.Language())), nil
+}
+
+// The catalog is built once, but the user can change a default.
+func withCurrentDefaults(c *Catalog) Catalog {
+	out := *c
+	out.Defaults = Defaults()
+	return out
 }
 
 // English returns the catalog as Get does, but always with rclone's English text.
-func (a *API) English(context.Context) (Catalog, error) { return *a.s.Summary(), nil }
+func (a *API) English(context.Context) (Catalog, error) {
+	return withCurrentDefaults(a.s.Summary()), nil
+}
 
 func (a *API) Values(ctx context.Context) (Values, error) {
 	return late.CallValue(ctx, a.ready, func(struct{}) (*Values, error) { return a.s.Values(ctx), nil })

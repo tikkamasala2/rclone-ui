@@ -1,6 +1,7 @@
 import { cn } from '@heroui/react'
 import { t } from '@lingui/core/macro'
 import {
+    ArrowsRotate as ArrowsRotateIcon,
     GlobeSimple as GlobeSimpleIcon,
     LifeRing as LifeRingIcon,
     PowerOff as PowerOffIcon,
@@ -42,6 +43,12 @@ export const SECTIONS = {
         description: t`The search that opens from any app, to start anything in Rclone UI.`,
         icon: SearchIcon,
         tone: 'blue',
+    },
+    transfers: {
+        title: t`Transfers`,
+        description: t`How much is copied, moved or synced at once.`,
+        icon: ArrowsRotateIcon,
+        tone: 'orange',
     },
     network: {
         title: t`Network`,

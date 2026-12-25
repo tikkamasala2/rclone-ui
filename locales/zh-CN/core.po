@@ -2914,6 +2914,10 @@ msgstr "无法创建挂载点文件夹。请先手动创建。"
 msgid "The name is too long for this remote. (%s)"
 msgstr "名称太长，此远程存储不支持。（%s）"
 
+#: core/settings/service.go
+msgid "The number is from 0 to %d."
+msgstr "数值范围为 0 到 %d。"
+
 #. An option's name, the remote's name, and the error from the JSON reader.
 #: core/operations/args.go
 msgid "The option %s of %s is not valid JSON: %v"

@@ -220,3 +220,24 @@ func TestDefaultChannel(t *testing.T) {
 		}
 	}
 }
+
+func TestTransferCounts(t *testing.T) {
+	s := New(testdb.Open(t), bus.New())
+	ctx := context.Background()
+	st, err := s.Get(ctx)
+	if err != nil || st.Transfers.MaxActive != 0 || st.Transfers.FilesAtOnce != 0 {
+		t.Fatalf("defaults %+v: %v", st.Transfers, err)
+	}
+	two, four := 2, 4
+	if st, _, err = s.Update(ctx, Patch{MaxActive: &two, FilesAtOnce: &four}); err != nil ||
+		st.Transfers.MaxActive != 2 || st.Transfers.FilesAtOnce != 4 {
+		t.Fatalf("saved %+v: %v", st.Transfers, err)
+	}
+	for _, n := range []int{-1, 257} {
+		for _, p := range []Patch{{MaxActive: &n}, {FilesAtOnce: &n}} {
+			if _, _, err := s.Update(ctx, p); err == nil {
+				t.Errorf("%d was accepted", n)
+			}
+		}
+	}
+}

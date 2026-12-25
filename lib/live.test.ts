@@ -110,10 +110,10 @@ describe('invalidates', () => {
         expect(stale(queryClient)).toEqual(['remotes/Health'])
     })
 
-    it('settings.changed leaves the catalog alone', () => {
+    it('settings.changed reads the catalog again, for its defaults', () => {
         const queryClient = cached('settings/Get', 'catalog/Get', 'catalog/Values')
         invalidate(queryClient, 'settings.changed')
-        expect(stale(queryClient)).toEqual(['settings/Get'])
+        expect(stale(queryClient)).toEqual(['catalog/Get', 'settings/Get'])
     })
 
     it('an event nothing maps changes nothing', () => {

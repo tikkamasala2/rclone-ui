@@ -511,3 +511,28 @@ func TestWrappedRemotes(t *testing.T) {
 		}
 	}
 }
+
+func TestSetTransfers(t *testing.T) {
+	t.Cleanup(func() { SetTransfers(0) })
+	of := func(op string) string { return string(Defaults()[op]["config"]["transfers"]) }
+	SetTransfers(3)
+	for op, want := range map[string]string{"copy": "3", "bisync": "3", "save": "3", "purge": "3", "mount": "8", "serve": "8"} {
+		if got := of(op); got != want {
+			t.Errorf("%s: transfers %s, want %s", op, got, want)
+		}
+	}
+	a := NewAPI(New(""), nil)
+	for _, read := range []func(context.Context) (Catalog, error){a.Get, a.English} {
+		got, err := read(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v := string(got.Defaults["copy"]["config"]["transfers"]); v != "3" {
+			t.Errorf("the catalog says %s", v)
+		}
+	}
+	SetTransfers(0)
+	if got := of("copy"); got != "8" {
+		t.Errorf("back to the default: %s", got)
+	}
+}

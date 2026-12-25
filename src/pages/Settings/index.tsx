@@ -12,6 +12,7 @@ import PrivacyGroup from './PrivacyGroup'
 import RcloneGroup, { NetworkGroup } from './RcloneGroup'
 import StartupGroup from './StartupGroup'
 import { SECTION_IDS } from './sections'
+import TransfersGroup from './TransfersGroup'
 
 export default function Settings() {
     const asked = usePageQuery().get('section')
@@ -29,6 +30,7 @@ export default function Settings() {
                     <AppearanceGroup />
                     <StartupGroup />
                     <LauncherGroup />
+                    <TransfersGroup />
                     <NetworkGroup />
                     <RcloneGroup />
                     <AgentsGroup />

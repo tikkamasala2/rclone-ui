@@ -163,3 +163,24 @@ func TestWithDefaults(t *testing.T) {
 		t.Errorf("download: %v", out.Config)
 	}
 }
+
+func TestTransfersSetting(t *testing.T) {
+	dir, folder, _ := localTree(t)
+	catalog.SetTransfers(2)
+	t.Cleanup(func() { catalog.SetTransfers(0) })
+	for name, c := range map[string]struct {
+		options Groups
+		want    string
+	}{
+		"unset":      {Groups{}, "2"},
+		"the form's": {groups("config", `{"transfers": 5}`), "5"},
+	} {
+		p, err := BuildPlan(context.Background(), CopyArgs{Sources: []string{folder}, Destination: dir + "/out", Options: c.options}.Form())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := p.Config["transfers"]; got != c.want {
+			t.Errorf("%s: transfers %v, want %s", name, got, c.want)
+		}
+	}
+}

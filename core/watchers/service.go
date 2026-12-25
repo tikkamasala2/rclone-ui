@@ -272,6 +272,9 @@ func (s *Service) setPaused(ctx context.Context, id string, paused bool) error {
 	if err := s.update(ctx, id, `paused = ?`, paused); err != nil {
 		return err
 	}
+	if paused {
+		s.runs.CancelWaiting(ctx, id)
+	}
 	s.changed()
 	return nil
 }

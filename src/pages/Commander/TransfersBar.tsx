@@ -217,6 +217,13 @@ export default function TransfersBar({
         const files = splitFiles(item.files)
         return [...files.transferred, ...files.failed]
     })
+    // All of them wait for their turn (the settings limit how many run at once).
+    const isWaiting =
+        running.length > 0 &&
+        jobs.length === 0 &&
+        running.every((id) =>
+            trackedItems.some(({ transfer }) => transfer.id === id && transfer.state === 'queued')
+        )
     const transferring = jobs.flatMap((job) => job.transferring)
     const checking = jobs.flatMap((job) => job.checking)
     const transferred = [...ended, ...jobs.flatMap((job) => job.transferred)]
@@ -284,7 +291,17 @@ export default function TransfersBar({
                 </div>
 
                 <div className="flex items-center justify-end flex-1 min-w-0 gap-3 text-[13px] tabular-nums">
-                    {isRunning ? (
+                    {isWaiting ? (
+                        <span className="flex items-center gap-2 truncate">
+                            <StatusDot kind="active" />
+                            <span className="truncate">
+                                {plural(running.length, {
+                                    one: '# transfer waiting to start',
+                                    other: '# transfers waiting to start',
+                                })}
+                            </span>
+                        </span>
+                    ) : isRunning ? (
                         <>
                             <span className="flex items-center min-w-0 gap-2 truncate">
                                 <StatusDot kind="active" />

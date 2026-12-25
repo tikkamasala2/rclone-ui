@@ -138,6 +138,9 @@ export function formatWhen(ms: number, now = Date.now()): string {
 export function durationOf(transfer: Transfer): number {
     if (transfer.stats?.durationMs) return transfer.stats.durationMs
     if (transfer.endedAt === null) return 0
+    // One that was stopped while it waited for its turn never ran.
+    const ran = transfer.startedAt !== null
+    if (!ran && (transfer.state === 'stopped' || transfer.state === 'interrupted')) return 0
     return Math.max(0, transfer.endedAt - (transfer.startedAt ?? transfer.createdAt))
 }
 

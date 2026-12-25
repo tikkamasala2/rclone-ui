@@ -89,6 +89,11 @@ msgstr "{0, plural, one {# rename failed:} other {# renames failed:}}"
 msgid "{0, plural, one {# to rename} other {# to rename}}"
 msgstr "{0, plural, one {# to rename} other {# to rename}}"
 
+#. placeholder {0}: running.length
+#: src/pages/Commander/TransfersBar.tsx
+msgid "{0, plural, one {# transfer waiting to start} other {# transfers waiting to start}}"
+msgstr "{0, plural, one {# transfer waiting to start} other {# transfers waiting to start}}"
+
 #. placeholder {0}: itemCount - 1
 #: src/pages/Commander/OperationDialog.tsx
 msgid "{0, plural, one {and # more} other {and # more}}"
@@ -2301,6 +2306,11 @@ msgstr "Debug info copied"
 msgid "Default"
 msgstr "Default"
 
+#. The app’s own number of files that a transfer handles at once.
+#: src/pages/Settings/TransfersGroup.tsx
+msgid "Default (8)"
+msgstr "Default (8)"
+
 #: src/pages/Guides/guides.ts
 msgid "delete"
 msgstr "delete"
@@ -3392,6 +3402,10 @@ msgstr "Files already there are skipped, and nothing is deleted."
 msgid "Files are being verified before transfer. This can take a while for large directories."
 msgstr "Files are being verified before transfer. This can take a while for large directories."
 
+#: src/pages/Settings/TransfersGroup.tsx
+msgid "Files at once per transfer"
+msgstr "Files at once per transfer"
+
 #: src/components/operation/confirmations.ts
 msgid "Files in {destination} that aren't in {source} will be deleted."
 msgstr "Files in {destination} that aren't in {source} will be deleted."
@@ -3692,6 +3706,10 @@ msgstr "For Claude Desktop, Cursor and other apps that start a command. Add this
 msgid "For FTP clients."
 msgstr "For FTP clients."
 
+#: src/pages/Settings/TransfersGroup.tsx
+msgid "For new transfers. A number set in an operation’s own options wins."
+msgstr "For new transfers. A number set in an operation’s own options wins."
+
 #: src/components/navigator/PlacesMenu.tsx
 msgid "For S3 and Swift. Each file's date needs a separate request, so large folders open slowly."
 msgstr "For S3 and Swift. Each file's date needs a separate request, so large folders open slowly."
@@ -3924,6 +3942,10 @@ msgstr "How files are compared, copied and deleted"
 #: src/pages/Guides/guides.ts
 msgid "How it works"
 msgstr "How it works"
+
+#: src/pages/Settings/sections.tsx
+msgid "How much is copied, moved or synced at once."
+msgstr "How much is copied, moved or synced at once."
 
 #: src/pages/Wizard/flow.ts
 msgid "How much should go?"
@@ -8638,6 +8660,10 @@ msgstr "The operation’s page opens with all of this filled in, and nothing run
 msgid "The options of {remote} aren't valid JSON"
 msgstr "The options of {remote} aren't valid JSON"
 
+#: src/pages/Settings/TransfersGroup.tsx
+msgid "The others wait their turn, in the order they were started. Lowering this stops none that run."
+msgstr "The others wait their turn, in the order they were started. Lowering this stops none that run."
+
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "The password has been saved in the system keychain."
 msgstr "The password has been saved in the system keychain."
@@ -9157,6 +9183,14 @@ msgstr "Transferring"
 msgid "transfers"
 msgstr "transfers"
 
+#: src/pages/Settings/sections.tsx
+msgid "Transfers"
+msgstr "Transfers"
+
+#: src/pages/Settings/TransfersGroup.tsx
+msgid "Transfers running at once"
+msgstr "Transfers running at once"
+
 #: src/pages/Guides/guides.ts
 msgid "tray"
 msgstr "tray"
@@ -9322,6 +9356,10 @@ msgstr "Unknown"
 #: src/pages/Remotes/RemoteEditDrawer.tsx
 msgid "Unknown error occurred"
 msgstr "Unknown error occurred"
+
+#: src/pages/Settings/TransfersGroup.tsx
+msgid "Unlimited"
+msgstr "Unlimited"
 
 #. Menu item: unlocks the encrypted config.
 #: src/pages/Remotes/Config/ConfigPanel.tsx

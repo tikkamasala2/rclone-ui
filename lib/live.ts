@@ -21,7 +21,8 @@ export const invalidates: Partial<Record<keyof CoreEvents, string[]>> = {
     'templates.changed': ['templates'],
     'favorites.changed': ['favorites'],
     'notifications.changed': ['notifications'],
-    'settings.changed': ['settings'],
+    // The catalog holds the app's default options, which a setting can change.
+    'settings.changed': ['settings', 'catalog/Get'],
     'prefs.changed': ['prefs'],
     'tunnel.changed': ['tunnel'],
     'watchers.changed': ['watchers'],

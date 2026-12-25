@@ -1,0 +1,350 @@
+package transfers
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/rclone/rclone-ui/core/internal/testutil"
+	"github.com/rclone/rclone-ui/core/notifications"
+	"github.com/rclone/rclone-ui/core/operations"
+)
+
+// slow starts a copy that runs until it is stopped.
+func (f *fixture) slow(spec ...func(*Spec)) Started {
+	f.t.Helper()
+	src := filepath.Join(f.t.TempDir(), "big.bin")
+	writeFile(f.t, src, 2<<20)
+	s := Spec{Origin: page, Form: formOf(f.t, "copy", operations.CopyArgs{
+		Sources: []string{src}, Destination: memory(), Options: groupsOf("config", `{"bwlimit_file":"10K"}`),
+	})}
+	for _, fn := range spec {
+		fn(&s)
+	}
+	st, err := f.s.Start(f.ctx, s)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return st
+}
+
+// quick starts a copy of one small file.
+func (f *fixture) quick(spec ...func(*Spec)) (Started, string) {
+	f.t.Helper()
+	src, dst := filepath.Join(f.t.TempDir(), "small"), f.t.TempDir()
+	writeFile(f.t, src, 10)
+	s := Spec{Origin: page, Form: formOf(f.t, "copy", operations.CopyArgs{Sources: []string{src}, Destination: dst})}
+	for _, fn := range spec {
+		fn(&s)
+	}
+	st, err := f.s.Start(f.ctx, s)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return st, src
+}
+
+func (f *fixture) state(id string, want State) {
+	f.t.Helper()
+	testutil.Eventually(f.t, 10*time.Second, id+" "+string(want), func() bool { return f.get(id).State == want })
+}
+
+func (f *fixture) stop(id string) {
+	f.t.Helper()
+	if err := f.s.Stop(f.ctx, id); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
+type ownerOf struct {
+	mu    sync.Mutex
+	ended []State
+}
+
+func (o *ownerOf) Quiet(State, string, *Summary) bool { return false }
+
+func (o *ownerOf) Ended(t Transfer) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.ended = append(o.ended, t.State)
+}
+
+func (o *ownerOf) states() []State {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return slices.Clone(o.ended)
+}
+
+func TestTransfersWaitTheirTurn(t *testing.T) {
+	f := newFixture(t)
+	f.s.SetLimit(1)
+	first := f.slow()
+	second, _ := f.quick()
+	third, _ := f.quick()
+	for _, st := range []Started{second, third} {
+		if tr := f.get(st.ID); tr.State != StateQueued || tr.StartedAt != nil {
+			t.Fatalf("%s %s started %v, want queued", st.ID, tr.State, tr.StartedAt)
+		}
+		if got := f.notes.events(st.Seq); len(got) != 0 {
+			t.Fatalf("a waiting transfer notified %v", got)
+		}
+		if open, err := f.s.Open(f.ctx, st.ID); err != nil || !open {
+			t.Fatalf("a waiting transfer is not open: %v %v", open, err)
+		}
+	}
+	f.stop(first.ID)
+	a, b := f.wait(second.ID), f.wait(third.ID)
+	if a.State != StateCompleted || b.State != StateCompleted {
+		t.Fatalf("states %s %s", a.State, b.State)
+	}
+	if *a.StartedAt > *b.StartedAt {
+		t.Error("the later one started first")
+	}
+	want := []notifications.NotificationEvent{notifications.NotificationEventJobStarted, notifications.NotificationEventJobCompleted}
+	if got := f.notes.events(second.Seq); !slices.Equal(got, want) {
+		t.Errorf("notified %v", got)
+	}
+}
+
+func TestStopAWaitingTransfer(t *testing.T) {
+	f := newFixture(t)
+	f.s.SetLimit(1)
+	first := f.slow()
+	owner := &ownerOf{}
+	gone, _ := f.quick(func(s *Spec) { s.Owner = owner })
+	next, _ := f.quick()
+	f.stop(gone.ID)
+	tr := f.wait(gone.ID)
+	if tr.State != StateStopped || tr.StartedAt != nil || tr.EndedAt == nil {
+		t.Fatalf("state %s started %v ended %v", tr.State, tr.StartedAt, tr.EndedAt)
+	}
+	if got := owner.states(); !slices.Equal(got, []State{StateStopped}) {
+		t.Errorf("the owner heard %v", got)
+	}
+	if err := f.s.Stop(f.ctx, gone.ID); !errors.Is(err, ErrNotRunning) {
+		t.Errorf("second stop: %v", err)
+	}
+	if got := f.get(next.ID).State; got != StateQueued {
+		t.Fatalf("stopping a waiting one took a slot away: %s", got)
+	}
+	f.stop(first.ID)
+	if got := f.wait(next.ID).State; got != StateCompleted {
+		t.Fatalf("the next one %s", got)
+	}
+}
+
+func TestChangingTheLimit(t *testing.T) {
+	f := newFixture(t)
+	f.s.SetLimit(1)
+	a, b, c := f.slow(), f.slow(), f.slow()
+	f.state(b.ID, StateQueued)
+	f.s.SetLimit(2)
+	f.state(b.ID, StateRunning)
+	f.state(c.ID, StateQueued)
+	f.s.SetLimit(1)
+	d, _ := f.quick()
+	f.state(a.ID, StateRunning)
+	f.state(b.ID, StateRunning)
+	f.stop(a.ID)
+	f.wait(a.ID)
+	f.state(c.ID, StateQueued)
+	f.state(d.ID, StateQueued)
+	f.s.SetLimit(0)
+	f.state(c.ID, StateRunning)
+	if got := f.wait(d.ID).State; got != StateCompleted {
+		t.Fatalf("d %s", got)
+	}
+	f.stop(b.ID)
+	f.stop(c.ID)
+	f.wait(b.ID)
+	f.wait(c.ID)
+}
+
+func TestStopAllStartsNothing(t *testing.T) {
+	f := newFixture(t)
+	f.s.SetLimit(1)
+	ids := []Started{f.slow(), f.slow(), f.slow()}
+	if n, err := f.s.StopAll(f.ctx); err != nil || n != 3 {
+		t.Fatalf("stopped %d: %v", n, err)
+	}
+	for i, st := range ids {
+		tr := f.wait(st.ID)
+		if tr.State != StateStopped || (i > 0) != (tr.StartedAt == nil) {
+			t.Errorf("%d: %s started %v", i, tr.State, tr.StartedAt)
+		}
+	}
+	next, _ := f.quick()
+	if got := f.wait(next.ID).State; got != StateCompleted {
+		t.Fatalf("after StopAll: %s", got)
+	}
+}
+
+func TestAWaitingTransferThatFails(t *testing.T) {
+	f := newFixture(t)
+	f.s.SetLimit(1)
+	first := f.slow()
+	st, src := f.quick()
+	if err := os.Remove(src); err != nil {
+		t.Fatal(err)
+	}
+	f.stop(first.ID)
+	if got := f.wait(st.ID).State; got != StateFailed {
+		t.Fatalf("state %s", got)
+	}
+	f.settled()
+	if got := f.toasts(); len(got) != 1 {
+		t.Errorf("toasts %+v, want the failure that Start couldn't answer with", got)
+	}
+}
+
+func TestReadyRunsAfterAWait(t *testing.T) {
+	f := newFixture(t)
+	calls := 0
+	ready := func(s *Spec) {
+		s.Ready = func(context.Context) error { calls++; return errors.New("no longer so") }
+	}
+	at, _ := f.quick(ready)
+	if got := f.wait(at.ID).State; got != StateCompleted || calls != 0 {
+		t.Fatalf("without a wait: %s, %d calls", got, calls)
+	}
+	f.s.SetLimit(1)
+	first := f.slow()
+	st, src := f.quick(ready)
+	f.stop(first.ID)
+	tr := f.wait(st.ID)
+	if tr.State != StateFailed || !strings.Contains(tr.Error, "no longer so") || calls != 1 {
+		t.Fatalf("state %s error %q, %d calls", tr.State, tr.Error, calls)
+	}
+	if _, err := os.Stat(src); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestStopWaitingLeavesARunningOne(t *testing.T) {
+	f := newFixture(t)
+	f.s.SetLimit(1)
+	first, second := f.slow(), f.slow()
+	if ok, err := f.s.StopWaiting(f.ctx, first.ID); ok || err != nil {
+		t.Fatalf("a running one: %v %v", ok, err)
+	}
+	if ok, err := f.s.StopWaiting(f.ctx, second.ID); !ok || err != nil {
+		t.Fatalf("a waiting one: %v %v", ok, err)
+	}
+	if got := f.wait(second.ID).State; got != StateStopped {
+		t.Fatalf("state %s", got)
+	}
+	f.state(first.ID, StateRunning)
+	f.stop(first.ID)
+	f.wait(first.ID)
+}
+
+// A first bisync fails at once, so Start still answers with its error while others wait.
+func TestFirstBisyncDoesNotWait(t *testing.T) {
+	f := newFixture(t)
+	f.s.SetLimit(1)
+	first := f.slow()
+	one, two := t.TempDir(), t.TempDir()
+	writeFile(t, filepath.Join(one, "a"), 1)
+	writeFile(t, filepath.Join(two, "b"), 1)
+	_, err := f.s.Start(f.ctx, Spec{Origin: page,
+		Form: operations.BisyncArgs{Source: one, Destination: two}.Form()})
+	if err == nil || !operations.IsFirstRun(err.Error()) {
+		t.Fatalf("Start = %v, want the first run's refusal", err)
+	}
+	waiting, _ := f.quick()
+	f.state(waiting.ID, StateQueued)
+	f.stop(first.ID)
+	if got := f.wait(waiting.ID).State; got != StateCompleted {
+		t.Fatalf("state %s", got)
+	}
+}
+
+func TestShutdownKeepsWaitingTransfers(t *testing.T) {
+	f := newFixture(t)
+	f.s.SetLimit(1)
+	first := f.slow()
+	second, third := f.slow(), f.slow()
+	f.s.Shutdown(f.ctx, true)
+	for _, st := range []Started{first, second, third} {
+		tr := f.get(st.ID)
+		if tr.State != StateInterrupted || tr.EndedAt == nil || !tr.Resume {
+			t.Errorf("%s: %s ended %v resume %v", st.ID, tr.State, tr.EndedAt, tr.Resume)
+		}
+	}
+	if tr := f.get(second.ID); tr.StartedAt != nil {
+		t.Error("a waiting transfer started during the shutdown")
+	}
+	f.s.SetLimit(0)
+
+	next := New(Options{DB: f.db, Bus: f.bus, Notifier: f.notes, Run: f.s.run})
+	t.Cleanup(func() { next.Shutdown(context.Background(), false) })
+	next.SetLimit(1)
+	if err := next.Recover(f.ctx, 0); err != nil {
+		t.Fatal(err)
+	}
+	active, err := next.Active(f.ctx)
+	if err != nil || len(active) != 3 {
+		t.Fatalf("active %v: %v", active, err)
+	}
+	slices.SortFunc(active, func(a, b Transfer) int { return int(a.Seq - b.Seq) })
+	var of []string
+	var states []State
+	for _, tr := range active {
+		of, states = append(of, tr.RetryOf), append(states, tr.State)
+	}
+	if !slices.Equal(of, []string{first.ID, second.ID, third.ID}) {
+		t.Errorf("resumed %v, want the order they were started in", of)
+	}
+	if !slices.Equal(states, []State{StateRunning, StateQueued, StateQueued}) {
+		t.Errorf("states %v", states)
+	}
+}
+
+func TestQueueUnderLoad(t *testing.T) {
+	f := newFixture(t)
+	f.s.SetLimit(2)
+	var (
+		mu  sync.Mutex
+		ids []string
+		wg  sync.WaitGroup
+	)
+	for i := range 24 {
+		src, dst := filepath.Join(t.TempDir(), "s"), t.TempDir()
+		writeFile(t, src, 10)
+		form := formOf(t, "copy", operations.CopyArgs{Sources: []string{src}, Destination: dst})
+		wg.Go(func() {
+			st, err := f.s.Start(f.ctx, Spec{Origin: page, Form: form})
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			mu.Lock()
+			ids = append(ids, st.ID)
+			mu.Unlock()
+			switch i % 4 {
+			case 1:
+				if err := f.s.Stop(f.ctx, st.ID); err != nil && !errors.Is(err, ErrNotRunning) {
+					t.Error(err)
+				}
+			case 2:
+				f.s.SetLimit(1 + i%3)
+			}
+		})
+	}
+	wg.Wait()
+	for _, id := range ids {
+		f.wait(id)
+	}
+	f.settled()
+	f.s.mu.Lock()
+	defer f.s.mu.Unlock()
+	if f.s.queue.busy != 0 || len(f.s.queue.waiting) != 0 || len(f.s.owners) != 0 {
+		t.Errorf("busy %d, waiting %d, owners %d", f.s.queue.busy, len(f.s.queue.waiting), len(f.s.owners))
+	}
+}

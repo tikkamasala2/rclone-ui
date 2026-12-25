@@ -49,6 +49,12 @@ type Transfers struct {
 	// --bwlimit does: "10M", or an upload and a download speed, "10M:2M". "" means no limit. A
 	// change applies at once.
 	BwLimit string `json:"bwLimit"`
+	// MaxActive is how many transfers run at once. The others wait their turn. 0 means no
+	// limit. A change applies at once, and stops nothing that runs.
+	MaxActive int `json:"maxActive"`
+	// FilesAtOnce is how many files each new transfer handles at once, rclone's --transfers,
+	// unless the transfer's own options say. 0 means the app's default.
+	FilesAtOnce int `json:"filesAtOnce"`
 }
 
 type General struct {
@@ -117,6 +123,8 @@ type Patch struct {
 	TrayIcon          *TrayIcon `json:"trayIcon,omitempty"`
 	Proxy             *Proxy    `json:"proxy,omitempty"`
 	BwLimit           *string   `json:"bwLimit,omitempty"`
+	MaxActive         *int      `json:"maxActive,omitempty"`
+	FilesAtOnce       *int      `json:"filesAtOnce,omitempty"`
 	Channel           *string   `json:"channel,omitempty"`
 	SkippedVersion    *string   `json:"skippedVersion,omitempty"`
 	AgentsEnabled     *bool     `json:"agentsEnabled,omitempty"`
@@ -136,6 +144,8 @@ func (p Patch) apply(s *Settings) {
 	set(&s.General.Language, p.Language)
 	set(&s.Appearance.TrayIcon, p.TrayIcon)
 	set(&s.Transfers.BwLimit, p.BwLimit)
+	set(&s.Transfers.MaxActive, p.MaxActive)
+	set(&s.Transfers.FilesAtOnce, p.FilesAtOnce)
 	set(&s.Updates.Channel, p.Channel)
 	set(&s.Updates.SkippedVersion, p.SkippedVersion)
 	set(&s.Agents.Enabled, p.AgentsEnabled)

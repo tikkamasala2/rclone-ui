@@ -13,6 +13,8 @@ import (
 type Transfers interface {
 	Start(ctx context.Context, spec transfers.Spec) (transfers.Started, error)
 	Stop(ctx context.Context, id string) error
+	// StopWaiting stops a transfer only while it waits for its turn.
+	StopWaiting(ctx context.Context, id string) (bool, error)
 	// Open reports whether a transfer is still queued or running.
 	Open(ctx context.Context, id string) (bool, error)
 }
@@ -289,6 +291,23 @@ func (e *Engine[M, D]) Forget(ctx context.Context, id string, stop bool) {
 	e.mu.Unlock()
 	if transfer != "" {
 		e.stop(ctx, transfer)
+	}
+}
+
+// CancelWaiting stops the item's run while its transfer still waits for its turn: a run that
+// has started goes on.
+func (e *Engine[M, D]) CancelWaiting(ctx context.Context, id string) {
+	e.mu.Lock()
+	var transfer string
+	if r := e.runs[id]; r != nil {
+		transfer = r.transfer
+	}
+	e.mu.Unlock()
+	if transfer == "" {
+		return
+	}
+	if _, err := e.o.Transfers.StopWaiting(ctx, transfer); err != nil {
+		e.o.Log.WarnContext(ctx, "stopping a waiting run", "transfer", transfer, "error", err)
 	}
 }
 
