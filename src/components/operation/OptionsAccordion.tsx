@@ -152,7 +152,7 @@ export default function OptionsAccordion({
             <Accordion
                 keepContentMounted={true}
                 className="px-0"
-                dividerProps={{ className: 'ms-[66px] w-auto bg-divider' }}
+                dividerProps={{ className: 'bg-divider' }}
                 itemClasses={{
                     trigger: cn(
                         'px-4 py-3 gap-3.5 transition-colors duration-150',

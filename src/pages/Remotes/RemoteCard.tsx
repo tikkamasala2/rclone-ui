@@ -30,7 +30,7 @@ import { ToneProgress } from '../../components/look/ToneProgress'
 import type { Tone } from '../../components/look/tones'
 import { formatSize, NEARLY_FULL, spaceFree, usageOf } from './usage'
 
-export const CARD_HEIGHT = 76
+export const CARD_HEIGHT = 56
 
 function openFor(route: string) {
     openWindow(route).catch((error: unknown) => reportError(error, { title: t`Window not opened` }))
@@ -84,6 +84,7 @@ export function RemoteCard({
     return (
         <div
             data-remote={remote}
+            data-look="list-row"
             className={cn(
                 'group relative flex items-center gap-3.5 pl-3.5 pr-2.5',
                 SURFACE,
@@ -322,7 +323,7 @@ function StorageMeter({
     tone: Tone | undefined
 }) {
     const usage = usageOf(health)
-    const box = 'flex flex-col justify-center w-40 gap-1.5 shrink-0 tabular-nums text-xs'
+    const box = 'look-meter flex flex-col justify-center w-40 gap-1.5 shrink-0 tabular-nums text-xs'
 
     if (health?.state === 'checking') {
         return (
@@ -384,10 +385,11 @@ export function RemoteCardSkeleton() {
     return (
         <div
             aria-hidden={true}
+            data-look="list-row"
             className={cn('flex items-center gap-3.5 px-3.5', SURFACE)}
             style={{ height: CARD_HEIGHT }}
         >
-            <span className="size-12 rounded-[14px] bg-default-200/70 animate-pulse motion-reduce:animate-none" />
+            <span className="size-6 rounded-md bg-default-200/70 animate-pulse motion-reduce:animate-none" />
             <span className="flex flex-col flex-1 gap-2">
                 <span className="w-32 h-3 rounded-full bg-default-200/70 animate-pulse motion-reduce:animate-none" />
                 <span className="w-48 h-2.5 rounded-full bg-default-200/60 animate-pulse motion-reduce:animate-none" />

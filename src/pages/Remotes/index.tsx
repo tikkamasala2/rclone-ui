@@ -49,7 +49,7 @@ import { needsAttention, summarize } from './usage'
 
 const LOOK = WINDOWS.remotes
 
-const CARD_GAP = 10
+const CARD_GAP = 0
 const REMOTE_ROW_SIZE = CARD_HEIGHT + CARD_GAP
 const SECTION_HEADER_SIZE = 36
 
@@ -298,7 +298,7 @@ export default function Remotes() {
         !creatingDrawerOpen
 
     const placeholder = remotesQuery.isLoading ? (
-        <div aria-busy={true} aria-label={t`Loading the remotes`} className="flex flex-col gap-2.5">
+        <div aria-busy={true} aria-label={t`Loading the remotes`} className="flex flex-col">
             {[0, 1, 2, 3].map((i) => (
                 <RemoteCardSkeleton key={i} />
             ))}

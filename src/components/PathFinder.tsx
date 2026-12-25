@@ -12,7 +12,7 @@ import { type ReactNode, useCallback, useState } from 'react'
 import { pathProblem } from '../../lib/paths'
 import { Panel } from './look/Panel'
 import { TIP } from './look/tip'
-import { TONE_GRADIENT, TONE_RGB, TONE_TEXT, type Tone } from './look/tones'
+import { TONE_RGB, TONE_TEXT, type Tone } from './look/tones'
 import type { AllowedKey } from './navigator/types'
 import { pageLook } from './operation/look'
 import { type Segment, segments, stressed } from './operation/summary'
@@ -67,8 +67,8 @@ const NOTE_ICON = {
     danger: ExclamationTriangleIcon,
 } as const
 
-const DOT_Y = { field: 'top-8', compact: 'top-[18px]' } as const
-const TO_LINE = { field: 'h-8', compact: 'h-[18px]' } as const
+const DOT_Y = { field: 'top-[22px]', compact: 'top-[18px]' } as const
+const TO_LINE = { field: 'h-[22px]', compact: 'h-[18px]' } as const
 
 function Rail({
     stop,
@@ -101,9 +101,7 @@ function Rail({
                     className={cn(
                         'absolute -translate-x-1/2 -translate-y-1/2 rounded-full left-1/2 size-3',
                         DOT_Y[size],
-                        stop === 'from' && !filled
-                            ? 'border-[2.5px] bg-content1'
-                            : `bg-linear-to-b ${TONE_GRADIENT[tone]}`
+                        stop === 'from' && !filled ? 'border-[2.5px] bg-content1' : 'bg-default-600'
                     )}
                     style={
                         stop === 'from' && !filled
@@ -212,7 +210,7 @@ export function RouteLink({
             </div>
             <div className={cn('flex-1 h-px ml-3 bg-divider', buttons ? 'mr-2' : 'mr-3')} />
             {buttons && (
-                <div className="relative z-10 flex justify-center w-12 shrink-0">
+                <div className="relative z-10 flex justify-center w-7 shrink-0">
                     {onSwap && (
                         <Tooltip
                             {...TIP}
@@ -368,7 +366,7 @@ export function MultiPathFinder({
 export function bareField(invalid = false) {
     return {
         inputWrapper: cn(
-            'h-16 px-3 shadow-none rounded-[10px] transition-colors duration-150',
+            'h-11 min-h-11 py-1.5 px-3 shadow-none rounded-[10px] transition-colors duration-150',
             invalid
                 ? 'bg-danger-50/70 data-[hover=true]:bg-danger-50 group-data-[focus=true]:bg-danger-50/70 dark:bg-danger-50/30 dark:data-[hover=true]:bg-danger-50/40 dark:group-data-[focus=true]:bg-danger-50/30'
                 : 'bg-transparent data-[hover=true]:bg-default-100/70 group-data-[focus=true]:bg-default-100/70'
@@ -397,7 +395,7 @@ function PickButton({
                     isIconOnly={true}
                     variant="flat"
                     aria-label={browse}
-                    className="mt-2 size-12 min-w-12 rounded-[10px] shrink-0 text-default-600 data-[hover=true]:text-foreground"
+                    className="mt-2 size-7 min-w-7 rounded-[10px] shrink-0 text-default-600 data-[hover=true]:text-foreground"
                     data-focus-visible="false"
                 >
                     <FolderIcon className="size-[22px]" />
@@ -600,9 +598,9 @@ export function MultiPathField({
                             placement="bottom-start"
                         >
                             {bare ? (
-                                <div className="flex items-center h-16 gap-2 px-3 rounded-[10px] transition-colors duration-150 hover:bg-default-100/70">
+                                <div className="flex items-center h-11 gap-2 px-3 rounded-[10px] transition-colors duration-150 hover:bg-default-100/70">
                                     <div className="flex flex-col flex-1 min-w-0 gap-0.5">
-                                        <span className="font-medium text-small text-default-500">
+                                        <span className="font-medium text-tiny text-default-500">
                                             {label}
                                         </span>
                                         <p className="truncate text-medium">

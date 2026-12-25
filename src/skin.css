@@ -53,6 +53,12 @@
     --look-control: rgb(255 255 255 / 0.09);
 }
 
+/* Text with no size of its own. */
+body {
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+}
+
 /* 2 · Quiet surfaces ---------------------------------------------------------------------- */
 .tone-wash,
 .dark .tone-wash {
@@ -472,6 +478,60 @@ section[role="dialog"].min-h-\[100dvh\] {
     background: hsl(var(--heroui-content2));
     box-shadow: inset 0 0 0 1px var(--look-line);
     backdrop-filter: none;
+}
+
+/* 9 · Lists and rows ---------------------------------------------------------------------- */
+[data-look="list-row"] {
+    border-radius: 0;
+    background: none;
+    box-shadow: inset 0 -1px 0 var(--look-line);
+    transition: none;
+    scale: none;
+    gap: 10px;
+    padding-inline: 8px;
+}
+[data-look="list-row"]:hover {
+    background: var(--look-hover);
+}
+/* In a row the provider's logo stands alone; elsewhere its tile is something to press. */
+[data-look="list-row"] > [data-look="backend"] {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: none;
+    box-shadow: none;
+}
+[data-look="list-row"] > [data-look="backend"] > * {
+    width: 20px;
+    height: 20px;
+}
+[data-look="list-row"] > .look-meter {
+    gap: 3px;
+}
+[data-look="list-row"] > .look-meter > span {
+    line-height: 14px;
+}
+/* Option groups: one line each. */
+[data-slot="base"] > [data-slot="heading"] > [data-slot="trigger"] {
+    min-height: 34px;
+    padding-block: 7px;
+    gap: 10px;
+}
+[data-slot="heading"] [data-slot="title"] {
+    font-size: 13px;
+    line-height: 18px;
+}
+[data-slot="heading"] [data-slot="title"] + [data-slot="subtitle"] {
+    font-size: 12px;
+    line-height: 18px;
+}
+[data-slot="heading"] div:has(> [data-slot="title"] + [data-slot="subtitle"]) {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
+}
+[data-slot="heading"] [data-slot="title"] {
+    flex-shrink: 0;
 }
 
 /* The About card. */

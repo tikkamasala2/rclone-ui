@@ -291,7 +291,7 @@ export default function Download() {
                                 variant="flat"
                                 onPress={paste}
                                 startContent={<ClipboardIcon className="size-[18px]" />}
-                                className="h-12 mt-2 font-medium rounded-[10px] shrink-0 text-default-700"
+                                className="h-10 mt-2 font-medium rounded-[10px] shrink-0 text-default-700"
                                 data-focus-visible="false"
                             >
                                 <Trans comment="Button: pastes the copied link into the field.">
