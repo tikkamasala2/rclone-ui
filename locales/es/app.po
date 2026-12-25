@@ -1709,6 +1709,10 @@ msgstr "Los cambios de cada lado pasan al otro. Entre ejecuciones guarda un regi
 msgid "Changes on either side reach the other."
 msgstr "Los cambios de cada lado llegan al otro."
 
+#: src/components/transfers/QueuePane.tsx
+msgid "Changes to the queue aren't saved yet and could be lost if Rclone UI closes. Trying again."
+msgstr "Los cambios en la cola aún no se han guardado y podrían perderse si se cierra Rclone UI. Se volverá a intentar."
+
 #: src/pages/Watchers/WatcherDrawer.tsx
 msgid "Changing a folder merges the two folders again on the next sync."
 msgstr "Si cambias una carpeta, la próxima sincronización volverá a combinar las dos."
@@ -2032,6 +2036,12 @@ msgstr "Contenido"
 #: src/pages/Wizard/index.tsx
 msgid "Continue"
 msgstr "Continuar"
+
+#. Button: opens the transfer that carries on this interrupted one.
+#. placeholder {0}: detail.continued.seq
+#: src/pages/History/TransferDetails.tsx
+msgid "Continues as #{0}"
+msgstr "Continúa como n.º {0}"
 
 #. An invisible character in the text, such as a tab or a null byte.
 #: src/components/navigator/preview/CodeMirrorPreview.tsx
@@ -2835,6 +2845,10 @@ msgstr "Listo"
 msgctxt "tab"
 msgid "Done"
 msgstr "Terminadas"
+
+#: src/components/transfers/QueuePane.tsx
+msgid "Done, but not saved. It could be lost if Rclone UI closes."
+msgstr "Hecho, pero sin guardar. Podría perderse si se cierra Rclone UI."
 
 #. Button: downloads the file.
 #. Button: downloads the file.
@@ -4051,6 +4065,10 @@ msgstr "Ponle un nombre que reconozcas después."
 msgctxt "search panel of the text viewer"
 msgid "go"
 msgstr "ir"
+
+#: src/pages/History/TransferRetry.tsx
+msgid "Go to #{seq}"
+msgstr "Ir a n.º {seq}"
 
 #: src/components/navigator/preview/CodeMirrorPreview.tsx
 msgctxt "search panel of the text viewer"
@@ -7367,6 +7385,10 @@ msgstr "Reintento de #{seq}"
 msgid "Retry started as #{seq}"
 msgstr "Reintento iniciado como #{seq}"
 
+#: src/pages/History/TransferRetry.tsx
+msgid "Retrying it here would transfer the same files twice."
+msgstr "Reintentarla aquí transferiría los mismos archivos dos veces."
+
 #: src/pages/Guides/guides.ts
 msgid "reuse"
 msgstr "reutilizar"
@@ -9486,6 +9508,10 @@ msgstr "Esta plantilla deja fuera estos valores predeterminados de la app: {opti
 #: src/pages/History/TransferDetails.tsx
 msgid "This transfer can't be retried."
 msgstr "Esta transferencia no se puede reintentar."
+
+#: src/pages/History/TransferRetry.tsx
+msgid "This transfer continues as #{seq}"
+msgstr "Esta transferencia continúa como n.º {seq}"
 
 #: src/components/navigator/preview/PreviewDrawer.tsx
 msgid "This video can’t be played here."

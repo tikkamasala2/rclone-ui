@@ -3,6 +3,7 @@ package operations
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path"
@@ -137,7 +138,8 @@ func TestCaseOnlyOnAMisreportedStore(t *testing.T) {
 }
 
 func TestCaseOnlyFolderFileByFile(t *testing.T) {
-	const bucket = "mem:caseonly"
+	// The memory backend keeps its buckets for the life of the process.
+	bucket := fmt.Sprintf("mem:caseonly%d", runs.Add(1))
 	files := map[string]string{"x.txt": "x", "sub/y.txt": "y"}
 	err := inJob(t, bucket, func(ctx context.Context, f fs.Fs) error {
 		for name, data := range files {

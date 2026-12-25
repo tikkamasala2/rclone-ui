@@ -6,9 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/rclone/rclone-ui/core/db"
+	"github.com/rclone/rclone-ui/core/errs"
 	"github.com/rclone/rclone-ui/core/i18n"
 	"github.com/rclone/rclone-ui/core/operations"
 )
@@ -106,7 +108,12 @@ func (s *Service) Retryable(ctx context.Context, id string) (Retryable, error) {
 	if err != nil {
 		return Retryable{}, err
 	}
-	r.Items = retryPlan(src)
+	if r.Continued, err = s.continued(ctx, id); err != nil {
+		return Retryable{}, err
+	}
+	if r.Continued == nil {
+		r.Items = retryPlan(src)
+	}
 	if len(r.Items) > 0 {
 		if err := retryOf(r.Items, src.plan).Check(); err != nil {
 			r.Items, r.refused = []RetryItem{}, cantRun(t.Operation, err)
@@ -119,6 +126,25 @@ func (s *Service) Retryable(ctx context.Context, id string) (Retryable, error) {
 	}
 	r.General = generalErrors(src.recorded, src.plan, src.out, shown)
 	return r, nil
+}
+
+// continued returns the open transfer that goes on from the interrupted one id, directly or
+// through others, or nil.
+func (s *Service) continued(ctx context.Context, id string) (*Ref, error) {
+	var ref Ref
+	err := s.db.R.QueryRowContext(ctx, `WITH RECURSIVE later(id) AS (
+			SELECT id FROM transfers WHERE retry_of = ?
+			UNION SELECT t.id FROM transfers t JOIN later ON t.retry_of = later.id)
+		SELECT id, seq, state FROM transfers WHERE id IN (SELECT id FROM later) AND ended_ms IS NULL
+			AND (SELECT state FROM transfers WHERE id = ?) = 'interrupted'
+		ORDER BY seq DESC LIMIT 1`, id, id).Scan(&ref.ID, &ref.Seq, &ref.State)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &ref, nil
 }
 
 func cantRun(operation operations.Operation, err error) i18n.Text {
@@ -157,6 +183,11 @@ func (s *Service) Retry(ctx context.Context, id string, keys [][2]string) (Start
 	if err != nil {
 		return Started{}, err
 	}
+	if on, err := s.continued(ctx, id); err != nil {
+		return Started{}, err
+	} else if on != nil {
+		return Started{}, errs.Errorf("Transfer #%d already goes on from this one", on.Seq)
+	}
 	items := retryPlan(src)
 	if len(keys) > 0 {
 		items = slices.DeleteFunc(items, func(it RetryItem) bool { return !slices.Contains(keys, it.Key) })
@@ -169,9 +200,24 @@ func (s *Service) Retry(ctx context.Context, id string, keys [][2]string) (Start
 	for i, it := range items {
 		sources[i] = it.Source
 	}
+	moved, err := s.movesOf(ctx, id)
+	if err != nil {
+		return Started{}, err
+	}
+	var moving map[string]operations.Seen
+	for i, it := range items {
+		if it.Step != nil && it.step.Op == operations.OpMoveFile {
+			if seen, ok := moved[strconv.Itoa(*it.Step)]; ok {
+				if moving == nil {
+					moving = map[string]operations.Seen{}
+				}
+				moving[strconv.Itoa(i)] = seen
+			}
+		}
+	}
 	return s.Start(ctx, Spec{
 		Form: operations.Form{Operation: t.Operation}, Plan: &plan, Sources: sources,
-		Destination: t.Destination, RetryOf: id,
+		Destination: t.Destination, RetryOf: id, moving: moving,
 	})
 }
 
@@ -281,7 +327,8 @@ func fileItem(index *int, f failedFile, op string, st operations.Step) RetryItem
 		Key: [2]string{f.srcFs, f.name}, Kind: "file", Label: f.name,
 		Source: operations.Step{Src: st.Src, SrcRemote: f.name}.Source(), Error: f.err, What: f.what,
 		Step: stepIndex, DstFs: f.dstFs,
-		step: operations.Step{Op: op, Src: st.Src, SrcRemote: f.name, Dst: st.Dst, DstRemote: f.name},
+		step: operations.Step{Op: op, Src: st.Src, SrcRemote: f.name, Dst: st.Dst, DstRemote: f.name,
+			SrcMount: st.SrcMount},
 	}
 }
 
@@ -316,6 +363,7 @@ func retryOf(items []RetryItem, of operations.Plan) operations.Plan {
 	steps := make([]operations.Step, len(items))
 	for i, it := range items {
 		steps[i] = it.step
+		steps[i].Again = true
 	}
 	return operations.Plan{
 		V: operations.PlanVersion, Steps: steps, Config: of.Config, Filter: of.Filter,

@@ -3168,6 +3168,10 @@ msgstr ""
 msgid "The source and the destination overlap, so files can't be synced or moved between them. Exclude the destination with a filter rule. (%s)"
 msgstr ""
 
+#: core/operations/missing.go
+msgid "The source can't be found. If it is on a drive or server that isn't connected, connect it and retry."
+msgstr ""
+
 #: core/notifications/webhooks.go
 msgid "The target's URL cannot be called."
 msgstr ""
@@ -3233,6 +3237,11 @@ msgstr ""
 
 #: app/pathlink/link_windows.go
 msgid "This copy of Rclone UI has no bin\\rclone.exe next to it. The installer and the portable zip bring that rclone command."
+msgstr ""
+
+#. The value is the reason.
+#: core/transfers/pending.go
+msgid "This couldn't be saved, and could be lost if Rclone UI closes. It is tried again: %v"
 msgstr ""
 
 #: core/notifications/validate.go
@@ -3403,6 +3412,10 @@ msgstr ""
 #: app/launcher/engine/providers/running.go
 #: core/transfers/export.go
 msgid "Transfer"
+msgstr ""
+
+#: core/transfers/retry.go
+msgid "Transfer #%d already goes on from this one"
 msgstr ""
 
 #. A transfer whose operation has no name. %s is its paths.

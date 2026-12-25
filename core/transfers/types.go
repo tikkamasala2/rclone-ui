@@ -169,6 +169,8 @@ type Detail struct {
 	General  []GeneralError   `json:"general"`
 	// Retryable is how many items the retry page offers.
 	Retryable int `json:"retryable"`
+	// Continued is as in Retryable.
+	Continued *Ref `json:"continued,omitempty"`
 }
 
 // Outcome is how a file ended in a transfer.
@@ -269,6 +271,9 @@ type Retryable struct {
 	Refused string `json:"refused"`
 
 	refused i18n.Text
+	// Continued is the open transfer that goes on from this one. Nothing is offered then: a
+	// retry would transfer the same things twice.
+	Continued *Ref `json:"continued,omitempty"`
 }
 
 func (r Retryable) local() Retryable {

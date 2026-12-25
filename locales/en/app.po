@@ -1709,6 +1709,10 @@ msgstr "Changes on either side are carried to the other. Between runs it keeps a
 msgid "Changes on either side reach the other."
 msgstr "Changes on either side reach the other."
 
+#: src/components/transfers/QueuePane.tsx
+msgid "Changes to the queue aren't saved yet and could be lost if Rclone UI closes. Trying again."
+msgstr "Changes to the queue aren't saved yet and could be lost if Rclone UI closes. Trying again."
+
 #: src/pages/Watchers/WatcherDrawer.tsx
 msgid "Changing a folder merges the two folders again on the next sync."
 msgstr "Changing a folder merges the two folders again on the next sync."
@@ -2032,6 +2036,12 @@ msgstr "Content"
 #: src/pages/Wizard/index.tsx
 msgid "Continue"
 msgstr "Continue"
+
+#. Button: opens the transfer that carries on this interrupted one.
+#. placeholder {0}: detail.continued.seq
+#: src/pages/History/TransferDetails.tsx
+msgid "Continues as #{0}"
+msgstr "Continues as #{0}"
 
 #. An invisible character in the text, such as a tab or a null byte.
 #: src/components/navigator/preview/CodeMirrorPreview.tsx
@@ -2835,6 +2845,10 @@ msgstr "Done"
 msgctxt "tab"
 msgid "Done"
 msgstr "Done"
+
+#: src/components/transfers/QueuePane.tsx
+msgid "Done, but not saved. It could be lost if Rclone UI closes."
+msgstr "Done, but not saved. It could be lost if Rclone UI closes."
 
 #. Button: downloads the file.
 #. Button: downloads the file.
@@ -4051,6 +4065,10 @@ msgstr "Give it a name you will recognize later."
 msgctxt "search panel of the text viewer"
 msgid "go"
 msgstr "go"
+
+#: src/pages/History/TransferRetry.tsx
+msgid "Go to #{seq}"
+msgstr "Go to #{seq}"
 
 #: src/components/navigator/preview/CodeMirrorPreview.tsx
 msgctxt "search panel of the text viewer"
@@ -7367,6 +7385,10 @@ msgstr "Retry of #{seq}"
 msgid "Retry started as #{seq}"
 msgstr "Retry started as #{seq}"
 
+#: src/pages/History/TransferRetry.tsx
+msgid "Retrying it here would transfer the same files twice."
+msgstr "Retrying it here would transfer the same files twice."
+
 #: src/pages/Guides/guides.ts
 msgid "reuse"
 msgstr "reuse"
@@ -9486,6 +9508,10 @@ msgstr "This template leaves out these app defaults: {options}. Set one in a gro
 #: src/pages/History/TransferDetails.tsx
 msgid "This transfer can't be retried."
 msgstr "This transfer can't be retried."
+
+#: src/pages/History/TransferRetry.tsx
+msgid "This transfer continues as #{seq}"
+msgstr "This transfer continues as #{seq}"
 
 #: src/components/navigator/preview/PreviewDrawer.tsx
 msgid "This video can’t be played here."

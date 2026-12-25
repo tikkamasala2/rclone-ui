@@ -80,6 +80,31 @@ export default function TransferRetry({
             </>
         )
     }
+    const continued = retryable?.continued
+    if (continued) {
+        const seq = continued.seq
+        return (
+            <>
+                {back}
+                <EmptyState
+                    icon={ArrowRotateLeftIcon}
+                    tone={WINDOWS.history.tone}
+                    title={t`This transfer continues as #${seq}`}
+                    description={t`Retrying it here would transfer the same files twice.`}
+                    actions={
+                        <Button
+                            variant="flat"
+                            color="primary"
+                            onPress={() => onStarted(continued.id)}
+                            data-focus-visible="false"
+                        >
+                            <Trans>Go to #{seq}</Trans>
+                        </Button>
+                    }
+                />
+            </>
+        )
+    }
     if (!refused && (transfer.endedAt === null || items.length === 0)) {
         return (
             <>

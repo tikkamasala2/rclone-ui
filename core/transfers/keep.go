@@ -10,7 +10,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
+	"github.com/rclone/rclone-ui/core/bus"
 	"github.com/rclone/rclone-ui/core/db"
 	"github.com/rclone/rclone-ui/core/i18n"
 	"github.com/rclone/rclone-ui/core/logs"
@@ -24,6 +26,11 @@ import (
 //
 // After an update, and a logout with "resume" on, the transfers go on. After a quit or a crash
 // they come back restored: nothing starts until the user resumes it.
+//
+// A transfer goes on by itself only when it is certain that no other build of the app has run
+// since the shutdown that said so. Every build ends each row that it finds open, so a shutdown
+// leaves open the rows of what it keeps, also of the ones that ran. A row that has been ended has
+// been dealt with, and stays ended.
 const (
 	boardKeyPrefix = "transfers.board."
 	pausedKey      = "transfers.paused"
@@ -39,9 +46,24 @@ type keptBoard struct {
 	// column says so is resumed by older builds too, which know no holds, so the column is only
 	// set when nothing is held or removed.
 	Continue bool `json:"continue,omitempty"`
-	// Last is the newest transfer at that shutdown. A newer one means that another build of the
-	// app has run since, so the shutdown's say is out of date.
-	Last int64 `json:"last,omitempty"`
+	// Open says that the row was left open with this, so that only another build can have ended it.
+	Open bool `json:"open,omitempty"`
+}
+
+func marshalKept(state operations.BoardState, cont bool) (string, error) {
+	raw, err := json.Marshal(keptBoard{BoardState: state, Continue: cont, Open: true})
+	return string(raw), err
+}
+
+// stays reports whether the row of an open transfer is left open by the shutdown that stops it.
+func (s *Service) stays(id string) bool {
+	if !s.stopping.Load() {
+		return false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p := s.open[id]
+	return p != nil && keepable(p)
 }
 
 // keepable reports whether p's queue is kept over a restart. Watchers', schedules' and agents'
@@ -62,27 +84,16 @@ func loadPaused(d *db.DB) bool {
 	return err != nil || v != "0"
 }
 
-// savePaused writes the pause as it is at the time of the write, so that two calls can't leave the
-// older answer.
-func (s *Service) savePaused(ctx context.Context) error {
-	return s.db.Write(ctx, func(tx *sql.Tx) error {
-		s.mu.Lock()
-		v := "0"
-		if s.paused {
-			v = "1"
-		}
-		s.mu.Unlock()
-		return db.SetMeta(ctx, tx, pausedKey, v)
-	})
-}
-
-// keep writes the boards that changed, of the open transfers, and the waiting order. A shutdown
-// writes them itself, before it stops the jobs, and nothing is written after that: stopping a job
-// takes its files out of the board.
-func (s *Service) keep(ctx context.Context) {
+// keep writes the boards that changed, of the open transfers, the waiting order, and the pause if
+// it was changed. A shutdown writes them itself, before it stops the jobs, and nothing is written
+// after that: stopping a job takes its files out of the board. What can't be written is said to be
+// unsaved, and tried again.
+func (s *Service) keep(ctx context.Context) error {
 	written := map[*pending]string{}
-	order := ""
+	order, pause := "", false
 	err := s.db.Write(ctx, func(tx *sql.Tx) error {
+		clear(written)
+		order, pause = "", false
 		if s.stopping.Load() {
 			return nil
 		}
@@ -97,23 +108,34 @@ func (s *Service) keep(ctx context.Context) {
 		for i, p := range all {
 			saved[i] = p.saved
 		}
+		paused, dirty := s.paused, s.pauseUnsaved
 		s.mu.Unlock()
+		if dirty {
+			v := "0"
+			if paused {
+				v = "1"
+			}
+			if err := db.SetMeta(ctx, tx, pausedKey, v); err != nil {
+				return err
+			}
+			pause = true
+		}
 		for i, p := range all {
 			// Also of one that doesn't come back: its removals are remembered for a retry.
 			if p.free {
 				continue
 			}
-			raw, err := json.Marshal(keptBoard{BoardState: p.board.State()})
+			raw, err := marshalKept(p.board.State(), false)
 			if err != nil {
 				return err
 			}
-			if string(raw) == saved[i] {
+			if raw == saved[i] {
 				continue
 			}
-			if err := keepBoard(ctx, tx, p.rw.id, string(raw)); err != nil {
+			if err := keepBoard(ctx, tx, p.rw.id, raw); err != nil {
 				return err
 			}
-			written[p] = string(raw)
+			written[p] = raw
 		}
 		raw, err := json.Marshal(ids)
 		if err != nil || string(raw) == last {
@@ -124,15 +146,62 @@ func (s *Service) keep(ctx context.Context) {
 	})
 	if err != nil {
 		s.log.ErrorContext(ctx, "keeping the queue", "error", err)
-		return
+		s.saveFailed(true)
+		return err
+	}
+	if s.stopping.Load() {
+		return nil
 	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	for p, raw := range written {
 		p.saved = raw
 	}
 	if order != "" {
 		s.savedOrder = order
+	}
+	// A pause that was changed again meanwhile is written by that change.
+	if pause {
+		s.pauseUnsaved = false
+	}
+	s.mu.Unlock()
+	s.saveFailed(false)
+	return nil
+}
+
+// saveFailed records whether the queue is written, says so when that changes, and tries again
+// until it is.
+func (s *Service) saveFailed(failed bool) {
+	s.mu.Lock()
+	changed := s.unsaved != failed
+	s.unsaved = failed
+	retry := failed && !s.retrying
+	s.retrying = s.retrying || retry
+	s.mu.Unlock()
+	if changed {
+		s.bus.Publish(bus.TransfersPending, bus.TransfersPendingData{IDs: []string{}})
+	}
+	if retry {
+		s.run.Go("transfers.keep", s.retryKeep)
+	}
+}
+
+func (s *Service) retryKeep(ctx context.Context) {
+	for wait := time.Second; ; wait = min(2*wait, 30*time.Second) {
+		select {
+		case <-ctx.Done():
+			return
+		case <-s.shutdown:
+			return
+		case <-time.After(wait):
+		}
+		_ = s.keep(ctx)
+		s.mu.Lock()
+		done := !s.unsaved
+		s.retrying = !done
+		s.mu.Unlock()
+		if done {
+			return
+		}
 	}
 }
 
@@ -150,12 +219,19 @@ func keepBoard(ctx context.Context, tx *sql.Tx, id, raw string) error {
 }
 
 // forgetBoard drops what was kept of a transfer that ended. An interrupted one keeps it, to come
-// back with at the next start.
+// back with at the next start, and a failed one keeps what was seen of the files that it was
+// moving, which its retry needs to tell the ones that have arrived.
 func forgetBoard(ctx context.Context, tx *sql.Tx, id string, final State) error {
 	if final == "" || final == StateInterrupted {
 		return nil
 	}
-	_, err := tx.ExecContext(ctx, `DELETE FROM meta WHERE key = ?`, boardKeyPrefix+id)
+	if _, err := tx.ExecContext(ctx, `DELETE FROM meta WHERE key = ?`, boardKeyPrefix+id); err != nil {
+		return err
+	}
+	if final == StateFailed {
+		return nil
+	}
+	_, err := tx.ExecContext(ctx, `DELETE FROM meta WHERE key LIKE ?`, movingPrefix+id+".%")
 	return err
 }
 
@@ -178,6 +254,8 @@ type requeue struct {
 	rw    row
 	seq   int64
 	state operations.BoardState
+	// moving has the files that were being moved, by their items.
+	moving map[string]operations.Seen
 	// was is the transfer it comes from, which is its own id when it keeps its row.
 	was string
 }
@@ -195,7 +273,11 @@ func (s *Service) Recover(ctx context.Context, lastLogMS int64) error {
 	)
 	err := s.db.Write(ctx, func(tx *sql.Tx) error {
 		todo, refused = nil, nil
-		kept, err := takeKept(ctx, tx)
+		kept, err := takeKept(ctx, tx, boardKeyPrefix)
+		if err != nil {
+			return err
+		}
+		moving, err := takeMoving(ctx, tx)
 		if err != nil {
 			return err
 		}
@@ -215,21 +297,21 @@ func (s *Service) Recover(ctx context.Context, lastLogMS int64) error {
 			return len(places) + 1
 		}
 		slices.SortStableFunc(all, func(a, b left) int { return cmp.Compare(place(a), place(b)) })
-		var newest int64
-		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(seq), 0) FROM transfers`).Scan(&newest); err != nil {
-			return err
-		}
 		interrupted := 0
 		for _, x := range all {
 			raw, marked := kept[x.id]
-			live := !x.ended && (x.state == StateQueued || x.state == StateRunning)
+			k, intact := parseKept(raw, marked)
+			// Another build has ended a row that was left open.
+			dealt := marked && intact && k.Open && x.ended && !x.resume
+			live := !x.ended && (x.state == StateQueued || x.state == StateRunning || x.state == StateInterrupted)
 			plan, planErr := operations.ParsePlan([]byte(x.request))
 			free := planErr == nil && unlimited(plan)
 			// A row that a shutdown interrupted comes back if it was to be resumed, or kept.
 			again := x.resume && (live || x.state == StateInterrupted) ||
-				resumable(x.operation, x.origin) && !free && (live || marked && x.state == StateInterrupted && !x.retried)
-			same := again && live && !x.started && planErr == nil
-			if live && !same {
+				resumable(x.operation, x.origin) && !free && !dealt &&
+					(live && (x.state != StateInterrupted || marked) || marked && x.state == StateInterrupted && !x.retried)
+			same := again && live && x.state == StateQueued && !x.started && planErr == nil
+			if live && !same && x.state != StateInterrupted {
 				interrupted++
 				if _, err := tx.ExecContext(ctx, `UPDATE transfers SET state = 'interrupted'
 					WHERE id = ?`, x.id); err != nil {
@@ -242,8 +324,10 @@ func (s *Service) Recover(ctx context.Context, lastLogMS int64) error {
 					return err
 				}
 			}
-			state, cont := boardOf(raw, marked, x.resume, newest)
-			if !same && marked && planErr == nil {
+			// Only an intact shutdown that no other build has run since has a say.
+			cont := intact && (x.resume || k.Continue && !x.ended)
+			state := k.BoardState
+			if marked && !same && planErr == nil {
 				if err := recordRemoved(ctx, tx, x.id, plan, []byte(x.output.String), state); err != nil {
 					return err
 				}
@@ -256,28 +340,39 @@ func (s *Service) Recover(ctx context.Context, lastLogMS int64) error {
 				continue
 			}
 			state.Restored = state.Restored || !cont && !free
-			req := requeue{was: x.id, seq: x.seq, rw: x.row(plan)}
+			req := requeue{was: x.id, seq: x.seq, rw: x.row(plan), moving: moving[x.id]}
 			if same {
 				if _, err := tx.ExecContext(ctx, `UPDATE transfers SET state = 'queued', resume = 0
 					WHERE id = ?`, x.id); err != nil {
 					return err
 				}
 			} else {
-				rest, moved := remainder(plan, []byte(x.output.String), state)
+				rest, next, to := remainder(plan, []byte(x.output.String), state)
 				if len(rest.Steps) == 0 {
 					s.log.InfoContext(ctx, "not resuming a transfer: each of its steps had succeeded", "transfer", x.id)
 					continue
+				}
+				if x.started {
+					for i := range rest.Steps {
+						rest.Steps[i].Again = true
+					}
 				}
 				if err := rest.Check(); err != nil {
 					refused = append(refused, refusal{x.id, fmt.Errorf("the transfer's plan: %w", err)})
 					continue
 				}
-				state = moved
+				state = next
 				state.Ran = state.Ran || x.started
 				if len(rest.Steps) < len(plan.Steps) {
 					req.rw.sources = make([]string, len(rest.Steps))
 					for i, st := range rest.Steps {
 						req.rw.sources[i] = st.Source()
+					}
+				}
+				req.moving = map[string]operations.Seen{}
+				for item, seen := range moving[x.id] {
+					if at, ok := to[item]; ok {
+						req.moving[at] = seen
 					}
 				}
 				req.rw.plan, req.rw.retryOf, req.rw.id = rest, x.id, newID(s.now())
@@ -287,12 +382,17 @@ func (s *Service) Recover(ctx context.Context, lastLogMS int64) error {
 			}
 			req.state = state
 			if !free {
-				out, err := json.Marshal(keptBoard{BoardState: state})
+				out, err := marshalKept(state, false)
 				if err != nil {
 					return err
 				}
-				if err := db.SetMeta(ctx, tx, boardKeyPrefix+req.rw.id, string(out)); err != nil {
+				if err := db.SetMeta(ctx, tx, boardKeyPrefix+req.rw.id, out); err != nil {
 					return err
+				}
+				for item, seen := range req.moving {
+					if err := keepMoving(ctx, tx, req.rw.id, item, seen); err != nil {
+						return err
+					}
 				}
 			}
 			todo = append(todo, req)
@@ -314,7 +414,7 @@ func (s *Service) Recover(ctx context.Context, lastLogMS int64) error {
 		}
 	}
 	s.requeue(ctx, todo)
-	s.keep(ctx)
+	_ = s.keep(ctx)
 	return nil
 }
 
@@ -339,6 +439,10 @@ func (s *Service) requeue(ctx context.Context, todo []requeue) {
 				p.board.KeepFolders()
 			}
 			p.board.Restore(r.state)
+			if keepable(p) {
+				p.board.SetJournal(s.newJournal(id, r.moving))
+				p.journaled = true
+			}
 			p.board.SetPaused(s.paused)
 			s.open[id] = p
 			if p.free || s.queue.enter(id, p, false) {
@@ -397,22 +501,26 @@ func recordRemoved(ctx context.Context, tx *sql.Tx, id string, p operations.Plan
 	return err
 }
 
-// boardOf reads what was kept of a transfer, and reports whether it goes on by itself. resume is
-// its row's column. What can't be read comes back restored, without order and holds.
-func boardOf(raw string, ok, resume bool, newest int64) (operations.BoardState, bool) {
+// parseKept reads what was kept of a transfer. A row without a key has nothing to say against its
+// resume column. What can't be read is not intact, and comes back restored, without order and
+// holds.
+func parseKept(raw string, ok bool) (keptBoard, bool) {
+	k := keptBoard{BoardState: operations.BoardState{V: 1}}
 	if !ok {
-		return operations.BoardState{V: 1}, resume
+		return k, true
 	}
-	var k keptBoard
-	if json.Unmarshal([]byte(raw), &k) != nil || k.V != 1 {
-		return operations.BoardState{V: 1, Restored: true}, false
+	var read keptBoard
+	if json.Unmarshal([]byte(raw), &read) != nil || read.V != 1 {
+		k.Restored = true
+		return k, false
 	}
-	return k.BoardState, resume || k.Continue && k.Last == newest
+	return read, true
 }
 
 // remainder is what of a plan was left to do, by its outcome and its board, and the board's state
-// for the plan of those steps. A file that was in progress is left to do, from the start.
-func remainder(p operations.Plan, output []byte, state operations.BoardState) (operations.Plan, operations.BoardState) {
+// for the plan of those steps, and where each kept step has gone to. A file that was in progress
+// is left to do, from the start.
+func remainder(p operations.Plan, output []byte, state operations.BoardState) (operations.Plan, operations.BoardState, map[string]string) {
 	out, ok := parseOutcome(output)
 	ok = ok && len(out.Errors) == len(p.Steps)
 	done := map[int]bool{}
@@ -463,7 +571,7 @@ func remainder(p operations.Plan, output []byte, state operations.BoardState) (o
 	next := state
 	next.Done = []int{}
 	next.Held, next.Skipped, next.Order = remap(state.Held), remap(state.Skipped), remap(state.Order)
-	return rest, next
+	return rest, next, to
 }
 
 func (x left) row(plan operations.Plan) row {
@@ -484,9 +592,14 @@ func (x left) row(plan operations.Plan) row {
 	return rw
 }
 
-// takeKept reads and forgets the kept boards, by transfer.
-func takeKept(ctx context.Context, tx *sql.Tx) (map[string]string, error) {
-	rows, err := tx.QueryContext(ctx, `DELETE FROM meta WHERE key LIKE ? RETURNING key, value`, boardKeyPrefix+"%")
+// takeKept reads and forgets the meta rows that start with prefix, by what follows it.
+func takeKept(ctx context.Context, tx *sql.Tx, prefix string) (map[string]string, error) {
+	return readPrefix(ctx, tx, `DELETE FROM meta WHERE key LIKE ? RETURNING key, value`, prefix)
+}
+
+// readPrefix runs query, which picks the keys and values of the meta rows that start with prefix.
+func readPrefix(ctx context.Context, tx *sql.Tx, query, prefix string) (map[string]string, error) {
+	rows, err := tx.QueryContext(ctx, query, prefix+"%")
 	if err != nil {
 		return nil, err
 	}
@@ -498,9 +611,59 @@ func takeKept(ctx context.Context, tx *sql.Tx) (map[string]string, error) {
 	})
 	out := map[string]string{}
 	for _, x := range all {
-		out[strings.TrimPrefix(x.key, boardKeyPrefix)] = x.value
+		out[strings.TrimPrefix(x.key, prefix)] = x.value
 	}
 	return out, err
+}
+
+// failedMoves picks the keys of movingPrefix that belong to a transfer that has failed.
+const failedMoves = `EXISTS (SELECT 1 FROM transfers t WHERE t.state = 'failed' AND t.ended_ms IS NOT NULL
+	AND meta.key LIKE ? || t.id || '.%')`
+
+// takeMoving reads the files that were being moved, by transfer and item, and forgets them,
+// except those of failed transfers.
+func takeMoving(ctx context.Context, tx *sql.Tx) (map[string]map[string]operations.Seen, error) {
+	all, err := readPrefix(ctx, tx, `SELECT key, value FROM meta WHERE key LIKE ?`, movingPrefix)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM meta WHERE key LIKE ? AND NOT `+failedMoves,
+		movingPrefix+"%", movingPrefix); err != nil {
+		return nil, err
+	}
+	return byTransfer(all), nil
+}
+
+// movesOf reads what was seen of the files that one transfer was moving, by item.
+func (s *Service) movesOf(ctx context.Context, id string) (map[string]operations.Seen, error) {
+	var out map[string]operations.Seen
+	err := s.db.Read(ctx, func(tx *sql.Tx) error {
+		all, err := readPrefix(ctx, tx, `SELECT key, value FROM meta WHERE key LIKE ?`, movingPrefix+id+".")
+		items := map[string]string{}
+		for item, raw := range all {
+			items[id+"."+item] = raw
+		}
+		out = byTransfer(items)[id]
+		return err
+	})
+	return out, err
+}
+
+func byTransfer(all map[string]string) map[string]map[string]operations.Seen {
+	out := map[string]map[string]operations.Seen{}
+	for key, raw := range all {
+		id, item, ok := strings.Cut(key, ".")
+		var seen operations.Seen
+		// What can't be read proves nothing.
+		if !ok || json.Unmarshal([]byte(raw), &seen) != nil {
+			continue
+		}
+		if out[id] == nil {
+			out[id] = map[string]operations.Seen{}
+		}
+		out[id][item] = seen
+	}
+	return out
 }
 
 // takeOrder reads and forgets the places of the open transfers, from 1. legacy is set for the

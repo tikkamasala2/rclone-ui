@@ -37,6 +37,8 @@ type pending struct {
 	// dropped files have been asked for. Both are guarded by Service.mu.
 	saved string
 	sized bool
+	// journaled is set once the board has its journal of the files that are being moved.
+	journaled bool
 }
 
 // unlimited reports whether p only deletes, renames or cleans up, whoever asked for it. None of
@@ -81,6 +83,10 @@ func (s *Service) launch(p *pending) (*running, error) {
 	var ready func(context.Context) error
 	if p.waited {
 		ready = p.ready
+	}
+	if keepable(p) && !p.journaled {
+		p.journaled = true
+		p.board.SetJournal(s.newJournal(rw.id, nil))
 	}
 	// The job holds here until begin has read whether the transfer was stopped before this.
 	cleared := make(chan struct{})
@@ -345,7 +351,7 @@ func (s *Service) Move(id string, to QueueMove) error {
 		return ErrNotWaiting
 	}
 	if moved {
-		s.keep(context.Background())
+		_ = s.keep(context.Background())
 		// Every waiting transfer's place is read again with it.
 		s.changed(id, StateQueued, p.rw.operation, p.rw.sources, p.rw.destination)
 	}
@@ -369,7 +375,7 @@ func (s *Service) StartNow(id string) error {
 	})
 	switch {
 	case found:
-		s.keep(context.Background())
+		_ = s.keep(context.Background())
 		return nil
 	case s.stopping.Load():
 		return ErrShuttingDown

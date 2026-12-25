@@ -1709,6 +1709,10 @@ msgstr "任意一侧的更改都会同步到另一侧。每次运行后，它会
 msgid "Changes on either side reach the other."
 msgstr "任意一侧的更改都会同步到另一侧。"
 
+#: src/components/transfers/QueuePane.tsx
+msgid "Changes to the queue aren't saved yet and could be lost if Rclone UI closes. Trying again."
+msgstr "队列的更改尚未保存，如果 Rclone UI 关闭可能会丢失。正在重试。"
+
 #: src/pages/Watchers/WatcherDrawer.tsx
 msgid "Changing a folder merges the two folders again on the next sync."
 msgstr "更改文件夹后，下次同步时会重新合并两个文件夹。"
@@ -2032,6 +2036,12 @@ msgstr "内容"
 #: src/pages/Wizard/index.tsx
 msgid "Continue"
 msgstr "继续"
+
+#. Button: opens the transfer that carries on this interrupted one.
+#. placeholder {0}: detail.continued.seq
+#: src/pages/History/TransferDetails.tsx
+msgid "Continues as #{0}"
+msgstr "在 #{0} 中继续"
 
 #. An invisible character in the text, such as a tab or a null byte.
 #: src/components/navigator/preview/CodeMirrorPreview.tsx
@@ -2835,6 +2845,10 @@ msgstr "完成"
 msgctxt "tab"
 msgid "Done"
 msgstr "已结束"
+
+#: src/components/transfers/QueuePane.tsx
+msgid "Done, but not saved. It could be lost if Rclone UI closes."
+msgstr "已完成，但未保存。如果 Rclone UI 关闭可能会丢失。"
 
 #. Button: downloads the file.
 #. Button: downloads the file.
@@ -4051,6 +4065,10 @@ msgstr "取一个以后容易认出的名称。"
 msgctxt "search panel of the text viewer"
 msgid "go"
 msgstr "跳转"
+
+#: src/pages/History/TransferRetry.tsx
+msgid "Go to #{seq}"
+msgstr "转到 #{seq}"
 
 #: src/components/navigator/preview/CodeMirrorPreview.tsx
 msgctxt "search panel of the text viewer"
@@ -7367,6 +7385,10 @@ msgstr "#{seq} 的重试"
 msgid "Retry started as #{seq}"
 msgstr "已开始重试：#{seq}"
 
+#: src/pages/History/TransferRetry.tsx
+msgid "Retrying it here would transfer the same files twice."
+msgstr "在此重试会把相同的文件传输两次。"
+
 #: src/pages/Guides/guides.ts
 msgid "reuse"
 msgstr "复用"
@@ -9486,6 +9508,10 @@ msgstr "此模板不使用以下应用默认值：{options}。在某个分组中
 #: src/pages/History/TransferDetails.tsx
 msgid "This transfer can't be retried."
 msgstr "此传输无法重试。"
+
+#: src/pages/History/TransferRetry.tsx
+msgid "This transfer continues as #{seq}"
+msgstr "此传输在 #{seq} 中继续"
 
 #: src/components/navigator/preview/PreviewDrawer.tsx
 msgid "This video can’t be played here."

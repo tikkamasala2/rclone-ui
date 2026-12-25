@@ -56,6 +56,7 @@ func TestRetryPlanFileInsideAFolder(t *testing.T) {
 		t.Errorf("input index %v", items[0].Step)
 	}
 	got := retryOf(items, src.plan)
+	want.Again = true
 	if !reflect.DeepEqual(got.Steps, []operations.Step{want}) || !reflect.DeepEqual(got.Config, retryConfig) ||
 		got.Steps[0].Folder() || got.Check() != nil {
 		t.Errorf("plan %+v", got)

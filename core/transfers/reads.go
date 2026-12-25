@@ -270,7 +270,7 @@ func (s *Service) Get(ctx context.Context, id string) (Detail, error) {
 		if err != nil {
 			return Detail{}, err
 		}
-		d.General, d.Retryable = r.General, len(r.Items)
+		d.General, d.Retryable, d.Continued = r.General, len(r.Items), r.Continued
 	}
 	return d, nil
 }

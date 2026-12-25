@@ -243,7 +243,7 @@ func TestRunFailures(t *testing.T) {
 	}}
 	rec, err := runPlan(t, batch)
 	errs := stepErrors(rec)
-	if err != nil || !strings.Contains(errs[0], "not found") || errs[1] != "" || errs[2] == "" || !exists(dir+"/out/ok.txt") {
+	if err != nil || !strings.Contains(errs[0], "The source can't be found") || errs[1] != "" || errs[2] == "" || !exists(dir+"/out/ok.txt") {
 		t.Errorf("batch: %v %q", err, errs)
 	}
 	whole := Plan{V: 1, Steps: []Step{{Op: OpSync, Src: dir + "/nothing", Dst: dir + "/out2"}}}

@@ -98,6 +98,9 @@ type Service struct {
 	// savedOrder is the waiting order as it was last kept, and ticks counts towards the next write.
 	savedOrder string
 	ticks      int
+	// pauseUnsaved is set while the pause as it is isn't written, unsaved while any of the queue
+	// isn't, and retrying while it is being tried again.
+	pauseUnsaved, unsaved, retrying bool
 	// wholeFolders keeps the folders of new transfers as one item each.
 	wholeFolders bool
 	ticking      bool
@@ -194,6 +197,9 @@ type Spec struct {
 	// repeats a check that was made before Start and may no longer hold. Its error fails the
 	// transfer.
 	Ready func(context.Context) error
+	// moving has what the transfer being retried saw of the files that it moved, by the items of
+	// this one.
+	moving map[string]operations.Seen
 	// noWait returns without waiting for a launch error.
 	noWait bool
 }
@@ -276,6 +282,21 @@ func (s *Service) Start(ctx context.Context, r Spec) (Started, error) {
 	}
 	if over {
 		p.board.Start([]string{"0"})
+	}
+
+	if r.moving != nil && keepable(p) {
+		p.journaled = true
+		p.board.SetJournal(s.newJournal(rw.id, r.moving))
+		if err := s.db.Write(ctx, func(tx *sql.Tx) error {
+			for item, seen := range r.moving {
+				if err := keepMoving(ctx, tx, rw.id, item, seen); err != nil {
+					return err
+				}
+			}
+			return nil
+		}); err != nil {
+			s.log.WarnContext(ctx, "noting the files that had been moved", "error", err)
+		}
 	}
 
 	// The board takes the pause under the lock that SetPaused holds, so none slips past it.
@@ -363,6 +384,7 @@ func (s *Service) prepare(ctx context.Context, r Spec) (row, error) {
 	if !operations.IsRecordedOperation(rw.operation) {
 		return row{}, fmt.Errorf("unknown operation %q", r.Form.Operation)
 	}
+	rw.plan = rw.plan.NoteMounts()
 	preset := r.Preset
 
 	switch {
@@ -504,12 +526,14 @@ func (s *Service) refused(ctx context.Context, rw row, seq int64, cause error) {
 
 func (s *Service) endRow(ctx context.Context, id string, state State, errText i18n.Text, keepStop bool) (State, error) {
 	var final State
+	open := s.stays(id)
 	err := s.db.Write(ctx, func(tx *sql.Tx) error {
-		err := tx.QueryRowContext(ctx, `UPDATE transfers SET ended_ms = ?,
+		err := tx.QueryRowContext(ctx, `UPDATE transfers SET
+			ended_ms = CASE WHEN ? AND state = 'interrupted' THEN NULL ELSE ? END,
 			error = CASE WHEN state = 'interrupted' OR (state = 'stopped' AND ?) THEN error ELSE ? END,
 			state = CASE WHEN state = 'interrupted' OR (state = 'stopped' AND ?) THEN state ELSE ? END
 			WHERE id = ? AND ended_ms IS NULL RETURNING state`,
-			s.now().UnixMilli(), keepStop, nullable(saveText(errText)), keepStop, state, id).Scan(&final)
+			open, s.now().UnixMilli(), keepStop, nullable(saveText(errText)), keepStop, state, id).Scan(&final)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
@@ -584,6 +608,7 @@ func (s *Service) finish(rn *running) {
 		errText: errText, state: state, keepStop: keepStop,
 		dropIdle: rn.owner != nil && rn.owner.Quiet(state, errText.String(), &summary),
 		dropped:  &dropped,
+		leaveOpen: s.stays(rn.id),
 	}
 	var final State
 	err = s.retryEnd(ctx, func() error {
@@ -639,6 +664,8 @@ type endOf struct {
 	keepStop   bool
 	dropIdle   bool
 	dropped    *Transfer
+	// leaveOpen keeps the row of a transfer that a shutdown interrupts open.
+	leaveOpen bool
 }
 
 func (s *Service) writeEnd(ctx context.Context, tx *sql.Tx, id string, final *State, e endOf) error {
@@ -678,12 +705,13 @@ func (s *Service) writeEnd(ctx context.Context, tx *sql.Tx, id string, final *St
 	if err := m.trim(ctx); err != nil {
 		return err
 	}
-	err = tx.QueryRowContext(ctx, `UPDATE transfers SET ended_ms = ?, final_stats = ?,
+	err = tx.QueryRowContext(ctx, `UPDATE transfers SET
+		ended_ms = CASE WHEN ? AND state = 'interrupted' THEN NULL ELSE ? END, final_stats = ?,
 		job_output = ?,
 		error = CASE WHEN state = 'interrupted' OR (state = 'stopped' AND ?) THEN error ELSE ? END,
 		state = CASE WHEN state = 'interrupted' OR (state = 'stopped' AND ?) THEN state ELSE ? END
 		WHERE id = ? AND ended_ms IS NULL RETURNING state`,
-		s.now().UnixMilli(), string(e.finalStats), nullable(e.output), e.keepStop, nullable(saveText(e.errText)),
+		e.leaveOpen, s.now().UnixMilli(), string(e.finalStats), nullable(e.output), e.keepStop, nullable(saveText(e.errText)),
 		e.keepStop, e.state, id).Scan(final)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil
@@ -946,6 +974,12 @@ func (s *Service) retain(ctx context.Context) {
 			SELECT id, row_number() OVER (PARTITION BY `+isTransferSQL(actionSQL)+`
 				ORDER BY ended_ms DESC, id DESC) AS n
 			FROM transfers WHERE ended_ms IS NOT NULL AND resume = 0) WHERE n > ?)`, keepEnded)
+		if err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `DELETE FROM meta WHERE key LIKE ? AND NOT `+failedMoves+`
+			AND NOT EXISTS (SELECT 1 FROM transfers t WHERE t.ended_ms IS NULL AND meta.key LIKE ? || t.id || '.%')`,
+			movingPrefix+"%", movingPrefix, movingPrefix)
 		return err
 	})
 	if err != nil {
@@ -1104,21 +1138,17 @@ func (s *Service) Shutdown(ctx context.Context, resume bool) {
 		if err := db.SetMeta(ctx, tx, queueOrderKey, string(raw)); err != nil {
 			return err
 		}
-		var newest int64
-		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(seq), 0) FROM transfers`).Scan(&newest); err != nil {
-			return err
-		}
 		for _, o := range all {
 			again := resume && resumable(o.operation, o.origin)
 			if p := opened[o.id]; p != nil && !p.free {
 				state := p.board.State()
 				// Older builds resume what the column says, and know of no holds.
 				clean := !paused && !state.Whole && !state.Restored && len(state.Held)+len(state.Skipped) == 0
-				kept, err := json.Marshal(keptBoard{BoardState: state, Continue: again && keepable(p), Last: newest})
+				kept, err := marshalKept(state, again && keepable(p))
 				if err != nil {
 					return err
 				}
-				if err := db.SetMeta(ctx, tx, boardKeyPrefix+o.id, string(kept)); err != nil {
+				if err := db.SetMeta(ctx, tx, boardKeyPrefix+o.id, kept); err != nil {
 					return err
 				}
 				again = again && (clean || !keepable(p))

@@ -153,6 +153,9 @@ type Board struct {
 	// restored keeps everything from starting until the transfer is resumed, and ran is carried
 	// from Restore.
 	restored, ran bool
+	journal       Journal
+	// wasRestored is set on a board that Restore has set up.
+	wasRestored bool
 	movable       bool
 	// rank is the place of each item in a restored order, for the files that are listed later,
 	// and ranked names the steps that such a file is in.
@@ -1236,7 +1239,7 @@ func (b *Board) Restore(s BoardState) {
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.restored, b.ran = s.Restored, s.Ran
+	b.restored, b.ran, b.wasRestored = s.Restored, s.Ran, true
 	for _, i := range s.Done {
 		if i >= 0 && i < len(b.steps) {
 			b.steps[i].State = ItemDone

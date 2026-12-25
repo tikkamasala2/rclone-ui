@@ -1707,6 +1707,10 @@ msgstr ""
 msgid "Changes on either side reach the other."
 msgstr ""
 
+#: src/components/transfers/QueuePane.tsx
+msgid "Changes to the queue aren't saved yet and could be lost if Rclone UI closes. Trying again."
+msgstr ""
+
 #: src/pages/Watchers/WatcherDrawer.tsx
 msgid "Changing a folder merges the two folders again on the next sync."
 msgstr ""
@@ -2029,6 +2033,12 @@ msgstr ""
 
 #: src/pages/Wizard/index.tsx
 msgid "Continue"
+msgstr ""
+
+#. Button: opens the transfer that carries on this interrupted one.
+#. placeholder {0}: detail.continued.seq
+#: src/pages/History/TransferDetails.tsx
+msgid "Continues as #{0}"
 msgstr ""
 
 #. An invisible character in the text, such as a tab or a null byte.
@@ -2832,6 +2842,10 @@ msgstr ""
 #: src/components/transfers/TransfersPanel.tsx
 msgctxt "tab"
 msgid "Done"
+msgstr ""
+
+#: src/components/transfers/QueuePane.tsx
+msgid "Done, but not saved. It could be lost if Rclone UI closes."
 msgstr ""
 
 #. Button: downloads the file.
@@ -4048,6 +4062,10 @@ msgstr ""
 #: src/components/navigator/preview/CodeMirrorPreview.tsx
 msgctxt "search panel of the text viewer"
 msgid "go"
+msgstr ""
+
+#: src/pages/History/TransferRetry.tsx
+msgid "Go to #{seq}"
 msgstr ""
 
 #: src/components/navigator/preview/CodeMirrorPreview.tsx
@@ -7363,6 +7381,10 @@ msgstr ""
 msgid "Retry started as #{seq}"
 msgstr ""
 
+#: src/pages/History/TransferRetry.tsx
+msgid "Retrying it here would transfer the same files twice."
+msgstr ""
+
 #: src/pages/Guides/guides.ts
 msgid "reuse"
 msgstr ""
@@ -9477,6 +9499,10 @@ msgstr ""
 
 #: src/pages/History/TransferDetails.tsx
 msgid "This transfer can't be retried."
+msgstr ""
+
+#: src/pages/History/TransferRetry.tsx
+msgid "This transfer continues as #{seq}"
 msgstr ""
 
 #: src/components/navigator/preview/PreviewDrawer.tsx

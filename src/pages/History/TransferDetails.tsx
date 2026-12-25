@@ -715,6 +715,18 @@ function Details({
                     <Trans comment="Button: stops the running transfer.">Stop</Trans>
                 </Button>
             )}
+            {detail.continued && (
+                <Button
+                    variant="flat"
+                    color="primary"
+                    startContent={<ArrowUpRightSquareIcon className="size-4" />}
+                    onPress={() => onSelect(detail.continued?.id ?? '')}
+                >
+                    <Trans comment="Button: opens the transfer that carries on this interrupted one.">
+                        Continues as #{detail.continued.seq}
+                    </Trans>
+                </Button>
+            )}
             {failures > 0 && !refused && (
                 <Tooltip
                     content={t`Choose failed files to retry`}

@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	"github.com/rclone/rclone-ui/core/bus"
+	"github.com/rclone/rclone-ui/core/errs"
+	"github.com/rclone/rclone-ui/core/i18n"
 	"github.com/rclone/rclone-ui/core/operations"
 )
 
@@ -26,6 +28,9 @@ type ItemRef struct {
 type Changed struct {
 	Changed int `json:"changed"`
 	Gone    int `json:"gone"`
+	// Unsaved is set when the change was made and couldn't be written, so that a restart could
+	// lose it. It is written again until it holds.
+	Unsaved bool `json:"unsaved,omitempty"`
 }
 
 // QueueState counts the items of every open transfer.
@@ -41,6 +46,8 @@ type QueueState struct {
 	Growing bool `json:"growing"`
 	// Transfers counts the open transfers.
 	Transfers int `json:"transfers"`
+	// Unsaved is set while a change of the queue isn't written.
+	Unsaved bool `json:"unsaved"`
 	// Unpausable lists the running syncs, bisyncs and whole folders, which the pause can't stop.
 	Unpausable []Unpausable `json:"unpausable"`
 }
@@ -116,7 +123,7 @@ func (s *Service) SetPaused(on bool) error {
 	done := false
 	s.promote(func() []*pending {
 		done = true
-		s.paused = on
+		s.paused, s.pauseUnsaved = on, true
 		for id, p := range s.open {
 			p.board.SetPaused(on)
 			ids = append(ids, id)
@@ -126,12 +133,12 @@ func (s *Service) SetPaused(on bool) error {
 	if !done {
 		return ErrShuttingDown
 	}
-	err := s.savePaused(context.Background())
-	s.keep(context.Background())
+	err := s.keep(context.Background())
 	// Publish even with nothing open, so that every window reads the pause.
 	s.bus.Publish(bus.TransfersPending, bus.TransfersPendingData{IDs: append([]string{}, ids...)})
 	if err != nil {
-		return fmt.Errorf("keeping the pause: %w", err)
+		// i18n: The value is the reason.
+		return errs.Sentence(i18n.M("This couldn't be saved, and could be lost if Rclone UI closes. It is tried again: %v", err))
 	}
 	return nil
 }
@@ -182,7 +189,7 @@ func (s *Service) openOrder() (ids []string, places map[string]int) {
 func (s *Service) Queue() QueueState {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	q := QueueState{Paused: s.paused, SizesKnown: true, Transfers: len(s.open), Unpausable: []Unpausable{}}
+	q := QueueState{Paused: s.paused, Unsaved: s.unsaved, SizesKnown: true, Transfers: len(s.open), Unpausable: []Unpausable{}}
 	ids, _ := s.openOrder()
 	for _, id := range ids {
 		p := s.open[id]
@@ -363,7 +370,7 @@ func (s *Service) act(refs []ItemRef, change func(p *pending, ids []string, n *C
 	if !done {
 		return Changed{}, ErrShuttingDown
 	}
-	s.keep(context.Background())
+	n.Unsaved = s.keep(context.Background()) != nil
 	s.saidPending(touched)
 	return n, nil
 }
@@ -434,7 +441,7 @@ func (s *Service) Skip(ctx context.Context, refs []ItemRef) (Changed, error) {
 		}
 		return nil
 	})
-	return Changed{n.Changed + items.Changed, n.Gone + items.Gone}, err
+	return Changed{Changed: n.Changed + items.Changed, Gone: n.Gone + items.Gone, Unsaved: items.Unsaved}, err
 }
 
 // Unskip puts removed items back, while their transfer is open.

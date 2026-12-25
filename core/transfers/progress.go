@@ -51,7 +51,7 @@ func (s *Service) tick(ctx context.Context) bool {
 	// A transfer can become idle without anyone asking for it, when only held items are left.
 	s.promote(s.reconcile)
 	if s.ticks++; s.ticks%keepEvery == 0 {
-		s.keep(ctx)
+		_ = s.keep(ctx)
 	}
 	s.mu.Lock()
 	for id := range s.running {

@@ -251,8 +251,8 @@ func TestLaunchCheckRefusesMissingSource(t *testing.T) {
 		Form: operations.Form{Operation: "copy"}, Sources: []string{missing}, Origin: page,
 		Plan: planOf(operations.Step{Op: operations.OpCopy, Src: missing, Dst: t.TempDir()}),
 	})
-	if err == nil || !strings.Contains(err.Error(), "directory not found") {
-		t.Fatalf("Start = %v, want the launch's directory not found", err)
+	if err == nil || !strings.Contains(err.Error(), "The source can't be found") {
+		t.Fatalf("Start = %v, want the launch's missing source", err)
 	}
 	if started.ID == "" {
 		t.Fatal("a failed launch must be recorded")
@@ -267,7 +267,7 @@ func TestLaunchCheckRefusesMissingSource(t *testing.T) {
 	f.notes.mu.Lock()
 	sent := f.notes.got[len(f.notes.got)-1].job.Error
 	f.notes.mu.Unlock()
-	if !strings.Contains(sent, "directory not found") {
+	if !strings.Contains(sent, "The source can't be found") {
 		t.Errorf("the failure was sent as %q", sent)
 	}
 	f.settled()
@@ -483,7 +483,8 @@ func TestShutdownAndResume(t *testing.T) {
 			f.s.Shutdown(context.Background(), tc.resume)
 			for id, want := range map[string]bool{copied.ID: tc.wantPage, step.ID: false} {
 				tr := f.get(id)
-				if tr.State != StateInterrupted || tr.EndedAt == nil || tr.Stats == nil {
+				// The row of what is kept stays open.
+				if tr.State != StateInterrupted || (tr.EndedAt == nil) != (id == copied.ID) || tr.Stats == nil {
 					t.Errorf("%s: state %s ended %v: the end handler did not run in the wait", id, tr.State, tr.EndedAt)
 				}
 				if tr.Resume != want {
@@ -1159,7 +1160,7 @@ func TestShutdownRacingAStart(t *testing.T) {
 	nothingOpen := func(t *testing.T, f *fixture, started Started, err error) {
 		t.Helper()
 		var recorded, open int
-		if err := f.db.R.QueryRow(`SELECT COUNT(*), COUNT(*) FILTER (WHERE ended_ms IS NULL OR state != 'interrupted')
+		if err := f.db.R.QueryRow(`SELECT COUNT(*), COUNT(*) FILTER (WHERE state NOT IN ('interrupted','queued'))
 			FROM transfers`).Scan(&recorded, &open); err != nil {
 			t.Fatal(err)
 		}

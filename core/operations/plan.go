@@ -51,6 +51,11 @@ type Step struct {
 	// Except lists files of a copied or moved folder, by their path in it, that are left out:
 	// they were removed from the queue of the transfer that this step comes from.
 	Except []string `json:"except,omitempty"`
+	// SrcMount is where the drive or share that holds a local source was mounted.
+	SrcMount string `json:"srcMount,omitempty"`
+	// Again is set on a step that has been tried before, in this transfer or the one it goes on
+	// from or retries.
+	Again bool `json:"again,omitempty"`
 }
 
 const (

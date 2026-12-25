@@ -212,7 +212,7 @@ func TestShutdownWhileIdleOrPaused(t *testing.T) {
 	if took := time.Since(began); took > 2*time.Second {
 		t.Errorf("took %v", took)
 	}
-	if tr := f.get(a.ID); tr.State != StateInterrupted || tr.EndedAt == nil {
+	if tr := f.get(a.ID); tr.State != StateInterrupted || tr.EndedAt != nil {
 		t.Errorf("%s ended %v", tr.State, tr.EndedAt)
 	}
 	// The one that never started stays as it was.

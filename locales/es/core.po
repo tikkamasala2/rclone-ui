@@ -3168,6 +3168,10 @@ msgstr "La sesión no está esperando una respuesta."
 msgid "The source and the destination overlap, so files can't be synced or moved between them. Exclude the destination with a filter rule. (%s)"
 msgstr "El origen y el destino se solapan, así que no se pueden sincronizar ni mover archivos entre ellos. Excluye el destino con una regla de filtro. (%s)"
 
+#: core/operations/missing.go
+msgid "The source can't be found. If it is on a drive or server that isn't connected, connect it and retry."
+msgstr "No se encuentra el origen. Si está en una unidad o un servidor que no está conectado, conéctalo y vuelve a intentarlo."
+
 #: core/notifications/webhooks.go
 msgid "The target's URL cannot be called."
 msgstr "No se puede acceder a la URL de esta notificación."
@@ -3234,6 +3238,11 @@ msgstr "Este equipo no puede montar: %s"
 #: app/pathlink/link_windows.go
 msgid "This copy of Rclone UI has no bin\\rclone.exe next to it. The installer and the portable zip bring that rclone command."
 msgstr "Esta copia de Rclone UI no tiene bin\\rclone.exe a su lado. El instalador y el zip portable incluyen ese comando rclone."
+
+#. The value is the reason.
+#: core/transfers/pending.go
+msgid "This couldn't be saved, and could be lost if Rclone UI closes. It is tried again: %v"
+msgstr "No se pudo guardar y podría perderse si se cierra Rclone UI. Se volverá a intentar: %v"
 
 #: core/notifications/validate.go
 msgid "This doesn't look like a Discord webhook URL. Expected https://discord.com/api/webhooks/…"
@@ -3404,6 +3413,10 @@ msgstr "Alternar pantalla completa"
 #: core/transfers/export.go
 msgid "Transfer"
 msgstr "Transferencia"
+
+#: core/transfers/retry.go
+msgid "Transfer #%d already goes on from this one"
+msgstr "La transferencia n.º %d ya continúa a partir de esta"
 
 #. A transfer whose operation has no name. %s is its paths.
 #: app/launcher/engine/providers/running.go

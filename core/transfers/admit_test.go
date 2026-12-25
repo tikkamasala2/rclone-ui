@@ -279,7 +279,7 @@ func TestShutdownKeepsWaitingTransfers(t *testing.T) {
 		if st == first {
 			want = StateInterrupted
 		}
-		if tr.State != want || (tr.EndedAt == nil) != (want == StateQueued) || !tr.Resume {
+		if tr.State != want || tr.EndedAt != nil || !tr.Resume {
 			t.Errorf("%s: %s ended %v resume %v", st.ID, tr.State, tr.EndedAt, tr.Resume)
 		}
 	}

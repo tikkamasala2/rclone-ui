@@ -190,17 +190,16 @@ func (p Plan) Run(ctx context.Context, exe string, rec *Record, board *Board) er
 			heldBack := false
 			if err == nil {
 				_, err = rclone.Run(stepCtx, rclone.CallOpts{Group: group}, func(ctx context.Context) error {
-					if board.Ran() && alreadyMoved(ctx, s) {
-						return nil
-					}
-					if item.expand {
-						err := p.runFolder(ctx, i, item.ID, s, rec, board)
-						if heldBack = errors.Is(err, errHeldBack); heldBack {
-							return nil
+					return guard(ctx, s, item.ID, board, func() error {
+						if item.expand {
+							err := p.runFolder(ctx, i, item.ID, s, rec, board)
+							if heldBack = errors.Is(err, errHeldBack); heldBack {
+								return nil
+							}
+							return err
 						}
-						return err
-					}
-					return p.runStep(ctx, i, s, rec)
+						return p.runStep(ctx, i, s, rec)
+					})
 				})
 			}
 			// It is in the queue again.
@@ -236,34 +235,6 @@ func (p Plan) Run(ctx context.Context, exe string, rec *Record, board *Board) er
 
 // errHeldBack is runFolder's answer for a folder that can't be split and has held files.
 var errHeldBack = errors.New("the folder is held")
-
-// alreadyMoved reports whether a move's source is gone and its destination is there, which is how
-// a move that ran just before the app was killed looks.
-func alreadyMoved(ctx context.Context, s Step) bool {
-	if s.Op != OpMove && s.Op != OpMoveFile {
-		return false
-	}
-	src, err := cache.Get(ctx, s.Src)
-	if err != nil {
-		return false
-	}
-	dst, err := cache.Get(ctx, s.Dst)
-	if err != nil {
-		return false
-	}
-	if s.Op == OpMoveFile {
-		if _, err := src.NewObject(ctx, s.SrcRemote); !errors.Is(err, fs.ErrorObjectNotFound) && !errors.Is(err, fs.ErrorDirNotFound) {
-			return false
-		}
-		_, err = dst.NewObject(ctx, s.DstRemote)
-		return err == nil
-	}
-	if _, err := src.List(ctx, ""); !errors.Is(err, fs.ErrorDirNotFound) {
-		return false
-	}
-	_, err = dst.List(ctx, "")
-	return err == nil
-}
 
 func runnableConfig(config Options, exe string) Options {
 	v, ok := config["metadata_mapper"]

@@ -206,25 +206,6 @@ func TestKeepBrokenState(t *testing.T) {
 	}
 }
 
-// A shutdown that was to be resumed is out of date once a transfer has been added after it, as by
-// an older build of the app.
-func TestKeepAfterAnotherBuild(t *testing.T) {
-	f := newFixture(t)
-	_, waiting, dst := f.threeFiles()
-	f.s.Shutdown(f.ctx, true)
-	f.seed("9000-aaaaaa", 9000, nil)
-	f.restart()
-	time.Sleep(1200 * time.Millisecond)
-	// The running one is resumed by its row's column, as that build would have. What waited with
-	// a hold has no say of its own any more, and comes back restored.
-	if len(present(dst, "a", "b", "c")) != 0 {
-		t.Fatal("copied")
-	}
-	if got := f.states(waiting.ID); !slices.Equal(got, []string{"2 held", "0 held", "1 held"}) {
-		t.Errorf("%v", got)
-	}
-}
-
 // Watchers', schedules' and agents' runs, and deletes, don't come back after a quit.
 func TestKeepLeavesOthersAlone(t *testing.T) {
 	f := newFixture(t)
@@ -326,8 +307,14 @@ func TestKeepAMoveThatHappened(t *testing.T) {
 		p.Steps[i].Op = operations.OpMoveFile
 	}
 	st := f.plan(p, func(s *Spec) { s.Form = operations.Form{Operation: operations.OperationMove} })
-	// It had started, moved "a", and was killed.
+	// It had started, noted "a", moved it, and was killed.
+	info, err := os.Stat(filepath.Join(p.Steps[0].Src, "a"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	f.exec(`UPDATE transfers SET started_ms = 1, state = 'running' WHERE id = ?`, st.ID)
+	f.exec(`INSERT INTO meta (key, value, updated_at) VALUES (?, ?, 0)`, movingPrefix+st.ID+".0",
+		string(mustJSON(t, operations.Seen{Size: info.Size(), Mod: info.ModTime()})))
 	if err := os.Rename(filepath.Join(p.Steps[0].Src, "a"), filepath.Join(dst, "a")); err != nil {
 		t.Fatal(err)
 	}
@@ -484,15 +471,9 @@ func TestKeepAfterAKill(t *testing.T) {
 				_, err := os.Stat(dir + "/dst/f5")
 				return err != nil
 			}
-			// A retry of the interrupted row leaves the removal out too.
-			r, err := s.Retryable(ctx, old)
-			if err != nil || len(r.Items) == 0 {
+			// While it is going on, the interrupted row offers no retry.
+			if r, err := s.Retryable(ctx, old); err != nil || len(r.Items) != 0 || r.Continued == nil {
 				t.Fatal(r, err)
-			}
-			for _, it := range r.Items {
-				if strings.HasSuffix(it.Source, "/f5") {
-					t.Error("the removed file is offered again")
-				}
 			}
 			if was, err := s.get(ctx, old); err != nil || was.Skipped != 1 {
 				t.Error("the old row doesn't say that one was removed", was.Skipped, err)
@@ -521,6 +502,16 @@ func TestKeepAfterAKill(t *testing.T) {
 			}
 			if !removed() {
 				t.Fatal("the removed file was taken")
+			}
+			// A retry of the interrupted row, once that is over, leaves the removal out too.
+			r, err := s.Retryable(ctx, old)
+			if err != nil || len(r.Items) == 0 {
+				t.Fatal(r, err)
+			}
+			for _, it := range r.Items {
+				if strings.HasSuffix(it.Source, "/f5") {
+					t.Error("the removed file is offered again")
+				}
 			}
 			if op == "copy" {
 				if err := os.RemoveAll(dir + "/dst"); err != nil {

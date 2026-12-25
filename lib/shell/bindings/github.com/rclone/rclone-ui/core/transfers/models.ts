@@ -38,6 +38,12 @@ export class Changed {
     "changed": number;
     "gone": number;
 
+    /**
+     * Unsaved is set when the change was made and couldn't be written, so that a restart could
+     * lose it. It is written again until it holds.
+     */
+    "unsaved"?: boolean;
+
     /** Creates a new Changed instance. */
     constructor($$source: Partial<Changed> = {}) {
         if (!("changed" in $$source)) {
@@ -76,6 +82,11 @@ export class Detail {
      */
     "retryable": number;
 
+    /**
+     * Continued is as in Retryable.
+     */
+    "continued"?: Ref | null;
+
     /** Creates a new Detail instance. */
     constructor($$source: Partial<Detail> = {}) {
         if (!("transfer" in $$source)) {
@@ -109,6 +120,7 @@ export class Detail {
         const $$createField2_0 = $$createType3;
         const $$createField3_0 = $$createType5;
         const $$createField4_0 = $$createType7;
+        const $$createField6_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("transfer" in $$parsedSource) {
             $$parsedSource["transfer"] = $$createField0_0($$parsedSource["transfer"]);
@@ -124,6 +136,9 @@ export class Detail {
         }
         if ("general" in $$parsedSource) {
             $$parsedSource["general"] = $$createField4_0($$parsedSource["general"]);
+        }
+        if ("continued" in $$parsedSource) {
+            $$parsedSource["continued"] = $$createField6_0($$parsedSource["continued"]);
         }
         return new Detail($$parsedSource as Partial<Detail>);
     }
@@ -1088,6 +1103,11 @@ export class QueueState {
     "transfers": number;
 
     /**
+     * Unsaved is set while a change of the queue isn't written.
+     */
+    "unsaved": boolean;
+
+    /**
      * Unpausable lists the running syncs, bisyncs and whole folders, which the pause can't stop.
      */
     "unpausable": Unpausable[];
@@ -1118,6 +1138,9 @@ export class QueueState {
         if (!("transfers" in $$source)) {
             this["transfers"] = 0;
         }
+        if (!("unsaved" in $$source)) {
+            this["unsaved"] = false;
+        }
         if (!("unpausable" in $$source)) {
             this["unpausable"] = [];
         }
@@ -1129,10 +1152,10 @@ export class QueueState {
      * Creates a new QueueState instance from a string or object.
      */
     static createFrom($$source: any = {}): QueueState {
-        const $$createField8_0 = $$createType23;
+        const $$createField9_0 = $$createType23;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("unpausable" in $$parsedSource) {
-            $$parsedSource["unpausable"] = $$createField8_0($$parsedSource["unpausable"]);
+            $$parsedSource["unpausable"] = $$createField9_0($$parsedSource["unpausable"]);
         }
         return new QueueState($$parsedSource as Partial<QueueState>);
     }
@@ -1248,6 +1271,12 @@ export class Retryable {
      */
     "refused": string;
 
+    /**
+     * Continued is the open transfer that goes on from this one. Nothing is offered then: a
+     * retry would transfer the same things twice.
+     */
+    "continued"?: Ref | null;
+
     /** Creates a new Retryable instance. */
     constructor($$source: Partial<Retryable> = {}) {
         if (!("items" in $$source)) {
@@ -1269,12 +1298,16 @@ export class Retryable {
     static createFrom($$source: any = {}): Retryable {
         const $$createField0_0 = $$createType25;
         const $$createField1_0 = $$createType7;
+        const $$createField3_0 = $$createType2;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("items" in $$parsedSource) {
             $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
         }
         if ("general" in $$parsedSource) {
             $$parsedSource["general"] = $$createField1_0($$parsedSource["general"]);
+        }
+        if ("continued" in $$parsedSource) {
+            $$parsedSource["continued"] = $$createField3_0($$parsedSource["continued"]);
         }
         return new Retryable($$parsedSource as Partial<Retryable>);
     }

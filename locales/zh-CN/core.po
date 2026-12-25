@@ -3121,6 +3121,10 @@ msgstr "会话当前没有在等待回答。"
 msgid "The source and the destination overlap, so files can't be synced or moved between them. Exclude the destination with a filter rule. (%s)"
 msgstr "源和目标相互重叠，无法在两者之间同步或移动文件。请用筛选规则排除目标。（%s）"
 
+#: core/operations/missing.go
+msgid "The source can't be found. If it is on a drive or server that isn't connected, connect it and retry."
+msgstr "找不到来源。如果它位于未连接的驱动器或服务器上，请连接后重试。"
+
 #: core/notifications/webhooks.go
 msgid "The target's URL cannot be called."
 msgstr "无法访问此通知渠道的 URL。"
@@ -3187,6 +3191,11 @@ msgstr "这台电脑无法挂载：%s"
 #: app/pathlink/link_windows.go
 msgid "This copy of Rclone UI has no bin\\rclone.exe next to it. The installer and the portable zip bring that rclone command."
 msgstr "当前 Rclone UI 所在的文件夹中没有 bin\\rclone.exe。安装程序和便携版 zip 都带有这个 rclone 命令。"
+
+#. The value is the reason.
+#: core/transfers/pending.go
+msgid "This couldn't be saved, and could be lost if Rclone UI closes. It is tried again: %v"
+msgstr "无法保存，如果 Rclone UI 关闭可能会丢失。将重试：%v"
 
 #: core/notifications/validate.go
 msgid "This doesn't look like a Discord webhook URL. Expected https://discord.com/api/webhooks/…"
@@ -3356,6 +3365,10 @@ msgstr "切换全屏"
 #: core/transfers/export.go
 msgid "Transfer"
 msgstr "传输"
+
+#: core/transfers/retry.go
+msgid "Transfer #%d already goes on from this one"
+msgstr "传输 #%d 已从此处继续"
 
 #. A transfer whose operation has no name. %s is its paths.
 #: app/launcher/engine/providers/running.go

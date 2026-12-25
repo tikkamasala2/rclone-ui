@@ -72,6 +72,9 @@ async function change(
         const result = await call(command, refs)
         if (!result) return
         changed = result.changed
+        if (result.unsaved) {
+            toastWarning(t`Done, but not saved. It could be lost if Rclone UI closes.`)
+        }
         if (result.gone > 0) toastWarning(tooLate(command, refs, result.gone, group))
         else if (command === 'pause' && group?.runningFolder && refs[0]?.item === '') {
             // The rest is paused.
@@ -256,6 +259,16 @@ export default function QueuePane({
                     <NoticeButton onPress={() => changeQueue(() => setTransfersPaused(false))}>
                         <Trans context="button that resumes all transfers">Resume</Trans>
                     </NoticeButton>
+                </Notice>
+            )}
+            {queue?.unsaved && (
+                <Notice>
+                    <p className="flex-1 min-w-0 text-pretty">
+                        <Trans>
+                            Changes to the queue aren't saved yet and could be lost if Rclone UI
+                            closes. Trying again.
+                        </Trans>
+                    </p>
                 </Notice>
             )}
             {restored.length > 0 && (
