@@ -60,6 +60,8 @@ export type QueueGroup = {
     /** A folder runs that no pause can stop. */
     runningFolder: boolean
     restored: boolean
+    /** Items of a restored transfer that resuming it leaves paused. */
+    ownHeld?: number
 }
 
 export type HistoryItem = {

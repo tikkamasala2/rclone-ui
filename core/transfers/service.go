@@ -606,8 +606,8 @@ func (s *Service) finish(rn *running) {
 	end := endOf{
 		snaps: snaps, failures: failures, stepOf: stepOf, finalStats: finalStats, output: output,
 		errText: errText, state: state, keepStop: keepStop,
-		dropIdle: rn.owner != nil && rn.owner.Quiet(state, errText.String(), &summary),
-		dropped:  &dropped,
+		dropIdle:  rn.owner != nil && rn.owner.Quiet(state, errText.String(), &summary),
+		dropped:   &dropped,
 		leaveOpen: s.stays(rn.id),
 	}
 	var final State

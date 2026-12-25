@@ -95,6 +95,8 @@ type BoardState struct {
 	Restored bool `json:"restored"`
 	// Ran is set when the transfer had started before, so a move may have happened already.
 	Ran bool `json:"ran,omitempty"`
+	// Finished counts the items that are done, also by the transfers that this one goes on from.
+	Finished int `json:"finished,omitempty"`
 }
 
 type boardItem struct {
@@ -154,9 +156,11 @@ type Board struct {
 	// from Restore.
 	restored, ran bool
 	journal       Journal
-	// wasRestored is set on a board that Restore has set up.
+	// wasRestored is set on a board that Restore has set up, and before counts the items that
+	// were done before this board, which it has no items of.
 	wasRestored bool
-	movable       bool
+	before      int
+	movable     bool
 	// rank is the place of each item in a restored order, for the files that are listed later,
 	// and ranked names the steps that such a file is in.
 	rank   map[string]int
@@ -794,6 +798,45 @@ func (b *Board) shown(it *boardItem) ItemState {
 	return it.State
 }
 
+// FinishedBefore counts the items that were done before this board, which are none of its own.
+func (b *Board) FinishedBefore() int {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.before
+}
+
+// OwnHeld counts the items of a restored transfer that were paused one by one, and stay paused
+// when it is resumed. There are none when nothing else would be left to run, because resuming then
+// lets them all go.
+func (b *Board) OwnHeld() int {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if !b.restored || b.whole {
+		return 0
+	}
+	others := slices.ContainsFunc(b.folders, func(f *boardFolder) bool { return f.listing })
+	n := 0
+	for _, it := range b.pending {
+		if it.claimed() {
+			continue
+		}
+		if it.State == ItemHeld {
+			n++
+		} else {
+			others = true
+		}
+	}
+	for _, state := range b.kept {
+		if state == ItemHeld {
+			n++
+		}
+	}
+	if !others {
+		return 0
+	}
+	return n
+}
+
 // Ran reports whether the board was restored from a transfer that had started.
 func (b *Board) Ran() bool {
 	b.mu.Lock()
@@ -1072,7 +1115,7 @@ func (b *Board) unrun() []Item {
 func (b *Board) Counts() Counts {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	c := Counts{SizesKnown: true, Done: b.filesDone, Failed: b.filesFailed, Skipped: b.filesSkip}
+	c := Counts{SizesKnown: true, Done: b.before + b.filesDone, Failed: b.filesFailed, Skipped: b.filesSkip}
 	// A file that only waits for its comparison most likely transfers nothing.
 	bytes := func(it *boardItem) int64 {
 		if it.Item.file != nil && it.Item.file.check {
@@ -1154,7 +1197,7 @@ func (b *Board) State() BoardState {
 	defer b.mu.Unlock()
 	s := BoardState{
 		V: boardVersion, Held: []string{}, Skipped: []string{}, Order: []string{}, Done: []int{},
-		Whole: b.whole, Restored: b.restored, Ran: b.ran,
+		Whole: b.whole, Restored: b.restored, Ran: b.ran, Finished: b.before + b.filesDone,
 	}
 	held := func(it *boardItem) {
 		if it.State == ItemHeld {
@@ -1168,6 +1211,9 @@ func (b *Board) State() BoardState {
 			s.Skipped = append(s.Skipped, it.ID)
 		case ItemDone:
 			s.Done = append(s.Done, i)
+			if it.folder == nil || it.folder.files == 0 {
+				s.Finished++
+			}
 		}
 		for _, remote := range it.removed {
 			s.Skipped = append(s.Skipped, it.ID+"/"+remote)
@@ -1243,8 +1289,10 @@ func (b *Board) Restore(s BoardState) {
 	for _, i := range s.Done {
 		if i >= 0 && i < len(b.steps) {
 			b.steps[i].State = ItemDone
+			s.Finished--
 		}
 	}
+	b.before = max(s.Finished, 0)
 	b.whole = s.Whole
 	set := func(ids []string, state ItemState) {
 		for _, id := range ids {

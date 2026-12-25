@@ -36,10 +36,10 @@ func (u *ui) setTrayTransfers(ts []transfers.Transfer, q engine.Queue) {
 	canStop := len(stoppable(ts)) > 0
 	u.tray.SetTransfers(tray.Status{
 		History: history, Rows: rows, Active: active, Stoppable: canStop,
-		Paused: q.Paused, Waiting: q.Waiting, Restored: q.Restored,
+		Paused: q.Paused || q.Stalled, Waiting: q.Waiting, Restored: q.Restored,
 	})
 	u.menus.SetStoppable(canStop)
-	u.menus.SetPaused(q.Paused)
+	u.menus.SetPaused(q.Paused || q.Stalled)
 }
 
 // trayTransfers lists the transfers that have numbers. active is whether any of them runs, rather

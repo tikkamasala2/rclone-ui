@@ -178,6 +178,14 @@ export function Queue(): $CancellablePromise<$models.QueueState> {
 }
 
 /**
+ * ResumeAll lifts the pause of the queue, and when everything that is pending is paused all the
+ * same, resumes all of it.
+ */
+export function ResumeAll(): $CancellablePromise<void> {
+    return $Call.ByID(891484409);
+}
+
+/**
  * Retry starts a new transfer that retries some of an ended transfer's failures, with the same
  * settings as the original. Each key is a RetryItem's Key. With no keys, it retries all of them.
  */

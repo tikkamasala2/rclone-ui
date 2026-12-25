@@ -541,6 +541,10 @@ msgstr ""
 msgid "{others, plural, one {{first} + # more} other {{first} + # more}}"
 msgstr ""
 
+#: src/components/transfers/QueuePane.tsx
+msgid "{ownHeld, plural, one {The # you paused stays paused.} other {The # you paused stay paused.}}"
+msgstr ""
+
 #. The page in view of a PDF, and its number of pages: "3 / 12".
 #: src/components/navigator/preview/PdfPreview.tsx
 msgid "{page} / {pages}"
@@ -3407,6 +3411,10 @@ msgstr ""
 #. Monday to Friday.
 #: src/components/schedule/when.ts
 msgid "Every weekday at {time}"
+msgstr ""
+
+#: src/components/transfers/PauseButton.tsx
+msgid "Everything is paused. Resume all of it."
 msgstr ""
 
 #: src/components/transfers/TransferTable.tsx

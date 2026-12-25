@@ -445,6 +445,7 @@ func (s *Service) requeue(ctx context.Context, todo []requeue) {
 			}
 			p.board.SetPaused(s.paused)
 			s.open[id] = p
+			s.readSizes(p)
 			if p.free || s.queue.enter(id, p, false) {
 				admitted = append(admitted, p)
 			} else {

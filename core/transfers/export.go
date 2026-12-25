@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/rclone/rclone/fs/fspath"
+
 	"github.com/rclone/rclone-ui/core/i18n"
 	"github.com/rclone/rclone-ui/core/operations"
 )
@@ -52,8 +54,8 @@ func (s *Service) ExportPending() (Export, error) {
 			if it.Size >= 0 {
 				size = strconv.FormatInt(it.Size, 10)
 			}
-			if err := write("#"+strconv.FormatInt(p.seq, 10), OperationName(p.rw.operation), it.Source,
-				it.Destination, size, stateName(it.State)); err != nil {
+			if err := write("#"+strconv.FormatInt(p.seq, 10), OperationName(p.rw.operation), plainPath(it.Source),
+				plainPath(it.Destination), size, stateName(it.State)); err != nil {
 				return out, err
 			}
 			out.Count++
@@ -78,6 +80,14 @@ func stateName(state operations.ItemState) string {
 	}
 	// i18n: The state of an item in the exported list.
 	return i18n.T("Waiting")
+}
+
+// plainPath leaves out the backend of a path of this computer.
+func plainPath(f string) string {
+	if parsed, err := fspath.Parse(f); err == nil && parsed.Name == ":local" {
+		return parsed.Path
+	}
+	return f
 }
 
 // safeCell keeps a spreadsheet from reading a name as a formula.

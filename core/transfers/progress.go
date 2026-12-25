@@ -252,7 +252,7 @@ func ofBoard(p *bus.TransferProgress, plan operations.Plan, board *operations.Bo
 
 // ofItems reports whether a transfer's totals come from its board.
 func ofItems(plan operations.Plan, board *operations.Board) bool {
-	return !plan.Whole() && (len(plan.Steps) > 1 || board.Split())
+	return !plan.Whole() && (len(plan.Steps) > 1 || board.Split() || board.FinishedBefore() > 0)
 }
 
 // notStarted is the size of the running files that rclone hasn't started to count, which would

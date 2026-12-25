@@ -236,6 +236,12 @@ func (a *API) SetPaused(ctx context.Context, on bool) error {
 	return a.s.Do(ctx, func(s *Service) error { return s.SetPaused(on) })
 }
 
+// ResumeAll lifts the pause of the queue, and when everything that is pending is paused all the
+// same, resumes all of it.
+func (a *API) ResumeAll(ctx context.Context) error {
+	return a.s.Do(ctx, func(s *Service) error { return s.ResumeAll() })
+}
+
 // Queue returns the counts of the whole queue.
 func (a *API) Queue(ctx context.Context) (QueueState, error) {
 	return late.Call(ctx, a.s, func(s *Service) (QueueState, error) { return s.Queue(), nil })

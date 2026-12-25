@@ -324,7 +324,7 @@ func TestBoardState(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const want = `{"v":1,"held":["2"],"skipped":["3"],"order":["5"],"done":[0],"whole":false,"restored":false}`
+	const want = `{"v":1,"held":["2"],"skipped":["3"],"order":["5"],"done":[0],"whole":false,"restored":false,"finished":1}`
 	if string(raw) != want {
 		t.Fatalf("%s", raw)
 	}

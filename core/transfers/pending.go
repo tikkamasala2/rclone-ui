@@ -46,6 +46,8 @@ type QueueState struct {
 	Growing bool `json:"growing"`
 	// Transfers counts the open transfers.
 	Transfers int `json:"transfers"`
+	// Stalled is set when everything that is pending is paused, so that nothing goes on.
+	Stalled bool `json:"stalled"`
 	// Unsaved is set while a change of the queue isn't written.
 	Unsaved bool `json:"unsaved"`
 	// Unpausable lists the running syncs, bisyncs and whole folders, which the pause can't stop.
@@ -111,6 +113,35 @@ type PendingGroup struct {
 	// RunningFolder is set while a folder runs that no pause can stop.
 	RunningFolder bool `json:"runningFolder"`
 	Restored      bool `json:"restored"`
+	// OwnHeld counts the items of a restored transfer that the user had paused one by one, which
+	// resuming it leaves paused.
+	OwnHeld int `json:"ownHeld"`
+}
+
+// ResumeAll is Resume: it lifts the pause of the queue, and when everything that is pending is
+// paused all the same, lets all of it go.
+func (s *Service) ResumeAll() error {
+	var failed error
+	if s.Queue().Paused {
+		failed = s.SetPaused(false)
+	}
+	if !s.Queue().Stalled {
+		return failed
+	}
+	s.mu.Lock()
+	refs := make([]ItemRef, 0, len(s.open))
+	for id := range s.open {
+		refs = append(refs, ItemRef{Transfer: id})
+	}
+	s.mu.Unlock()
+	// The first round ends the wait of a restored transfer, which leaves the pauses of single
+	// items, and the second ends those.
+	for range 2 {
+		if _, err := s.Hold(refs, false); err != nil {
+			return err
+		}
+	}
+	return failed
 }
 
 var pendingStates = []operations.ItemState{
@@ -191,6 +222,7 @@ func (s *Service) Queue() QueueState {
 	defer s.mu.Unlock()
 	q := QueueState{Paused: s.paused, Unsaved: s.unsaved, SizesKnown: true, Transfers: len(s.open), Unpausable: []Unpausable{}}
 	ids, _ := s.openOrder()
+	listing := false
 	for _, id := range ids {
 		p := s.open[id]
 		c := p.board.Counts()
@@ -200,6 +232,7 @@ func (s *Service) Queue() QueueState {
 		q.WaitingBytes += c.WaitingBytes
 		q.SizesKnown = q.SizesKnown && c.SizesKnown
 		q.Growing = q.Growing || c.Growing
+		listing = listing || c.Listing > 0
 		if s.running[id] == nil {
 			continue
 		}
@@ -209,6 +242,7 @@ func (s *Service) Queue() QueueState {
 			q.Unpausable = append(q.Unpausable, Unpausable{ID: id, Seq: p.seq, Folder: !p.rw.plan.Whole()})
 		}
 	}
+	q.Stalled = q.Held > 0 && q.Waiting == 0 && q.Running == 0 && !listing
 	return q
 }
 
@@ -279,6 +313,7 @@ func (s *Service) Pending(q PendingQuery) PendingPage {
 			// A waiting transfer can be held whole, also one whose order can't change.
 			Pausable:      !p.free && (p.board.Holdable() || s.queue.has(id) && c.Waiting > 0),
 			RunningFolder: !p.free && p.board.Pauses() && p.board.RunningFolder(),
+			OwnHeld:       p.board.OwnHeld(),
 		})
 	}
 	return page

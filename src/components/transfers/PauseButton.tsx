@@ -1,17 +1,20 @@
 import { Button, Tooltip } from '@heroui/react'
 import { t } from '@lingui/core/macro'
 import { Pause as PauseIcon, Play as PlayIcon } from '@zappicon/react'
-import { setTransfersPaused, useQueueState } from '../../../lib/transfers'
+import { resumeTransfers, setTransfersPaused, useQueueState } from '../../../lib/transfers'
 import { TIP } from '../look/tip'
 import { changeQueue } from './act'
+import { offersResume } from './summary'
 
 /** Pauses the whole queue, or resumes it. `compact` leaves only the icon. */
 export default function PauseButton({ compact }: { compact?: boolean }) {
     const { queue } = useQueueState()
-    const paused = !!queue?.paused
+    const paused = offersResume(queue)
     const label = paused ? t`Resume transfers` : t`Pause transfers`
     const tip = paused
-        ? t`Start what is waiting.`
+        ? queue?.paused
+            ? t`Start what is waiting.`
+            : t`Everything is paused. Resume all of it.`
         : t`Files already in progress finish. Nothing new starts, also not from watchers and schedules.`
     const Icon = paused ? PlayIcon : PauseIcon
     return (
@@ -28,7 +31,9 @@ export default function PauseButton({ compact }: { compact?: boolean }) {
                 radius="md"
                 aria-label={label}
                 isDisabled={!queue}
-                onPress={() => changeQueue(() => setTransfersPaused(!paused))}
+                onPress={() =>
+                    changeQueue(() => (paused ? resumeTransfers() : setTransfersPaused(true)))
+                }
                 startContent={
                     compact ? undefined : <Icon className="size-4 shrink-0" variant="filled" />
                 }

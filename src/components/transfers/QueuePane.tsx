@@ -10,7 +10,7 @@ import {
     holdItems,
     type ItemRef,
     prioritizeItems,
-    setTransfersPaused,
+    resumeTransfers,
     skipItems,
     startItemsNow,
     stopTransfer,
@@ -168,6 +168,8 @@ export default function QueuePane({
     /** Came back after the app was closed, and waits to be resumed. */
     const restored = queued.filter((g) => g.restored)
     const fromLastTime = restored.reduce((n, g) => n + Math.max(g.total - g.done - g.running, 0), 0)
+    /** Paused by the user before, and left so by the banner's Resume. */
+    const ownHeld = restored.reduce((n, g) => n + (g.ownHeld ?? 0), 0)
     const rows = useMemo(
         () =>
             withLive(items, queued, live).map((item) => ({
@@ -256,7 +258,7 @@ export default function QueuePane({
                     <p className="flex-1 min-w-0 text-pretty">
                         <Trans>Paused. New transfers wait.</Trans>
                     </p>
-                    <NoticeButton onPress={() => changeQueue(() => setTransfersPaused(false))}>
+                    <NoticeButton onPress={() => changeQueue(resumeTransfers)}>
                         <Trans context="button that resumes all transfers">Resume</Trans>
                     </NoticeButton>
                 </Notice>
@@ -279,6 +281,15 @@ export default function QueuePane({
                             one="# item from last time."
                             other="# items from last time."
                         />{' '}
+                        {ownHeld > 0 && (
+                            <>
+                                <Plural
+                                    value={ownHeld}
+                                    one="The # you paused stays paused."
+                                    other="The # you paused stay paused."
+                                />{' '}
+                            </>
+                        )}
                         <Trans>A file that was in progress starts over.</Trans>
                     </p>
                     <NoticeButton onPress={() => change('resume', wholeRestored(), queued)}>

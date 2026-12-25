@@ -897,6 +897,16 @@ func TestRowsMatchBothLanguages(t *testing.T) {
 	}
 }
 
+// With everything that is pending paused, the launcher offers to resume, not to pause.
+func TestResumeWhenAllIsPaused(t *testing.T) {
+	d := data()
+	d.Queue = engine.Queue{Stalled: true, Waiting: 3}
+	got := titles(run(t, "resume", d, nil))
+	if !slices.Contains(got, "Resume Transfers") || slices.Contains(titles(run(t, "pause", d, nil)), "Pause Transfers") {
+		t.Errorf("%q", got)
+	}
+}
+
 func TestPauseTransfers(t *testing.T) {
 	d := data()
 	d.Transfers = []transfers.Transfer{{ID: "t1", State: "running", Operation: "copy", Sources: []string{"gdrive:a"}, Destination: "/tmp/a"}}

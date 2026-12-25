@@ -28,5 +28,6 @@ type Transfers interface {
 	Stop(ctx context.Context, id string) error
 	StopAll(ctx context.Context) (int, error)
 	SetPaused(ctx context.Context, on bool) error
+	ResumeAll(ctx context.Context) error
 	StartCleanup(ctx context.Context, remote string) (transfers.Started, error)
 }

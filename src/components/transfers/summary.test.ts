@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest'
 import type { Transfers } from '../../../lib/core/types'
 import type { LiveNumbers } from '../../../lib/transfers'
 import { itemWord, shareOf } from './rows'
-import { finishingCount, finishingWords, queueWords, totalsOf, withLive } from './summary'
+import {
+    finishingCount,
+    finishingWords,
+    offersResume,
+    queueWords,
+    totalsOf,
+    withLive,
+} from './summary'
 
 const queue = (over: Partial<Transfers.QueueState>) =>
     ({ paused: false, running: 0, waiting: 0, held: 0, ...over }) as Transfers.QueueState
@@ -121,5 +128,14 @@ describe('a file whose data is all read', () => {
 
     it('is counted for a stop to ask about', () => {
         expect(finishingCount({ a: one, b: job({}) }, ['a', 'b'])).toBe(1)
+    })
+})
+
+describe('the button beside the queue', () => {
+    it('resumes when the queue is paused, or everything in it is', () => {
+        expect(offersResume(undefined)).toBe(false)
+        expect(offersResume(queue({ waiting: 2 }))).toBe(false)
+        expect(offersResume(queue({ paused: true, waiting: 2 }))).toBe(true)
+        expect(offersResume(queue({ held: 3, stalled: true }))).toBe(true)
     })
 })

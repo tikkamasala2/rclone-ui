@@ -788,6 +788,12 @@ export class PendingGroup {
     "runningFolder": boolean;
     "restored": boolean;
 
+    /**
+     * OwnHeld counts the items of a restored transfer that the user had paused one by one, which
+     * resuming it leaves paused.
+     */
+    "ownHeld": number;
+
     /** Creates a new PendingGroup instance. */
     constructor($$source: Partial<PendingGroup> = {}) {
         if (!("transfer" in $$source)) {
@@ -840,6 +846,9 @@ export class PendingGroup {
         }
         if (!("restored" in $$source)) {
             this["restored"] = false;
+        }
+        if (!("ownHeld" in $$source)) {
+            this["ownHeld"] = 0;
         }
 
         Object.assign(this, $$source);
@@ -1103,6 +1112,11 @@ export class QueueState {
     "transfers": number;
 
     /**
+     * Stalled is set when everything that is pending is paused, so that nothing goes on.
+     */
+    "stalled": boolean;
+
+    /**
      * Unsaved is set while a change of the queue isn't written.
      */
     "unsaved": boolean;
@@ -1138,6 +1152,9 @@ export class QueueState {
         if (!("transfers" in $$source)) {
             this["transfers"] = 0;
         }
+        if (!("stalled" in $$source)) {
+            this["stalled"] = false;
+        }
         if (!("unsaved" in $$source)) {
             this["unsaved"] = false;
         }
@@ -1152,10 +1169,10 @@ export class QueueState {
      * Creates a new QueueState instance from a string or object.
      */
     static createFrom($$source: any = {}): QueueState {
-        const $$createField9_0 = $$createType23;
+        const $$createField10_0 = $$createType23;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("unpausable" in $$parsedSource) {
-            $$parsedSource["unpausable"] = $$createField9_0($$parsedSource["unpausable"]);
+            $$parsedSource["unpausable"] = $$createField10_0($$parsedSource["unpausable"]);
         }
         return new QueueState($$parsedSource as Partial<QueueState>);
     }

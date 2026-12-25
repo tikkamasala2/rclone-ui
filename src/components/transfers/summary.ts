@@ -30,6 +30,11 @@ export function queueWords(queue: Transfers.QueueState | undefined): string {
     return parts.join(' · ')
 }
 
+/** Whether the button beside the queue resumes: a queue with everything paused has nothing to pause. */
+export function offersResume(queue: Transfers.QueueState | undefined): boolean {
+    return !!queue && (queue.paused || !!queue.stalled)
+}
+
 export type Totals = {
     bytes: number
     /** 0 while a size is unknown, because a share of it would jump. */

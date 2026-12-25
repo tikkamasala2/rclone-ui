@@ -541,6 +541,10 @@ msgstr "{options, plural, other {# 个选项}}"
 msgid "{others, plural, one {{first} + # more} other {{first} + # more}}"
 msgstr "{others, plural, other {{first} 及另外 # 项}}"
 
+#: src/components/transfers/QueuePane.tsx
+msgid "{ownHeld, plural, one {The # you paused stays paused.} other {The # you paused stay paused.}}"
+msgstr "{ownHeld, plural, other {您暂停的 # 项保持暂停。}}"
+
 #. The page in view of a PDF, and its number of pages: "3 / 12".
 #: src/components/navigator/preview/PdfPreview.tsx
 msgid "{page} / {pages}"
@@ -3410,6 +3414,10 @@ msgstr "每个工作日"
 #: src/components/schedule/when.ts
 msgid "Every weekday at {time}"
 msgstr "每个工作日 {time}"
+
+#: src/components/transfers/PauseButton.tsx
+msgid "Everything is paused. Resume all of it."
+msgstr "所有项目均已暂停。全部继续。"
 
 #: src/components/transfers/TransferTable.tsx
 msgid "Expand {title}"
