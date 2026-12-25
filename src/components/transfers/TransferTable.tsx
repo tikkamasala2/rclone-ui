@@ -88,7 +88,9 @@ import {
 } from './menu'
 import {
     type Action,
+    distinctFolders,
     endedWord,
+    folderHint,
     groupProgress,
     groupTitle,
     type HistoryItem,
@@ -102,6 +104,7 @@ import {
     type QueueGroup,
     type QueueItem,
     queueLines,
+    repeatedNames,
     shareOf,
 } from './rows'
 import { allOf, clicked, keyCommand, movedIndex, NOTHING, type Selection } from './selection'
@@ -230,6 +233,13 @@ export default function TransferTable(props: TransferTableProps) {
     const items = props.items
     const groups = props.view === 'queue' ? props.groups : undefined
     const endNote = props.view === 'done' ? props.endNote : undefined
+
+    // A file in a copied folder always says where it is; others when their name repeats.
+    const repeated = useMemo(() => repeatedNames(items), [items])
+    const apart = useMemo(
+        () => (view === 'done' ? distinctFolders(items as readonly HistoryItem[]) : null),
+        [view, items]
+    )
 
     const lines = useMemo<Line[]>(() => {
         if (view === 'queue') {
@@ -766,6 +776,12 @@ export default function TransferTable(props: TransferTableProps) {
                                     ) : line.kind === 'item' ? (
                                         <QueueRow
                                             item={line.item}
+                                            hint={
+                                                line.item.item.includes('/') ||
+                                                repeated.has(line.item.name)
+                                                    ? folderHint(line.item)
+                                                    : ''
+                                            }
                                             columns={columns}
                                             grid={grid}
                                             selected={selection.keys.has(line.key)}
@@ -778,6 +794,12 @@ export default function TransferTable(props: TransferTableProps) {
                                     ) : (
                                         <HistoryRow
                                             item={line.item}
+                                            hint={
+                                                // The paths column says it already.
+                                                columns.some((c) => c.id === 'paths')
+                                                    ? ''
+                                                    : (apart?.get(line.item.source) ?? '')
+                                            }
                                             columns={columns}
                                             grid={grid}
                                             selected={selection.keys.has(line.key)}
@@ -927,8 +949,23 @@ const rowBox = (selected: boolean) =>
 
 const shownName = (name: string, folder: boolean) => (folder ? `${name}/` : name)
 
+/** Where a file is, in quieter text after its name. */
+function Hint({ children, title }: { children: string; title: string }) {
+    if (!children) return null
+    return (
+        <span
+            data-hint={true}
+            className="shrink-0 max-w-[45%] truncate text-xs text-default-400"
+            title={title}
+        >
+            {children}
+        </span>
+    )
+}
+
 function QueueRow({
     item,
+    hint,
     columns,
     grid,
     selected,
@@ -937,6 +974,7 @@ function QueueRow({
     onCommand,
 }: {
     item: QueueItem
+    hint: string
     columns: Column[]
     grid: CSSProperties
     selected: boolean
@@ -957,6 +995,9 @@ function QueueRow({
     const locked = !item.movable && open && item.state !== 'listing'
     const why = t`rclone orders these files itself.`
     const wide = columns.some((c) => c.id === 'speed')
+    const tip = [[item.source, item.destination].filter(Boolean).join(' → '), size]
+        .filter(Boolean)
+        .join('\n')
 
     const cell = (column: Column): ReactNode => {
         switch (column.id) {
@@ -972,17 +1013,10 @@ function QueueRow({
                             folder={item.folder}
                             mark={item.state === 'held' ? PauseIcon : ACTION_ICONS[item.action]}
                         />
-                        <span
-                            className="truncate text-[13px] leading-5"
-                            title={[
-                                [item.source, item.destination].filter(Boolean).join(' → '),
-                                size,
-                            ]
-                                .filter(Boolean)
-                                .join('\n')}
-                        >
+                        <span className="truncate text-[13px] leading-5" title={tip}>
                             {name}
                         </span>
+                        <Hint title={tip}>{hint}</Hint>
                         <span className="sr-only">{operationWord(item.action)}</span>
                     </div>
                 )
@@ -1225,6 +1259,7 @@ function DryRunMark({ wide }: { wide: boolean }) {
 
 function HistoryRow({
     item,
+    hint,
     columns,
     grid,
     selected,
@@ -1232,6 +1267,7 @@ function HistoryRow({
     wide,
 }: {
     item: HistoryItem
+    hint: string
     columns: Column[]
     grid: CSSProperties
     selected: boolean
@@ -1290,6 +1326,7 @@ function HistoryRow({
                         >
                             {name}
                         </span>
+                        <Hint title={paths}>{hint}</Hint>
                         {!file && (item.sources ?? 1) > 1 && (
                             <span className="text-xs shrink-0 text-default-500 tabular-nums">
                                 +{formatNumber((item.sources ?? 1) - 1)}

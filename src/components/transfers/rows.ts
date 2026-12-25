@@ -163,6 +163,65 @@ export function endedWord(action: Action, state: EndState): string {
     }
 }
 
+/**
+ * The folder that a row's file is in, to tell files of one name apart: "Photos", or
+ * "Photos/…/day 2" for one further down. It starts at the folder that was copied.
+ */
+export function folderHint(item: Pick<QueueItem, 'item' | 'source'>): string {
+    const slash = item.item.indexOf('/')
+    const inside = slash < 0 ? '' : item.item.slice(slash + 1)
+    const path = item.source.replace(/\/+$/, '')
+    // What is above the file, or above the folder that it is in and its own folders.
+    const root =
+        inside && path.endsWith(inside)
+            ? path.slice(0, -inside.length)
+            : path.slice(0, path.lastIndexOf('/') + 1)
+    const top = root.replace(/\/+$/, '').split(/[/:]/).filter(Boolean).pop()
+    const below = inside.split('/').slice(0, -1)
+    return shortened([top, ...below].filter(Boolean) as string[])
+}
+
+function shortened(folders: readonly string[]): string {
+    if (folders.length > 2) return `${folders[0]}/…/${folders[folders.length - 1]}`
+    return folders.join('/')
+}
+
+/** The names that more than one of these rows has. */
+export function repeatedNames(rows: readonly { name: string }[]): Set<string> {
+    const seen = new Set<string>()
+    const repeated = new Set<string>()
+    for (const { name } of rows) (seen.has(name) ? repeated : seen).add(name)
+    return repeated
+}
+
+/**
+ * For rows whose name repeats, by their source: as few of the folders above each file as tell it
+ * apart from the others of its name, "sub", or "folder1/sub" beside another "sub".
+ */
+export function distinctFolders(
+    rows: readonly { name: string; source: string }[]
+): Map<string, string> {
+    const repeated = repeatedNames(rows)
+    const above = new Map<string, Map<string, string[]>>()
+    for (const { name, source } of rows) {
+        if (!repeated.has(name)) continue
+        const folders = source.split(/[/:]/).filter(Boolean).slice(0, -1)
+        if (!above.has(name)) above.set(name, new Map())
+        above.get(name)?.set(source, folders)
+    }
+    const hints = new Map<string, string>()
+    for (const sources of above.values()) {
+        for (const [source, folders] of sources) {
+            const others = [...sources.values()].filter((o) => o.join('/') !== folders.join('/'))
+            let n = 1
+            const tail = (of: readonly string[]) => of.slice(-n).join('/')
+            while (n < folders.length && others.some((o) => tail(o) === tail(folders))) n++
+            hints.set(source, shortened(folders.slice(-n)))
+        }
+    }
+    return hints
+}
+
 export function percentWord(
     item: Pick<QueueItem, 'bytes' | 'size' | 'finishingSince'>
 ): string | null {
