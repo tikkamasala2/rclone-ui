@@ -191,6 +191,8 @@ export default function useFileNavigation({
             : waiting || refreshing
               ? held.at
               : location
+    // Whether `items` holds everything that is in that folder.
+    const listedAll = current && listing.phase === 'done' && !listing.capped
 
     const refreshListing = listing.refresh
     useReconnectOffer(listing.reconnect, refreshListing)
@@ -629,6 +631,7 @@ export default function useFileNavigation({
         items,
         visibleItems,
         shownFolder,
+        listedAll,
         virtualizedItems,
         isLoading,
         isRefreshing: refreshing,
@@ -641,6 +644,7 @@ export default function useFileNavigation({
         searchInSubfolders,
         recursiveSearchActive,
         sortDescriptor,
+        selection: selected,
         selectedPaths,
         selectedCount,
         isRemote,

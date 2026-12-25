@@ -440,6 +440,10 @@ msgstr "{hours} h {minutes} min"
 msgid "{importedCount, plural, one {# flag imported} other {# flags imported}}"
 msgstr "{importedCount, plural, one {# flag imported} other {# flags imported}}"
 
+#: src/components/navigator/TreeRow.tsx
+msgid "{label}, included with {holder}"
+msgstr "{label}, included with {holder}"
+
 #. Two lengths of time together: "1 hour, 5 minutes".
 #: lib/format.ts
 msgid "{larger}, {smaller}"
@@ -1043,6 +1047,7 @@ msgid "Add"
 msgstr "Add"
 
 #: src/components/navigator/FileList.tsx
+#: src/components/navigator/TreeRow.tsx
 msgid "Add {label} to favorites"
 msgstr "Add {label} to favorites"
 
@@ -1907,9 +1912,17 @@ msgctxt "file type"
 msgid "Code"
 msgstr "Code"
 
+#: src/components/navigator/TreeRow.tsx
+msgid "Collapse {label}"
+msgstr "Collapse {label}"
+
 #: src/components/transfers/TransferTable.tsx
 msgid "Collapse {title}"
 msgstr "Collapse {title}"
+
+#: src/components/navigator/useExpansion.ts
+msgid "Collapse a folder first."
+msgstr "Collapse a folder first."
 
 #: src/components/navigator/preview/PreviewDrawer.tsx
 msgid "Collapse preview"
@@ -2533,6 +2546,7 @@ msgid "Delete {from}"
 msgstr "Delete {from}"
 
 #: src/components/navigator/FileList.tsx
+#: src/components/navigator/TreeRow.tsx
 msgid "Delete {label}"
 msgstr "Delete {label}"
 
@@ -2885,6 +2899,7 @@ msgid "Download {file} to {place}"
 msgstr "Download {file} to {place}"
 
 #: src/components/navigator/FileList.tsx
+#: src/components/navigator/TreeRow.tsx
 msgid "Download {label}"
 msgstr "Download {label}"
 
@@ -3189,6 +3204,10 @@ msgstr "Email notifications go out through {server}."
 msgid "Email notifications go out through your mail server. Save it with the mail button at the top of Notifications, then test this address."
 msgstr "Email notifications go out through your mail server. Save it with the mail button at the top of Notifications, then test this address."
 
+#: src/components/navigator/TreeRow.tsx
+msgid "Empty folder"
+msgstr "Empty folder"
+
 #: src/pages/Notifications/TargetRow.tsx
 msgid "Enable {name}"
 msgstr "Enable {name}"
@@ -3423,6 +3442,10 @@ msgstr "Every weekday at {time}"
 msgid "Everything is paused."
 msgstr "Everything is paused."
 
+#: src/components/navigator/TreeRow.tsx
+msgid "Expand {label}"
+msgstr "Expand {label}"
+
 #: src/components/transfers/TransferTable.tsx
 msgid "Expand {title}"
 msgstr "Expand {title}"
@@ -3615,6 +3638,7 @@ msgstr "files"
 #. Above how many files a transfer has moved.
 #: src/components/navigator/DiskUsageDrawer.tsx
 #: src/components/navigator/FileList.tsx
+#: src/components/navigator/TreeList.tsx
 #: src/components/transfers/DonePane.tsx
 #: src/pages/History/TransferDetails.tsx
 msgid "Files"
@@ -4586,6 +4610,10 @@ msgstr "Last delivery failed"
 msgid "Last Modified"
 msgstr "Last Modified"
 
+#: src/components/navigator/TreeRow.tsx
+msgid "Last Modified: {modified}"
+msgstr "Last Modified: {modified}"
+
 #. Such as "Last sent 5 minutes ago".
 #: src/pages/Notifications/TargetRow.tsx
 msgid "Last sent {when}"
@@ -4701,6 +4729,10 @@ msgstr "Loading preview…"
 #: src/pages/Remotes/index.tsx
 msgid "Loading the remotes"
 msgstr "Loading the remotes"
+
+#: src/components/navigator/TreeRow.tsx
+msgid "Loading…"
+msgstr "Loading…"
 
 #. The place in a path bar that stands for this computer.
 #. Where a file is: on this computer, not on a remote.
@@ -6986,6 +7018,7 @@ msgid "Remove {item}"
 msgstr "Remove {item}"
 
 #: src/components/navigator/FileList.tsx
+#: src/components/navigator/TreeRow.tsx
 msgid "Remove {label} from favorites"
 msgstr "Remove {label} from favorites"
 
@@ -7052,6 +7085,7 @@ msgid "Rename"
 msgstr "Rename"
 
 #: src/components/navigator/FileList.tsx
+#: src/components/navigator/TreeRow.tsx
 msgid "Rename {label}"
 msgstr "Rename {label}"
 
@@ -7935,6 +7969,7 @@ msgid "Select"
 msgstr "Select"
 
 #: src/components/navigator/FileList.tsx
+#: src/components/navigator/TreeRow.tsx
 msgid "Select {label}"
 msgstr "Select {label}"
 
@@ -8195,6 +8230,7 @@ msgid "Share"
 msgstr "Share"
 
 #: src/components/navigator/FileList.tsx
+#: src/components/navigator/TreeRow.tsx
 msgid "Share {label}"
 msgstr "Share {label}"
 
@@ -8321,6 +8357,7 @@ msgstr "Show transfer"
 msgid "Show transfers"
 msgstr "Show transfers"
 
+#: src/components/navigator/TreeRow.tsx
 #: src/components/navigator/useFileNavigation.ts
 msgid "Showing the first {count} entries"
 msgstr "Showing the first {count} entries"
@@ -8360,6 +8397,10 @@ msgstr "Sign-in expired"
 #: src/pages/Commander/introScenes.tsx
 msgid "Size"
 msgstr "Size"
+
+#: src/components/navigator/TreeRow.tsx
+msgid "Size: {size}"
+msgstr "Size: {size}"
 
 #: src/components/navigator/DiskUsageDrawer.tsx
 msgid "Sizes represent file sizes. Mounted remotes and other disks are not included."
@@ -9694,6 +9735,7 @@ msgstr "Tray icon"
 #: src/components/navigator/CompareDrawer.tsx
 #: src/components/navigator/DiskUsageDrawer.tsx
 #: src/components/navigator/FileList.tsx
+#: src/components/navigator/TreeRow.tsx
 #: src/pages/Download.tsx
 #: src/pages/MobileRemoteControl/index.tsx
 msgid "Try again"
@@ -10012,6 +10054,10 @@ msgstr "Waiting"
 #: src/pages/History/describe.ts
 msgid "Waiting to start"
 msgstr "Waiting to start"
+
+#: src/components/navigator/TreeRow.tsx
+msgid "Waiting…"
+msgstr "Waiting…"
 
 #. A noun: a watcher runs a transfer on a change.
 #: src/pages/History/rows.tsx

@@ -61,16 +61,16 @@ export const ROW_GRID = 'grid-cols-(--file-columns) @max-lg:grid-cols-(--file-co
 
 export const ROWS_MIN_WIDTH = 'min-w-(--rows-min) @max-lg:min-w-(--rows-min-compact)'
 
-const ROW_ACTION = 'min-w-6 w-6 h-6 rounded-md text-default-600'
+export const ROW_ACTION = 'min-w-6 w-6 h-6 rounded-md text-default-600'
 
-const UNDER_ACTIONS =
+export const UNDER_ACTIONS =
     'transition-opacity duration-100 group-hover:opacity-0 group-has-focus-visible:opacity-0'
 
 const FOLDERS_ONLY = t`Only folders can be picked here.`
 
 const HINT_DELAY = 500
 
-function RowTooltip({
+export function RowTooltip({
     path,
     folderOnly,
     children,
@@ -118,7 +118,7 @@ function FolderOnlyHint({ children }: { children: ReactElement<HTMLAttributes<HT
     )
 }
 
-function RowName({ label, title }: { label: string; title?: string }) {
+export function RowName({ label, title }: { label: string; title?: string }) {
     const wrapper = useRef<HTMLSpanElement>(null)
     const peek = usePeek()
     const [cut, setCut] = useState(false)
@@ -168,6 +168,72 @@ function scrollerIn(root: HTMLElement | null): HTMLElement | null {
         if (element.style.overflow === 'auto') return element
     }
     return null
+}
+
+/**
+ * Starts dragging a row: the selected rows among `entries`, which are the listed ones, when it is
+ * one of them, and itself alone otherwise.
+ */
+export function startDrag(
+    event: ReactDragEvent,
+    entry: Entry,
+    entries: readonly Entry[],
+    selectedKeys: ReadonlySet<string>
+) {
+    const selectedEntries: Entry[] = []
+    if (selectedKeys.has(entry.key)) {
+        for (const item of entries) {
+            if (selectedKeys.has(item.key)) {
+                selectedEntries.push(item)
+            }
+        }
+    } else {
+        selectedEntries.push(entry)
+    }
+
+    dragStateRef.current = selectedEntries.map((e) => ({
+        path: e.fullPath,
+        type: e.isDir ? 'folder' : 'file',
+    }))
+    event.dataTransfer.setData('application/json', JSON.stringify(dragStateRef.current))
+    event.dataTransfer.effectAllowed = 'copyMove'
+
+    const count = selectedEntries.length
+    const dragPreview = document.createElement('div')
+    dragPreview.style.cssText = `
+        position: fixed;
+        top: -1000px;
+        left: -1000px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        max-width: 280px;
+        padding: 3px 10px 3px 4px;
+        background: var(--look-accent-fill);
+        color: white;
+        border-radius: 6px;
+        font: 500 13px/18px system-ui, sans-serif;
+        white-space: nowrap;
+        pointer-events: none;
+    `
+    const badge = document.createElement('span')
+    badge.style.cssText = `
+        min-width: 20px;
+        padding: 0 6px;
+        border-radius: 4px;
+        background: rgb(255 255 255 / 0.22);
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+    `
+    badge.textContent = formatNumber(count)
+    const name = document.createElement('span')
+    name.style.cssText = 'overflow: hidden; text-overflow: ellipsis;'
+    name.textContent =
+        count === 1 ? selectedEntries[0].name : plural(count, { one: '# item', other: '# items' })
+    dragPreview.append(badge, name)
+    document.body.appendChild(dragPreview)
+    event.dataTransfer.setDragImage(dragPreview, 16, dragPreview.offsetHeight / 2)
+    requestAnimationFrame(() => document.body.removeChild(dragPreview))
 }
 
 export default function FileList({
@@ -220,64 +286,8 @@ export default function FileList({
     const handleDragStart = useCallback(
         (entry: VirtualizedEntry, event: ReactDragEvent) => {
             if (!draggable) return
-
-            const selectedEntries: Entry[] = []
-            if (selectedKeys.has(entry.key)) {
-                for (const item of items) {
-                    if ('padding' in item) continue
-                    if (selectedKeys.has(item.key)) {
-                        selectedEntries.push(item)
-                    }
-                }
-            } else {
-                selectedEntries.push(entry)
-            }
-
-            dragStateRef.current = selectedEntries.map((e) => ({
-                path: e.fullPath,
-                type: e.isDir ? 'folder' : 'file',
-            }))
-            event.dataTransfer.setData('application/json', JSON.stringify(dragStateRef.current))
-            event.dataTransfer.effectAllowed = 'copyMove'
-
-            const count = selectedEntries.length
-            const dragPreview = document.createElement('div')
-            dragPreview.style.cssText = `
-                position: fixed;
-                top: -1000px;
-                left: -1000px;
-                display: flex;
-                align-items: center;
-                gap: 8px;
-                max-width: 280px;
-                padding: 3px 10px 3px 4px;
-                background: var(--look-accent-fill);
-                color: white;
-                border-radius: 6px;
-                font: 500 13px/18px system-ui, sans-serif;
-                white-space: nowrap;
-                pointer-events: none;
-            `
-            const badge = document.createElement('span')
-            badge.style.cssText = `
-                min-width: 20px;
-                padding: 0 6px;
-                border-radius: 4px;
-                background: rgb(255 255 255 / 0.22);
-                text-align: center;
-                font-variant-numeric: tabular-nums;
-            `
-            badge.textContent = formatNumber(count)
-            const name = document.createElement('span')
-            name.style.cssText = 'overflow: hidden; text-overflow: ellipsis;'
-            name.textContent =
-                count === 1
-                    ? selectedEntries[0].name
-                    : plural(count, { one: '# item', other: '# items' })
-            dragPreview.append(badge, name)
-            document.body.appendChild(dragPreview)
-            event.dataTransfer.setDragImage(dragPreview, 16, dragPreview.offsetHeight / 2)
-            requestAnimationFrame(() => document.body.removeChild(dragPreview))
+            const listed = items.filter((item): item is VirtualizedEntry => !('padding' in item))
+            startDrag(event, entry, listed, selectedKeys)
         },
         [draggable, selectedKeys, items]
     )

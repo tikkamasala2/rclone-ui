@@ -128,11 +128,13 @@ function selectAllBySearch(
     const next = new Map(selection)
     let holder: string | undefined
     const ordered = [...items.filter((item) => item.isDir), ...items.filter((item) => !item.isDir)]
+    const listed = new Set(items.map((item) => item.key))
     for (const item of ordered) {
         if (next.has(item.key)) continue
         const before = folderHolding(selection, item.key, host)
         if (before) {
-            holder ??= before
+            // A folder that is itself one of the items isn't named.
+            if (!listed.has(before)) holder ??= before
             continue
         }
         if (folderHolding(next, item.key, host)) continue
@@ -173,6 +175,17 @@ test('select all gives what a search of the whole selection for each item gave',
             expect(is.holder, JSON.stringify({ selection: [...selection], items })).toBe(was.holder)
         }
     }
+})
+
+test('a range over a selected folder and its own rows names no folder', () => {
+    const rows = [
+        { key: 'r:a', isDir: true },
+        { key: 'r:a/x', isDir: false },
+        { key: 'r:b', isDir: false },
+    ]
+    const { next, holder } = selectAllOf(sel([['r:a', 'folder']]), rows, POSIX)
+    expect(holder).toBe(undefined)
+    expect([...next.keys()]).toEqual(['r:a', 'r:b'])
 })
 
 test('select all of 50,000 items does not search the selection for each of them', () => {

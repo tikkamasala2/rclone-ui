@@ -31,6 +31,7 @@ import {
     useCallback,
     useEffect,
     useImperativeHandle,
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
@@ -45,7 +46,7 @@ import { SURFACE } from '../look/Panel'
 import { StatusDot } from '../look/Status'
 import { ToneProgress } from '../look/ToneProgress'
 import { TIP } from '../look/tip'
-import { landsOnItself } from './drops'
+import { isInside, landsOnItself } from './drops'
 import FileContextMenu, { type MenuAction, type OpenMenu } from './FileContextMenu'
 import FileList, { type EmptyListing, ROW_GRID, ROWS_MIN_WIDTH } from './FileList'
 import { useToggleFavorite } from './favorites'
@@ -59,8 +60,11 @@ import PanelToolbar, {
 import PathBreadcrumb from './PathBreadcrumb'
 import PreviewDrawer from './preview/PreviewDrawer'
 import RemoteSidebar from './RemoteSidebar'
+import TreeList, { type TreeMemory } from './TreeList'
+import { type EntryRow, marks, relativeName } from './tree'
 import type { AllowedKey, Entry, FilePanelHandle, SelectItem, Sort } from './types'
 import useCreateFolder from './useCreateFolder'
+import useExpansion from './useExpansion'
 import useFileNavigation, { type PanelStatus } from './useFileNavigation'
 import { dragStateRef, panelFolder } from './utils'
 
@@ -240,6 +244,8 @@ const FilePanel = forwardRef<
     const columns = useNameColumnResize()
 
     const [restored] = useState(restore)
+    // The tree's rows while it shows, for a shift click and "select all".
+    const rowsRef = useRef<readonly Entry[] | null>(null)
     const nav = useFileNavigation({
         initialRemote,
         initialPath,
@@ -250,7 +256,14 @@ const FilePanel = forwardRef<
         allowFiles,
         allowMultiple,
         isActive,
+        rowsRef,
     })
+
+    const tree = useExpansion(nav, { isActive })
+    const refresh = useCallback(() => {
+        nav.refresh()
+        tree.refresh()
+    }, [nav.refresh, tree.refresh])
 
     const fsInfo = useFsInfo(nav.isRemote ? configNameOf(nav.selectedRemote as string) : null)
     const canShare = hasFeature(fsInfo.data, 'PublicLink')
@@ -358,7 +371,7 @@ const FilePanel = forwardRef<
     useImperativeHandle(
         ref,
         () => ({
-            refresh: nav.refresh,
+            refresh,
             getSelection: nav.getSelection,
             clearSelection: nav.clearSelection,
             deselect: nav.deselect,
@@ -375,7 +388,7 @@ const FilePanel = forwardRef<
             deleteSelection,
             createFolder,
         }),
-        [nav, deleteSelection, createFolder]
+        [nav, refresh, deleteSelection, createFolder]
     )
 
     const toggleFavorite = useToggleFavorite()
@@ -463,20 +476,81 @@ const FilePanel = forwardRef<
         if (!entry.isDir) setPreviewItem(entry)
     }, [])
 
+    // The tree takes the list's place, except where the list is flat or has something to say.
+    const showTree =
+        !isFavorites &&
+        nav.searchTerm === '' &&
+        !nav.isLoading &&
+        !nav.isSearching &&
+        !nav.error &&
+        tree.rows.length > 0
+    const treeEntries = useMemo(() => {
+        const rows = new Map<string, EntryRow>()
+        for (const row of tree.rows) if (row.kind === 'entry') rows.set(row.key, row)
+        const depths = new Map(Array.from(rows.values(), (row) => [row.entry, row.depth]))
+        return { rows, depths, entries: Array.from(rows.values(), (row) => row.entry) }
+    }, [tree.rows])
+    useLayoutEffect(() => {
+        rowsRef.current = showTree ? treeEntries.entries : null
+    }, [showTree, treeEntries])
+    const rowMarks = useMemo(() => marks(tree.rows, nav.selection), [tree.rows, nav.selection])
+
     const rowAt = (target: EventTarget): Entry | undefined => {
         const element = target as Element
         const row =
             element.closest('[data-row-key]') ??
-            element.closest('li')?.querySelector('[data-row-key]')
+            element.closest('li, [role="row"]')?.querySelector('[data-row-key]')
         const key = row?.getAttribute('data-row-key')
+        if (showTree) return treeEntries.rows.get(key ?? '')?.entry
         return nav.visibleItems.find((item) => item.key === key)
     }
+
+    // A nested row's name alone doesn't say which it is, so the question names its path.
+    const deleteRow = useMemo(() => {
+        if (!onDelete) return undefined
+        return (entry: Entry) => {
+            const depth = treeEntries.depths.get(entry)
+            onDelete(depth ? { ...entry, displayName: relativeName(entry, depth) } : entry)
+        }
+    }, [onDelete, treeEntries])
 
     // Per folder, the row a shift click runs from, and what the last shift click from it added.
     const ranges = useRef(new Map<string, { anchor: string; added: string[] }>())
     const rangeFolder = JSON.stringify([nav.selectedRemote, nav.cwd])
     const anchorAt = (key: string) => {
         ranges.current.set(rangeFolder, { anchor: key, added: [] })
+    }
+    const extendTo = (from: Entry, to: Entry) => {
+        const { anchor, added } = ranges.current.get(rangeFolder) ?? {
+            anchor: from.key,
+            added: [],
+        }
+        ranges.current.set(rangeFolder, {
+            anchor,
+            added: nav.selectBetween(anchor, to.key, added),
+        })
+    }
+
+    const treeMemory = useRef<TreeMemory>({
+        folder: null,
+        top: restored?.scrollTop ?? 0,
+        focused: false,
+    })
+    useEffect(() => {
+        const memory = treeMemory.current
+        if (memory.folder === null || nav.shownFolder === null) return
+        if (memory.folder === nav.shownFolder) return
+        memory.folder = nav.shownFolder
+        memory.top = 0
+    }, [nav.shownFolder])
+
+    const toggleRow = (row: EntryRow) => {
+        // With one pick, a pick that is hidden would leave every row disabled.
+        if (row.expanded && !allowMultiple) {
+            const path = row.entry.fullPath
+            nav.deselect([...nav.selectedPaths].filter((key) => isInside(key, path)))
+        }
+        tree.toggle(row)
     }
 
     // A modified click selects, and must not reach the list, which would open the row. These run
@@ -507,14 +581,7 @@ const FilePanel = forwardRef<
             e.stopPropagation()
         }
         if (click.extends) {
-            const { anchor, added } = ranges.current.get(rangeFolder) ?? {
-                anchor: entry.key,
-                added: [],
-            }
-            ranges.current.set(rangeFolder, {
-                anchor,
-                added: nav.selectBetween(anchor, entry.key, added),
-            })
+            extendTo(entry, entry)
             return
         }
         if (menus) return
@@ -523,7 +590,16 @@ const FilePanel = forwardRef<
     }
 
     const [menu, setMenu] = useState<OpenMenu | null>(null)
-    const closeMenu = useCallback(() => setMenu(null), [])
+    const closeMenu = useCallback(() => {
+        setMenu(null)
+        // After the menu has put the focus back on its trigger, which is no control.
+        setTimeout(() => {
+            if (document.activeElement !== document.body) return
+            listRef.current
+                ?.querySelector<HTMLElement>('[data-tree-row][tabindex="0"]')
+                ?.focus({ preventScroll: true })
+        }, 0)
+    }, [])
 
     const panelActions = (): MenuAction[] => {
         const actions: MenuAction[] = []
@@ -540,7 +616,7 @@ const FilePanel = forwardRef<
                 key: 'refresh',
                 label: t({ message: 'Refresh', comment: 'Button: lists the folder again.' }),
                 icon: RefreshIcon,
-                onPress: nav.refresh,
+                onPress: refresh,
             })
         }
         return actions
@@ -647,13 +723,13 @@ const FilePanel = forwardRef<
                 onPress: () => onRename(entry),
             })
         }
-        if (!isFavorites && onDelete) {
+        if (!isFavorites && deleteRow) {
             changes.push({
                 key: 'delete',
                 label: t({ message: 'Delete', comment: 'Button: deletes the file or folder.' }),
                 icon: TrashIcon,
                 danger: true,
-                onPress: () => onDelete(entry),
+                onPress: () => deleteRow(entry),
             })
         }
         return { sections: [own, changes, panelActions()] }
@@ -694,7 +770,13 @@ const FilePanel = forwardRef<
         })
     }
 
-    const selectable = allowFiles ? nav.visibleItems : nav.visibleItems.filter((item) => item.isDir)
+    // In the tree, a row that a selected folder above includes isn't counted.
+    const listed = showTree
+        ? Array.from(treeEntries.rows.values())
+              .filter((row) => !rowMarks.included.has(row.key))
+              .map((row) => row.entry)
+        : nav.visibleItems
+    const selectable = allowFiles ? listed : listed.filter((item) => item.isDir)
     const selectableCount = selectable.length
     const selectedVisibleCount = selectable.filter((item) => nav.selectedPaths.has(item.key)).length
     const allSelected = selectableCount > 0 && selectedVisibleCount === selectableCount
@@ -806,7 +888,7 @@ const FilePanel = forwardRef<
                                 keys={keys?.back}
                             />
                             <RefreshButton
-                                onRefresh={nav.refresh}
+                                onRefresh={refresh}
                                 isDisabled={nav.isLoading || nav.isRefreshing}
                                 isSpinning={nav.isLoading || nav.isRefreshing}
                                 placement="header"
@@ -948,37 +1030,73 @@ const FilePanel = forwardRef<
                             onPointerDownCapture={handleRowPointer}
                             onClickCapture={handleRowClick}
                         >
-                            <FileList
-                                items={nav.virtualizedItems}
-                                isLoading={nav.isLoading || nav.isSearching}
-                                error={nav.recursiveSearchActive ? nav.searchError : nav.error}
-                                onRetry={nav.refresh}
-                                empty={empty}
-                                selectedKeys={nav.selectedPaths}
-                                onToggleSelect={nav.handleToggleSelect}
-                                onNavigate={nav.handleNavigate}
-                                allowMultiple={allowMultiple}
-                                foldersOnly={!allowFiles}
-                                onPreviewClick={handlePreviewClick}
-                                onDownload={isFavorites ? undefined : onDownload}
-                                onShare={canShare ? onShare : undefined}
-                                onRename={isFavorites ? undefined : onRename}
-                                onDelete={isFavorites ? undefined : onDelete}
-                                draggable={selectionMode === 'both' && !isFavorites}
-                                showFullPath={isFavorites}
-                                onToggleFavorite={handleToggleFavorite}
-                                listHeight={listHeight}
-                                folder={`${nav.selectedRemote}\n${nav.cwd}`}
-                                restoreScrollTop={restored?.scrollTop}
-                                onScrollTopChange={onScrollTopChange}
-                            />
+                            {showTree ? (
+                                <TreeList
+                                    rows={tree.rows}
+                                    folder={nav.shownFolder ?? ''}
+                                    sortId={`${nav.sortDescriptor.column} ${nav.sortDescriptor.direction}`}
+                                    memory={treeMemory}
+                                    included={rowMarks.included}
+                                    partly={rowMarks.partly}
+                                    selectedKeys={nav.selectedPaths}
+                                    favoritedKeys={nav.favoritedKeys}
+                                    allowMultiple={allowMultiple}
+                                    foldersOnly={!allowFiles}
+                                    draggable={selectionMode === 'both'}
+                                    onScrollTopChange={onScrollTopChange}
+                                    onExtend={extendTo}
+                                    onFocusMove={(entry) => anchorAt(entry.key)}
+                                    onToggle={toggleRow}
+                                    onOpen={(row) =>
+                                        row.entry.isDir
+                                            ? nav.handleNavigate(row.entry)
+                                            : handlePreviewClick(row.entry)
+                                    }
+                                    onToggleSelect={nav.handleToggleSelect}
+                                    onRetry={tree.retry}
+                                    onToggleFavorite={handleToggleFavorite}
+                                    onDownload={onDownload}
+                                    onShare={canShare ? onShare : undefined}
+                                    onRename={onRename}
+                                    onDelete={deleteRow}
+                                />
+                            ) : (
+                                <FileList
+                                    items={nav.virtualizedItems}
+                                    isLoading={nav.isLoading || nav.isSearching}
+                                    error={nav.recursiveSearchActive ? nav.searchError : nav.error}
+                                    onRetry={refresh}
+                                    empty={empty}
+                                    selectedKeys={nav.selectedPaths}
+                                    onToggleSelect={nav.handleToggleSelect}
+                                    onNavigate={nav.handleNavigate}
+                                    allowMultiple={allowMultiple}
+                                    foldersOnly={!allowFiles}
+                                    onPreviewClick={handlePreviewClick}
+                                    onDownload={isFavorites ? undefined : onDownload}
+                                    onShare={canShare ? onShare : undefined}
+                                    onRename={isFavorites ? undefined : onRename}
+                                    onDelete={isFavorites ? undefined : deleteRow}
+                                    draggable={selectionMode === 'both' && !isFavorites}
+                                    showFullPath={isFavorites}
+                                    onToggleFavorite={handleToggleFavorite}
+                                    listHeight={listHeight}
+                                    folder={`${nav.selectedRemote}\n${nav.cwd}`}
+                                    restoreScrollTop={
+                                        treeMemory.current.folder === null
+                                            ? restored?.scrollTop
+                                            : undefined
+                                    }
+                                    onScrollTopChange={onScrollTopChange}
+                                />
+                            )}
                         </div>
                     </div>
 
                     {!inHeader && (
                         <PanelToolbar
                             onBack={nav.navigateUp}
-                            onRefresh={nav.refresh}
+                            onRefresh={refresh}
                             isBackDisabled={nav.isUpDisabled}
                             isLoading={nav.isLoading}
                             isRefreshing={nav.isRefreshing}
@@ -995,6 +1113,7 @@ const FilePanel = forwardRef<
 
                 <PanelStatusBar
                     items={nav.visibleItems}
+                    rows={showTree ? treeEntries.entries : nav.visibleItems}
                     selectedPaths={nav.selectedPaths}
                     status={nav.status}
                     isFavorites={isFavorites}
@@ -1043,6 +1162,7 @@ export default FilePanel
 
 function PanelStatusBar({
     items,
+    rows,
     selectedPaths,
     status,
     isFavorites,
@@ -1053,6 +1173,8 @@ function PanelStatusBar({
     onDeleteSelection,
 }: {
     items: readonly Entry[]
+    /** The rows that the selected bytes are counted over: with a tree, more than `items`. */
+    rows: readonly Entry[]
     selectedPaths: ReadonlySet<string>
     status: PanelStatus | null
     isFavorites: boolean
@@ -1066,6 +1188,8 @@ function PanelStatusBar({
     let selectedBytes = 0
     for (const item of items) {
         if (item.isDir) folders++
+    }
+    for (const item of rows) {
         if (selectedPaths.has(item.key) && typeof item.size === 'number' && item.size > 0) {
             selectedBytes += item.size
         }

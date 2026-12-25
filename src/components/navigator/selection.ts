@@ -47,7 +47,9 @@ function chainOf(path: string, host: Host): string[] {
 }
 
 /**
- * Selects all the items at once, folders first. It does what `folderHolding` and `addTo` do for
+ * Selects all the items at once, folders first. `holder` names a selected folder that holds one
+ * of them, unless that folder is one of the items itself, as an expanded folder's row is beside
+ * its own rows. It does what `folderHolding` and `addTo` do for
  * each item, but looks only at the folders above a path, so that 50,000 items don't take minutes.
  */
 export function selectAllOf(
@@ -72,6 +74,7 @@ export function selectAllOf(
             else below.set(chain[i], [path])
         }
     }
+    const listed = new Set(items.map((item) => item.key))
     let order = 0
     for (const [path, type] of selection) {
         const chain = chainOf(path, host)
@@ -94,7 +97,7 @@ export function selectAllOf(
             if (found && (!first || found.order < first.order)) first = found
         }
         if (first) {
-            holder ??= first.path
+            if (!listed.has(first.path)) holder ??= first.path
             continue
         }
         if (chain.some((above) => folders.has(above))) continue

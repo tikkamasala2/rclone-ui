@@ -440,6 +440,10 @@ msgstr "{hours} 小时 {minutes} 分钟"
 msgid "{importedCount, plural, one {# flag imported} other {# flags imported}}"
 msgstr "{importedCount, plural, other {已导入 # 个选项}}"
 
+#: src/components/navigator/TreeRow.tsx
+msgid "{label}, included with {holder}"
+msgstr "{label}，已包含在“{holder}”中"
+
 #. Two lengths of time together: "1 hour, 5 minutes".
 #: lib/format.ts
 msgid "{larger}, {smaller}"
@@ -1043,6 +1047,7 @@ msgid "Add"
 msgstr "添加"
 
 #: src/components/navigator/FileList.tsx
+#: src/components/navigator/TreeRow.tsx
 msgid "Add {label} to favorites"
 msgstr "将“{label}”添加到收藏"
 
@@ -1907,9 +1912,17 @@ msgctxt "file type"
 msgid "Code"
 msgstr "代码"
 
+#: src/components/navigator/TreeRow.tsx
+msgid "Collapse {label}"
+msgstr "折叠“{label}”"
+
 #: src/components/transfers/TransferTable.tsx
 msgid "Collapse {title}"
 msgstr "收起 {title}"
+
+#: src/components/navigator/useExpansion.ts
+msgid "Collapse a folder first."
+msgstr "请先折叠一个文件夹。"
 
 #: src/components/navigator/preview/PreviewDrawer.tsx
 msgid "Collapse preview"
@@ -2533,6 +2546,7 @@ msgid "Delete {from}"
 msgstr "删除 {from}"
 
 #: src/components/navigator/FileList.tsx
+#: src/components/navigator/TreeRow.tsx
 msgid "Delete {label}"
 msgstr "删除“{label}”"
 
@@ -2885,6 +2899,7 @@ msgid "Download {file} to {place}"
 msgstr "将 {file} 下载到 {place}"
 
 #: src/components/navigator/FileList.tsx
+#: src/components/navigator/TreeRow.tsx
 msgid "Download {label}"
 msgstr "下载“{label}”"
 
@@ -3189,6 +3204,10 @@ msgstr "邮件通知通过 {server} 发送。"
 msgid "Email notifications go out through your mail server. Save it with the mail button at the top of Notifications, then test this address."
 msgstr "邮件通知通过你的邮件服务器发送。请先用“通知”顶部的“邮件服务器”按钮保存服务器，再测试这个地址。"
 
+#: src/components/navigator/TreeRow.tsx
+msgid "Empty folder"
+msgstr "空文件夹"
+
 #: src/pages/Notifications/TargetRow.tsx
 msgid "Enable {name}"
 msgstr "启用“{name}”"
@@ -3423,6 +3442,10 @@ msgstr "每个工作日 {time}"
 msgid "Everything is paused."
 msgstr "所有项目均已暂停。"
 
+#: src/components/navigator/TreeRow.tsx
+msgid "Expand {label}"
+msgstr "展开“{label}”"
+
 #: src/components/transfers/TransferTable.tsx
 msgid "Expand {title}"
 msgstr "展开 {title}"
@@ -3615,6 +3638,7 @@ msgstr "文件"
 #. Above how many files a transfer has moved.
 #: src/components/navigator/DiskUsageDrawer.tsx
 #: src/components/navigator/FileList.tsx
+#: src/components/navigator/TreeList.tsx
 #: src/components/transfers/DonePane.tsx
 #: src/pages/History/TransferDetails.tsx
 msgid "Files"
@@ -4586,6 +4610,10 @@ msgstr "上次发送失败"
 msgid "Last Modified"
 msgstr "修改日期"
 
+#: src/components/navigator/TreeRow.tsx
+msgid "Last Modified: {modified}"
+msgstr "修改日期：{modified}"
+
 #. Such as "Last sent 5 minutes ago".
 #: src/pages/Notifications/TargetRow.tsx
 msgid "Last sent {when}"
@@ -4701,6 +4729,10 @@ msgstr "正在加载预览"
 #: src/pages/Remotes/index.tsx
 msgid "Loading the remotes"
 msgstr "正在加载远程存储"
+
+#: src/components/navigator/TreeRow.tsx
+msgid "Loading…"
+msgstr "正在加载…"
 
 #. The place in a path bar that stands for this computer.
 #. Where a file is: on this computer, not on a remote.
@@ -6986,6 +7018,7 @@ msgid "Remove {item}"
 msgstr "移除 {item}"
 
 #: src/components/navigator/FileList.tsx
+#: src/components/navigator/TreeRow.tsx
 msgid "Remove {label} from favorites"
 msgstr "从收藏中移除“{label}”"
 
@@ -7052,6 +7085,7 @@ msgid "Rename"
 msgstr "重命名"
 
 #: src/components/navigator/FileList.tsx
+#: src/components/navigator/TreeRow.tsx
 msgid "Rename {label}"
 msgstr "重命名“{label}”"
 
@@ -7935,6 +7969,7 @@ msgid "Select"
 msgstr "选择"
 
 #: src/components/navigator/FileList.tsx
+#: src/components/navigator/TreeRow.tsx
 msgid "Select {label}"
 msgstr "选择“{label}”"
 
@@ -8195,6 +8230,7 @@ msgid "Share"
 msgstr "占比"
 
 #: src/components/navigator/FileList.tsx
+#: src/components/navigator/TreeRow.tsx
 msgid "Share {label}"
 msgstr "共享“{label}”"
 
@@ -8321,6 +8357,7 @@ msgstr "查看传输"
 msgid "Show transfers"
 msgstr "显示传输列表"
 
+#: src/components/navigator/TreeRow.tsx
 #: src/components/navigator/useFileNavigation.ts
 msgid "Showing the first {count} entries"
 msgstr "仅显示前 {count} 个项目"
@@ -8360,6 +8397,10 @@ msgstr "登录已过期"
 #: src/pages/Commander/introScenes.tsx
 msgid "Size"
 msgstr "大小"
+
+#: src/components/navigator/TreeRow.tsx
+msgid "Size: {size}"
+msgstr "大小：{size}"
 
 #: src/components/navigator/DiskUsageDrawer.tsx
 msgid "Sizes represent file sizes. Mounted remotes and other disks are not included."
@@ -9694,6 +9735,7 @@ msgstr "系统托盘图标"
 #: src/components/navigator/CompareDrawer.tsx
 #: src/components/navigator/DiskUsageDrawer.tsx
 #: src/components/navigator/FileList.tsx
+#: src/components/navigator/TreeRow.tsx
 #: src/pages/Download.tsx
 #: src/pages/MobileRemoteControl/index.tsx
 msgid "Try again"
@@ -10012,6 +10054,10 @@ msgstr "等待中"
 #: src/pages/History/describe.ts
 msgid "Waiting to start"
 msgstr "等待开始"
+
+#: src/components/navigator/TreeRow.tsx
+msgid "Waiting…"
+msgstr "等待中…"
 
 #. A noun: a watcher runs a transfer on a change.
 #: src/pages/History/rows.tsx
