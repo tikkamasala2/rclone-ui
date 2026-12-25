@@ -16,7 +16,7 @@ export default function TransfersGroup() {
         <SettingsGroup id="transfers" {...SECTIONS.transfers}>
             <CountRow
                 title={t`Transfers running at once`}
-                description={t`The others wait their turn, and History lets you reorder them. Lowering this stops none that run.`}
+                description={t`The others wait their turn, and History lets you reorder them. Deletes, renames and cleanups never wait. Lowering this stops none that run.`}
                 value={settings?.transfers.maxActive}
                 choices={AT_ONCE}
                 zero={t`Unlimited`}

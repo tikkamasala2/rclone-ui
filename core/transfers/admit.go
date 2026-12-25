@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"slices"
 	"sync/atomic"
 
 	"github.com/rclone/rclone/fs/accounting"
@@ -25,6 +26,21 @@ type pending struct {
 	ready func(context.Context) error
 	// waited is set once the transfer had to wait for its turn.
 	waited bool
+	// free runs outside the limit: it never waits, and takes no slot.
+	free bool
+}
+
+// unlimited reports whether p only deletes, renames or cleans up, whoever asked for it. None of
+// these waits for a turn: a deletion that waited would also delete what was added to the folder
+// meanwhile, and none of them uses the bandwidth that the limit shares out.
+func unlimited(p operations.Plan) bool {
+	return !slices.ContainsFunc(p.Steps, func(s operations.Step) bool {
+		switch s.Op {
+		case operations.OpDelete, operations.OpDeleteFile, operations.OpPurge, operations.OpCleanup:
+			return false
+		}
+		return !s.Rename
+	})
 }
 
 // SetLimit sets how many transfers run at once, and 0 for no limit. The waiting ones that fit
@@ -49,7 +65,16 @@ func (s *Service) launch(p *pending) (*running, error) {
 	if p.waited {
 		ready = p.ready
 	}
+	// The job holds here until begin has read whether the transfer was stopped before this.
+	cleared := make(chan struct{})
 	job, err := rclone.Run(ctx, rclone.CallOpts{Group: group, Async: true}, func(ctx context.Context) error {
+		select {
+		case <-cleared:
+		case <-ctx.Done():
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		var err error
 		if ready != nil {
 			err = ready(ctx)
@@ -68,8 +93,8 @@ func (s *Service) launch(p *pending) (*running, error) {
 		plan: plan, rec: rec, stats: stats, job: job, ranOut: ranOut,
 		owner: p.owner, watcher: p.owner != nil && rw.origin.Kind == OriginWatcher,
 		ended: make(chan struct{}), launched: make(chan struct{}),
-		quiet: p.quiet && !p.waited,
-		prev:  map[fileKey]int64{},
+		quiet: p.quiet && !p.waited, free: p.free, cleared: cleared,
+		prev: map[fileKey]int64{},
 	}
 	s.mu.Lock()
 	s.running[rw.id] = rn
@@ -82,6 +107,7 @@ func (s *Service) launch(p *pending) (*running, error) {
 
 // begin records that rn's job runs, and stops it when the transfer was stopped meanwhile.
 func (s *Service) begin(p *pending, rn *running, startedMS int64) error {
+	defer close(rn.cleared)
 	ctx, rw := p.ctx, p.rw
 	state, err := s.markRunning(ctx, rw.id, startedMS)
 	if err != nil {

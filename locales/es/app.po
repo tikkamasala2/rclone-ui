@@ -8961,8 +8961,8 @@ msgid "The options of {remote} aren't valid JSON"
 msgstr "Las opciones de {remote} no son un JSON válido"
 
 #: src/pages/Settings/TransfersGroup.tsx
-msgid "The others wait their turn, and History lets you reorder them. Lowering this stops none that run."
-msgstr "Las demás esperan su turno y en Historial puedes reordenarlas. Reducir este número no detiene ninguna en curso."
+msgid "The others wait their turn, and History lets you reorder them. Deletes, renames and cleanups never wait. Lowering this stops none that run."
+msgstr "Las demás esperan su turno y en Historial puedes reordenarlas. Las eliminaciones, los cambios de nombre y las limpiezas nunca esperan. Reducir este número no detiene ninguna en curso."
 
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "The password has been saved in the system keychain."

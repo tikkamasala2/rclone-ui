@@ -2,6 +2,7 @@ package transfers
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"os"
 	"path/filepath"
@@ -346,5 +347,103 @@ func TestQueueUnderLoad(t *testing.T) {
 	defer f.s.mu.Unlock()
 	if f.s.queue.busy != 0 || len(f.s.queue.waiting) != 0 || len(f.s.owners) != 0 {
 		t.Errorf("busy %d, waiting %d, owners %d", f.s.queue.busy, len(f.s.queue.waiting), len(f.s.owners))
+	}
+}
+
+// A deletion that waited would later delete what was added to the folder meanwhile.
+func TestDeletesAndRenamesDoNotWait(t *testing.T) {
+	f := newFixture(t)
+	f.s.SetLimit(1)
+	first := f.slow()
+	queued, _ := f.quick()
+	dir := t.TempDir()
+	at := func(name string) string {
+		p := filepath.Join(dir, name)
+		writeFile(t, p, 1)
+		return p
+	}
+	folder := func(name string) string {
+		at(name + "/file")
+		return filepath.Join(dir, name)
+	}
+	// Each origin deletes its own files.
+	forms := func() []operations.Form {
+		dir = t.TempDir()
+		return []operations.Form{
+			operations.FolderArgs{Path: folder("delete-folder")}.Form(),
+			operations.EntriesArgs{Items: []operations.Entry{{Path: folder("entries"), IsDir: true}, {Path: at("entry")}}}.Form(),
+			operations.DeleteArgs{Sources: []string{at("delete")}}.Form(),
+			operations.PurgeArgs{Sources: []string{folder("purge") + "/"}}.Form(),
+			operations.RenameArgs{Items: []operations.RenameItem{{Path: at("old"), NewName: "new"}}}.Form(),
+		}
+	}
+	for _, origin := range []OriginKind{OriginCommander, OriginPage} {
+		for _, form := range forms() {
+			st, err := f.s.Start(f.ctx, Spec{Origin: Origin{Kind: origin}, Form: form})
+			if st.ID == "" {
+				t.Fatal(err)
+			}
+			tr := f.wait(st.ID)
+			if tr.StartedAt == nil || tr.State != StateCompleted {
+				t.Fatalf("%s from %s: %s %q", form.Operation, origin, tr.State, tr.Error)
+			}
+		}
+	}
+	// A remote without a trash refuses a cleanup, at once all the same.
+	st, err := f.s.Start(f.ctx, Spec{Origin: page, Form: formOf(t, "cleanup", operations.CleanupArgs{Remote: memory()})})
+	if st.ID == "" {
+		t.Fatal(err)
+	}
+	f.wait(st.ID)
+
+	if got := f.get(queued.ID).State; got != StateQueued {
+		t.Fatalf("the waiting copy is %s: a deletion gave it a slot", got)
+	}
+	f.s.mu.Lock()
+	busy := f.s.queue.busy
+	f.s.mu.Unlock()
+	if busy != 1 {
+		t.Errorf("busy %d, want only the running copy", busy)
+	}
+	f.stop(first.ID)
+	if got := f.wait(queued.ID).State; got != StateCompleted {
+		t.Fatalf("the waiting copy %s", got)
+	}
+}
+
+// A Stop can land after a transfer was admitted and before its job started.
+func TestStoppedBeforeLaunchRunsNothing(t *testing.T) {
+	f := newFixture(t)
+	release := make(chan struct{})
+	f.s.inserted = func(id string) {
+		f.stop(id)
+		// This holds up the recording of the start, so that the job has time to run.
+		held := make(chan struct{})
+		go f.db.Write(context.Background(), func(*sql.Tx) error {
+			close(held)
+			<-release
+			return nil
+		})
+		<-held
+	}
+	src, dst := filepath.Join(t.TempDir(), "small"), t.TempDir()
+	writeFile(t, src, 10)
+	started := make(chan Started, 1)
+	go func() {
+		st, err := f.s.Start(f.ctx, Spec{Origin: page,
+			Form: formOf(t, "copy", operations.CopyArgs{Sources: []string{src}, Destination: dst})})
+		if err != nil {
+			t.Error(err)
+		}
+		started <- st
+	}()
+	time.Sleep(500 * time.Millisecond)
+	_, err := os.Stat(filepath.Join(dst, "small"))
+	close(release)
+	if tr := f.wait((<-started).ID); tr.State != StateStopped {
+		t.Errorf("state %s", tr.State)
+	}
+	if err == nil {
+		t.Error("a transfer stopped before its launch copied its file")
 	}
 }

@@ -118,6 +118,8 @@ type running struct {
 	launchErr string
 	launched  chan struct{}
 	quiet     bool
+	free      bool
+	cleared   chan struct{}
 
 	prev map[fileKey]int64
 	live *bus.TransferProgress
@@ -242,12 +244,16 @@ func (s *Service) Start(ctx context.Context, r Spec) (Started, error) {
 		ctx: ctx, rw: rw, seq: seq, owner: owner, ready: r.Ready,
 		quiet: r.Form.Operation == operations.OperationRename || r.Form.Operation == operations.OperationDeleteFolder ||
 			r.Form.Operation == operations.OperationDeleteEntries,
+		free: unlimited(rw.plan),
 	}
 
-	s.mu.Lock()
-	now := s.queue.enter(rw.id, p, over)
-	p.waited = !now
-	s.mu.Unlock()
+	now := p.free
+	if !now {
+		s.mu.Lock()
+		now = s.queue.enter(rw.id, p, over)
+		p.waited = !now
+		s.mu.Unlock()
+	}
 	if !now {
 		s.wait(p)
 		return started, nil
@@ -258,7 +264,9 @@ func (s *Service) Start(ctx context.Context, r Spec) (Started, error) {
 	if err != nil {
 		release()
 		s.refused(ctx, rw, seq, err)
-		s.release()
+		if !p.free {
+			s.release()
+		}
 		return started, err
 	}
 	defer close(rn.launched)
@@ -487,7 +495,9 @@ func (s *Service) sleep(d time.Duration) {
 func (s *Service) finish(rn *running) {
 	defer s.ends.Done()
 	// Deferred after Done, so it runs before it: the next transfer is counted in ends first.
-	defer s.release()
+	if !rn.free {
+		defer s.release()
+	}
 	ctx := logs.With(context.Background(), logs.Transfer(rn.id), logs.StatsGroup(rn.group),
 		logs.Operation(string(rn.operation)), logs.Job(rn.job.ID))
 	job := rn.job // its fields are final, because OnFinish runs after the job's finish() sets them

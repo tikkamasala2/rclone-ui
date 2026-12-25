@@ -8955,7 +8955,7 @@ msgid "The options of {remote} aren't valid JSON"
 msgstr ""
 
 #: src/pages/Settings/TransfersGroup.tsx
-msgid "The others wait their turn, and History lets you reorder them. Lowering this stops none that run."
+msgid "The others wait their turn, and History lets you reorder them. Deletes, renames and cleanups never wait. Lowering this stops none that run."
 msgstr ""
 
 #: src/pages/Remotes/Config/ConfigPanel.tsx

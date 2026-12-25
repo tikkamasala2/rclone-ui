@@ -8961,8 +8961,8 @@ msgid "The options of {remote} aren't valid JSON"
 msgstr "{remote} 的选项不是有效的 JSON"
 
 #: src/pages/Settings/TransfersGroup.tsx
-msgid "The others wait their turn, and History lets you reorder them. Lowering this stops none that run."
-msgstr "其余传输按顺序等待，可在“历史记录”中调整顺序。调低此值不会停止正在运行的传输。"
+msgid "The others wait their turn, and History lets you reorder them. Deletes, renames and cleanups never wait. Lowering this stops none that run."
+msgstr "其余传输按顺序等待，可在“历史记录”中调整顺序。删除、重命名和清理操作无需等待。调低此值不会停止正在运行的传输。"
 
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "The password has been saved in the system keychain."

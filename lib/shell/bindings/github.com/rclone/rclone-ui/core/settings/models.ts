@@ -351,8 +351,9 @@ export class Transfers {
     "bwLimit": string;
 
     /**
-     * MaxActive is how many transfers run at once. The others wait their turn. 0 means no
-     * limit. A change applies at once, and stops nothing that runs.
+     * MaxActive is how many transfers run at once. The others wait their turn, but a deletion, a
+     * rename and a cleanup never do. 0 means no limit. A change applies at once, and stops nothing
+     * that runs.
      */
     "maxActive": number;
 
