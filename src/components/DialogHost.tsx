@@ -215,6 +215,7 @@ function MessageDialog({
                                     LEVEL_LOOK[destructive ? 'destructive' : request.kind].tone
                                 )}
                                 onPress={() => finish(ok)}
+                                data-look={request.kind === 'error' ? 'dialog-error' : undefined}
                             >
                                 {ok}
                             </Button>

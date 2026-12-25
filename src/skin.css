@@ -654,3 +654,21 @@ button.transform-gpu[data-look="stop-all"][data-hover="true"] {
         outline: 2px solid Highlight;
     }
 }
+
+/* R7 · Drawers and leftovers --------------------------------------------------------------- */
+/* The step to do now stands apart from the ones that have to wait. */
+li > span.look-gloss.rounded-full.to-indigo-600 {
+    background: var(--look-accent-fill);
+    color: #fff;
+}
+/* The OK of an error deletes and stops nothing, so it isn't red. */
+button.transform-gpu[data-look="dialog-error"] {
+    background: var(--look-accent-fill);
+}
+/* The floating toolbars of the folder picker. */
+.dark [data-filled] .bg-content1 {
+    background: hsl(var(--heroui-content2));
+}
+.dark .dark\:bg-zinc-800\/85 {
+    background: hsl(var(--heroui-content2) / 0.85);
+}
