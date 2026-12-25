@@ -129,6 +129,7 @@ type ui struct {
 	windows  *windows.Manager
 	launcher *host.Host
 	tray     *tray.Tray
+	menus    *menus.Bar
 	store    *corestate.Store
 	notifier *notifier
 	updates  *updateFlow
@@ -283,6 +284,11 @@ func (u *ui) setup() error {
 
 	u.windows = windows.New(u.app, u.log, u.production)
 	u.windows.Opened = u.apis.Screen
+	u.windows.Focused = func(name string, on bool) {
+		if name == windows.Commander {
+			u.menus.SetNewFolder(on)
+		}
+	}
 	u.store = corestate.New(corestate.APIReader(u.apis), u.log.With("src", "corestate"))
 	u.launcher = host.New(host.Options{
 		App:        u.app,
@@ -297,26 +303,36 @@ func (u *ui) setup() error {
 		Quit:       func() { u.quit(false) },
 		Acks:       gnome.Acks{Has: u.acknowledged, Add: u.acknowledge},
 	})
-	u.tray = tray.New(u.app, tray.Actions{
-		ShowLauncher: u.launcher.Show,
-		Open:         func() { go u.trayOpen(context.Background()) },
-		OpenWindow: func(url string) {
-			if err := u.windows.Open(url); err != nil {
-				u.log.Error("could not open a window", "route", url, "error", err)
+	openWindow := func(url string) {
+		if err := u.windows.Open(url); err != nil {
+			u.log.Error("could not open a window", "route", url, "error", err)
+		}
+	}
+	github := func() {
+		go func() {
+			if err := u.openURL(providers.GitHubURL); err != nil {
+				u.log.Error("could not open a URL", "url", providers.GitHubURL, "error", err)
 			}
-		},
-		GitHub: func() {
-			go func() {
-				if err := u.openURL(providers.GitHubURL); err != nil {
-					u.log.Error("could not open a URL", "url", providers.GitHubURL, "error", err)
-				}
-			}()
-		},
-		StopTransfers: func() { go u.stopAllTransfers() },
+		}()
+	}
+	stopTransfers := func() { go u.stopAllTransfers() }
+	u.tray = tray.New(u.app, tray.Actions{
+		ShowLauncher:  u.launcher.Show,
+		Open:          func() { go u.trayOpen(context.Background()) },
+		OpenWindow:    openWindow,
+		GitHub:        github,
+		StopTransfers: stopTransfers,
 		Quit:          func() { go u.quit(false) },
 	}, platform.IsLinuxMint())
+	u.menus = menus.New(u.app, menus.Actions{
+		OpenWindow:    openWindow,
+		ShowLauncher:  u.launcher.Show,
+		NewFolder:     func() { u.windows.NewFolder() },
+		StopTransfers: stopTransfers,
+		GitHub:        github,
+	})
 	u.store.Subscribe(u.showInTray)
-	menus.Set(u.app)
+	u.menus.Set()
 
 	u.app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		go u.started()

@@ -40,4 +40,6 @@ export type FilePanelHandle = {
     openPath: (path: string) => void
     /** Asks to delete what is selected, on a panel that takes selection actions. */
     deleteSelection: () => void
+    /** Asks for a name, and creates the folder. It does nothing outside a folder. */
+    createFolder: () => void
 }

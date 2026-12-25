@@ -5,7 +5,6 @@ import (
 
 	"github.com/rclone/rclone-ui/app/corestate"
 	"github.com/rclone/rclone-ui/app/launcher/engine/providers"
-	"github.com/rclone/rclone-ui/app/menus"
 	"github.com/rclone/rclone-ui/app/tray"
 	"github.com/rclone/rclone-ui/core/bus"
 	"github.com/rclone/rclone-ui/core/i18n"
@@ -27,13 +26,15 @@ func (u *ui) languageChanged() {
 	u.setTrayTransfers(s.Transfers)
 	u.tray.SetRunning(runningItems(s.Mounts, s.Serves, u.runningAction))
 	// AppKit builds the menu bar on the main thread.
-	application.InvokeAsync(func() { menus.Set(u.app) })
+	application.InvokeAsync(func() { u.menus.Set() })
 	u.launcher.LanguageChanged()
 }
 
 func (u *ui) setTrayTransfers(ts []transfers.Transfer) {
 	history, rows := trayTransfers(ts)
-	u.tray.SetTransfers(history, rows, len(stoppable(ts)) > 0)
+	canStop := len(stoppable(ts)) > 0
+	u.tray.SetTransfers(history, rows, canStop)
+	u.menus.SetStoppable(canStop)
 }
 
 func trayTransfers(ts []transfers.Transfer) (string, []tray.Transfer) {

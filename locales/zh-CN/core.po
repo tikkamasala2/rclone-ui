@@ -1000,10 +1000,10 @@ msgstr "清理已完成"
 msgid "Cleanup of %s: started."
 msgstr "已开始清理 %s。"
 
-#. The Window menu's item that closes the window.
+#. The File menu's item that closes the window.
 #: app/menus/menus.go
-msgid "Close"
-msgstr "关闭"
+msgid "Close Window"
+msgstr "关闭窗口"
 
 #. The app's two-pane file manager.
 #: app/launcher/engine/providers/navigation.go
@@ -1550,8 +1550,10 @@ msgstr "让两个文件夹保持一致，就像 Dropbox 那样。"
 msgid "Keeps two folders the same, in both directions."
 msgstr "让两个文件夹保持一致，双向同步。"
 
+#. The app's search panel, which starts operations.
 #: app/launcher/view/darwin/view.go
 #: app/launcher/view/windows/view.go
+#: app/menus/menus.go
 msgid "Launcher"
 msgstr "启动器"
 
@@ -1730,9 +1732,30 @@ msgstr "请填写名称、机器人令牌和聊天 ID。"
 msgid "New Automount"
 msgstr "新建自动挂载"
 
+#: app/menus/menus.go
+msgid "New Automount…"
+msgstr "新建自动挂载…"
+
+#. The File menu's item that creates a folder in the Commander.
+#: app/menus/menus.go
+msgid "New Folder…"
+msgstr "新建文件夹…"
+
+#: app/menus/menus.go
+msgid "New Mount…"
+msgstr "新建挂载…"
+
 #: app/launcher/engine/providers/remotes.go
 msgid "New Remote"
 msgstr "新建远程存储"
+
+#: app/menus/menus.go
+msgid "New Remote…"
+msgstr "新建远程存储…"
+
+#: app/menus/menus.go
+msgid "New Template…"
+msgstr "新建模板…"
 
 #. %s is a remote's name. An automount mounts it each time Rclone UI starts.
 #: app/launcher/engine/providers/remotes.go
@@ -2479,6 +2502,11 @@ msgstr "要使用元数据映射器，请设置 \"metadata\": true"
 msgid "Settings"
 msgstr "设置"
 
+#: app/menus/menus.go
+#: app/tray/tray.go
+msgid "Settings…"
+msgstr "设置…"
+
 #: app/launcher/engine/providers/running.go
 #: app/menus/menus.go
 msgid "Show All"
@@ -2499,6 +2527,10 @@ msgstr "显示数据文件夹"
 #: app/launcher/engine/providers/remotes.go
 msgid "Show Remotes"
 msgstr "显示远程存储"
+
+#: app/menus/menus.go
+msgid "Show Transfers"
+msgstr "显示传输"
 
 #: app/launcher/engine/providers/remotes.go
 msgid "Show all configured remotes."
@@ -2586,6 +2618,7 @@ msgid "Stop All Serves"
 msgstr "停止全部服务"
 
 #: app/launcher/engine/providers/running.go
+#: app/menus/menus.go
 #: app/tray/tray.go
 msgid "Stop All Transfers"
 msgstr "停止全部传输"
@@ -3205,6 +3238,10 @@ msgstr "此监视器已不存在。"
 msgid "To the %s remote. Press Tab to open subfolders."
 msgstr "%s 类型的远程存储。按 Tab 可打开子文件夹。"
 
+#: app/menus/menus.go
+msgid "Toggle Full Screen"
+msgstr "切换全屏"
+
 #. A transfer whose operation has no name.
 #: app/launcher/engine/providers/running.go
 msgid "Transfer"
@@ -3403,7 +3440,7 @@ msgstr "未安装 WinFsp。"
 msgid "WinFsp wasn't installed."
 msgstr "WinFsp 没有安装。"
 
-#. The Window menu of the menu bar.
+#. The Window menu of the menu bar. The role makes macOS list the open windows in it.
 #: app/menus/menus.go
 msgid "Window"
 msgstr "窗口"
@@ -4182,3 +4219,29 @@ msgstr "拷贝"
 msgctxt "menu bar"
 msgid "Edit"
 msgstr "编辑"
+
+#: app/menus/menus.go
+msgctxt "menu bar"
+msgid "File"
+msgstr "文件"
+
+#. The menu bar's menu that opens the app's windows, as Finder's Go menu does.
+#: app/menus/menus.go
+msgctxt "menu bar"
+msgid "Go"
+msgstr "前往"
+
+#: app/menus/menus.go
+msgctxt "menu bar"
+msgid "Help"
+msgstr "帮助"
+
+#: app/menus/menus.go
+msgctxt "menu bar"
+msgid "Transfers"
+msgstr "传输"
+
+#: app/menus/menus.go
+msgctxt "menu bar"
+msgid "View"
+msgstr "显示"

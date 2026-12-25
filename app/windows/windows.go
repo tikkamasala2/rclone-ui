@@ -22,6 +22,8 @@ const (
 	EventCloseAsked = "window:close"
 	// EventRoute tells an open window to switch to a route, which is the event's data.
 	EventRoute = "window:route"
+	// EventNewFolder asks the Commander's page for a new folder, from the menu bar.
+	EventNewFolder = "window:new-folder"
 )
 
 const (
@@ -35,7 +37,9 @@ type Manager struct {
 	production bool
 	mu         sync.Mutex
 	Opened     func(name string)
-	closing    atomic.Bool
+	// Focused runs when a window gets or loses the keyboard.
+	Focused func(name string, on bool)
+	closing atomic.Bool
 
 	themeMu sync.Mutex
 	themes  map[string]string
@@ -77,6 +81,13 @@ type dispatcher interface {
 // Wails' Emit would send the event to every window.
 func route(w dispatcher, url string) {
 	w.DispatchWailsEvent(&application.CustomEvent{Name: EventRoute, Data: url})
+}
+
+// NewFolder sends EventNewFolder to the Commander, if it is open.
+func (m *Manager) NewFolder() {
+	if w, ok := m.app.Window.GetByName(Commander); ok {
+		w.DispatchWailsEvent(&application.CustomEvent{Name: EventNewFolder})
+	}
 }
 
 func (m *Manager) reuse(name, url string) bool {
@@ -332,6 +343,15 @@ func (m *Manager) isGuarded(name string) bool {
 func (m *Manager) hookClose(w *application.WebviewWindow) {
 	name := w.Name()
 	m.GuardClose(name, false)
+	focused := func(on bool) func(*application.WindowEvent) {
+		return func(*application.WindowEvent) {
+			if m.Focused != nil {
+				m.Focused(name, on)
+			}
+		}
+	}
+	w.OnWindowEvent(events.Common.WindowFocus, focused(true))
+	w.OnWindowEvent(events.Common.WindowLostFocus, focused(false))
 	w.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 		if m.closing.Load() || !m.isGuarded(name) {
 			return

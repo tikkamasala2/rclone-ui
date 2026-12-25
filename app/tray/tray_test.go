@@ -42,21 +42,21 @@ func TestLayout(t *testing.T) {
 		at    int
 	}{
 		{"nothing active", state{},
-			"Open | - | Guide | GitHub | Quit", -1},
+			"Open | - | Settings… | Guide | GitHub | Quit", -1},
 		{"only transfers", transfers,
-			"Open | - | History (2 running · 27%) ▸ | - | Guide | GitHub | Quit", 2},
+			"Open | - | History (2 running · 27%) ▸ | - | Settings… | Guide | GitHub | Quit", 2},
 		{"only mounts", state{running: []Item{mounts}},
-			"Open | - | Mounts (1) ▸ | - | Guide | GitHub | Quit", -1},
+			"Open | - | Mounts (1) ▸ | - | Settings… | Guide | GitHub | Quit", -1},
 		{"only serves", state{running: []Item{serves}},
-			"Open | - | Serves (2) ▸ | - | Guide | GitHub | Quit", -1},
+			"Open | - | Serves (2) ▸ | - | Settings… | Guide | GitHub | Quit", -1},
 		{"mounts and serves", state{running: []Item{mounts, serves}},
-			"Open | - | Mounts (1) ▸ | Serves (2) ▸ | - | Guide | GitHub | Quit", -1},
+			"Open | - | Mounts (1) ▸ | Serves (2) ▸ | - | Settings… | Guide | GitHub | Quit", -1},
 		{"a transfer to stop", state{history: transfers.history, transfers: transfers.transfers, stoppable: true},
-			"Open | - | History (2 running · 27%) ▸ | Stop All Transfers | - | Guide | GitHub | Quit", 2},
+			"Open | - | History (2 running · 27%) ▸ | Stop All Transfers | - | Settings… | Guide | GitHub | Quit", 2},
 		{"only a transfer without a row", state{stoppable: true},
-			"Open | - | Stop All Transfers | - | Guide | GitHub | Quit", -1},
+			"Open | - | Stop All Transfers | - | Settings… | Guide | GitHub | Quit", -1},
 		{"all three", all,
-			"Open | - | History (2 running · 27%) ▸ | Mounts (1) ▸ | Serves (2) ▸ | - | Guide | GitHub | Quit", 2},
+			"Open | - | History (2 running · 27%) ▸ | Mounts (1) ▸ | Serves (2) ▸ | - | Settings… | Guide | GitHub | Quit", 2},
 	} {
 		items, at := layout(c.state, Actions{})
 		got := render(items)
@@ -102,7 +102,7 @@ func TestLayoutActions(t *testing.T) {
 		return strings.Join(ran, ",")
 	}
 	items, _ := layout(transfers, a)
-	if got := click(items); got != "open,/history?id=1764000000000-a1b2c3,/history?id=1764000000001-d4e5f6,/history,/guides,github,quit" {
+	if got := click(items); got != "open,/history?id=1764000000000-a1b2c3,/history?id=1764000000001-d4e5f6,/history,/settings,/guides,github,quit" {
 		t.Errorf("the items ran %s", got)
 	}
 	a.Open = nil

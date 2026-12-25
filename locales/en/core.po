@@ -1033,9 +1033,9 @@ msgstr ""
 msgid "Cleanup of %s: started."
 msgstr ""
 
-#. The Window menu's item that closes the window.
+#. The File menu's item that closes the window.
 #: app/menus/menus.go
-msgid "Close"
+msgid "Close Window"
 msgstr ""
 
 #. The app's two-pane file manager.
@@ -1583,8 +1583,10 @@ msgstr ""
 msgid "Keeps two folders the same, in both directions."
 msgstr ""
 
+#. The app's search panel, which starts operations.
 #: app/launcher/view/darwin/view.go
 #: app/launcher/view/windows/view.go
+#: app/menus/menus.go
 msgid "Launcher"
 msgstr ""
 
@@ -1763,8 +1765,29 @@ msgstr ""
 msgid "New Automount"
 msgstr ""
 
+#: app/menus/menus.go
+msgid "New Automount…"
+msgstr ""
+
+#. The File menu's item that creates a folder in the Commander.
+#: app/menus/menus.go
+msgid "New Folder…"
+msgstr ""
+
+#: app/menus/menus.go
+msgid "New Mount…"
+msgstr ""
+
 #: app/launcher/engine/providers/remotes.go
 msgid "New Remote"
+msgstr ""
+
+#: app/menus/menus.go
+msgid "New Remote…"
+msgstr ""
+
+#: app/menus/menus.go
+msgid "New Template…"
 msgstr ""
 
 #. %s is a remote's name. An automount mounts it each time Rclone UI starts.
@@ -2515,6 +2538,11 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
+#: app/menus/menus.go
+#: app/tray/tray.go
+msgid "Settings…"
+msgstr ""
+
 #: app/launcher/engine/providers/running.go
 #: app/menus/menus.go
 msgid "Show All"
@@ -2534,6 +2562,10 @@ msgstr ""
 
 #: app/launcher/engine/providers/remotes.go
 msgid "Show Remotes"
+msgstr ""
+
+#: app/menus/menus.go
+msgid "Show Transfers"
 msgstr ""
 
 #: app/launcher/engine/providers/remotes.go
@@ -2623,6 +2655,7 @@ msgid "Stop All Serves"
 msgstr ""
 
 #: app/launcher/engine/providers/running.go
+#: app/menus/menus.go
 #: app/tray/tray.go
 msgid "Stop All Transfers"
 msgstr ""
@@ -3246,6 +3279,10 @@ msgstr ""
 msgid "To the %s remote. Press Tab to open subfolders."
 msgstr ""
 
+#: app/menus/menus.go
+msgid "Toggle Full Screen"
+msgstr ""
+
 #. A transfer whose operation has no name.
 #: app/launcher/engine/providers/running.go
 msgid "Transfer"
@@ -3447,7 +3484,7 @@ msgstr ""
 msgid "WinFsp wasn't installed."
 msgstr ""
 
-#. The Window menu of the menu bar.
+#. The Window menu of the menu bar. The role makes macOS list the open windows in it.
 #: app/menus/menus.go
 msgid "Window"
 msgstr ""
@@ -4230,4 +4267,30 @@ msgstr ""
 #: app/menus/menus.go
 msgctxt "menu bar"
 msgid "Edit"
+msgstr ""
+
+#: app/menus/menus.go
+msgctxt "menu bar"
+msgid "File"
+msgstr ""
+
+#. The menu bar's menu that opens the app's windows, as Finder's Go menu does.
+#: app/menus/menus.go
+msgctxt "menu bar"
+msgid "Go"
+msgstr ""
+
+#: app/menus/menus.go
+msgctxt "menu bar"
+msgid "Help"
+msgstr ""
+
+#: app/menus/menus.go
+msgctxt "menu bar"
+msgid "Transfers"
+msgstr ""
+
+#: app/menus/menus.go
+msgctxt "menu bar"
+msgid "View"
 msgstr ""

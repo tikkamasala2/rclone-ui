@@ -5507,6 +5507,10 @@ msgid "Open"
 msgstr "打开"
 
 #: src/pages/Commander/index.tsx
+msgid "Open a folder first, to make a new folder in it."
+msgstr "请先打开一个文件夹，再在其中新建文件夹。"
+
+#: src/pages/Commander/index.tsx
 msgid "Open a folder in both panels to compare."
 msgstr "在两个面板中各打开一个文件夹即可比较。"
 

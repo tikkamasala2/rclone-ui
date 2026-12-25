@@ -1033,10 +1033,10 @@ msgstr "Limpieza terminada"
 msgid "Cleanup of %s: started."
 msgstr "Limpieza de %s iniciada."
 
-#. The Window menu's item that closes the window.
+#. The File menu's item that closes the window.
 #: app/menus/menus.go
-msgid "Close"
-msgstr "Cerrar"
+msgid "Close Window"
+msgstr "Cerrar ventana"
 
 #. The app's two-pane file manager.
 #: app/launcher/engine/providers/navigation.go
@@ -1583,8 +1583,10 @@ msgstr "Mantén dos carpetas iguales, como Dropbox."
 msgid "Keeps two folders the same, in both directions."
 msgstr "Mantiene dos carpetas iguales, en ambos sentidos."
 
+#. The app's search panel, which starts operations.
 #: app/launcher/view/darwin/view.go
 #: app/launcher/view/windows/view.go
+#: app/menus/menus.go
 msgid "Launcher"
 msgstr "Lanzador"
 
@@ -1763,9 +1765,30 @@ msgstr "Escribe un nombre, el token del bot y el ID del chat."
 msgid "New Automount"
 msgstr "Nuevo montaje automático"
 
+#: app/menus/menus.go
+msgid "New Automount…"
+msgstr "Nuevo montaje automático…"
+
+#. The File menu's item that creates a folder in the Commander.
+#: app/menus/menus.go
+msgid "New Folder…"
+msgstr "Nueva carpeta…"
+
+#: app/menus/menus.go
+msgid "New Mount…"
+msgstr "Nuevo montaje…"
+
 #: app/launcher/engine/providers/remotes.go
 msgid "New Remote"
 msgstr "Nuevo remoto"
+
+#: app/menus/menus.go
+msgid "New Remote…"
+msgstr "Nuevo remoto…"
+
+#: app/menus/menus.go
+msgid "New Template…"
+msgstr "Nueva plantilla…"
 
 #. %s is a remote's name. An automount mounts it each time Rclone UI starts.
 #: app/launcher/engine/providers/remotes.go
@@ -2515,6 +2538,11 @@ msgstr "Para usar el mapeador de metadatos, pon \"metadata\": true"
 msgid "Settings"
 msgstr "Configuración"
 
+#: app/menus/menus.go
+#: app/tray/tray.go
+msgid "Settings…"
+msgstr "Configuración…"
+
 #: app/launcher/engine/providers/running.go
 #: app/menus/menus.go
 msgid "Show All"
@@ -2535,6 +2563,10 @@ msgstr "Mostrar carpeta de datos"
 #: app/launcher/engine/providers/remotes.go
 msgid "Show Remotes"
 msgstr "Mostrar remotos"
+
+#: app/menus/menus.go
+msgid "Show Transfers"
+msgstr "Mostrar transferencias"
 
 #: app/launcher/engine/providers/remotes.go
 msgid "Show all configured remotes."
@@ -2623,6 +2655,7 @@ msgid "Stop All Serves"
 msgstr "Detener todos los servidores"
 
 #: app/launcher/engine/providers/running.go
+#: app/menus/menus.go
 #: app/tray/tray.go
 msgid "Stop All Transfers"
 msgstr "Detener todas las transferencias"
@@ -3246,6 +3279,10 @@ msgstr "Este observador ya no existe."
 msgid "To the %s remote. Press Tab to open subfolders."
 msgstr "Al remoto de tipo %s. Pulsa Tab para abrir sus subcarpetas."
 
+#: app/menus/menus.go
+msgid "Toggle Full Screen"
+msgstr "Alternar pantalla completa"
+
 #. A transfer whose operation has no name.
 #: app/launcher/engine/providers/running.go
 msgid "Transfer"
@@ -3447,7 +3484,7 @@ msgstr "WinFsp no está instalado."
 msgid "WinFsp wasn't installed."
 msgstr "No se instaló WinFsp."
 
-#. The Window menu of the menu bar.
+#. The Window menu of the menu bar. The role makes macOS list the open windows in it.
 #: app/menus/menus.go
 msgid "Window"
 msgstr "Ventana"
@@ -4231,3 +4268,29 @@ msgstr "Copiar"
 msgctxt "menu bar"
 msgid "Edit"
 msgstr "Edición"
+
+#: app/menus/menus.go
+msgctxt "menu bar"
+msgid "File"
+msgstr "Archivo"
+
+#. The menu bar's menu that opens the app's windows, as Finder's Go menu does.
+#: app/menus/menus.go
+msgctxt "menu bar"
+msgid "Go"
+msgstr "Ir"
+
+#: app/menus/menus.go
+msgctxt "menu bar"
+msgid "Help"
+msgstr "Ayuda"
+
+#: app/menus/menus.go
+msgctxt "menu bar"
+msgid "Transfers"
+msgstr "Transferencias"
+
+#: app/menus/menus.go
+msgctxt "menu bar"
+msgid "View"
+msgstr "Visualización"

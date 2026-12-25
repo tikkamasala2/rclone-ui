@@ -169,6 +169,11 @@ export const WatchersChanged = "watchers.changed";
 export const WindowClose = "window:close";
 
 /**
+ * Name of the custom event "window:new-folder".
+ */
+export const WindowNewFolder = "window:new-folder";
+
+/**
  * Name of the custom event "window:route".
  */
 export const WindowRoute = "window:route";

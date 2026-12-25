@@ -111,6 +111,7 @@ func layout(s state, a Actions) (items []Item, history int) {
 		items = append(items, Item{Separator: true})
 	}
 	items = append(items,
+		Item{Label: i18n.T("Settings…"), OnClick: func() { a.OpenWindow("/settings") }},
 		Item{Label: i18n.T("Guide"), OnClick: func() { a.OpenWindow("/guides") }},
 		Item{Label: "GitHub", OnClick: a.GitHub},
 		Item{Label: i18n.T("Quit"), OnClick: a.Quit},

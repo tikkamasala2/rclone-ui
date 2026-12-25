@@ -59,6 +59,7 @@ declare module "@wailsio/runtime" {
             "update:state": app$0.UpdateState;
             "watchers.changed": void;
             "window:close": void;
+            "window:new-folder": void;
             "window:route": string;
         }
     }

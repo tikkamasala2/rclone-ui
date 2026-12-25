@@ -373,8 +373,9 @@ const FilePanel = forwardRef<
             focusSearch: () => searchRef.current?.focus(),
             openPath: nav.navigateTo,
             deleteSelection,
+            createFolder,
         }),
-        [nav, deleteSelection]
+        [nav, deleteSelection, createFolder]
     )
 
     const toggleFavorite = useToggleFavorite()

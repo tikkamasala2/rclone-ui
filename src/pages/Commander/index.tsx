@@ -4,7 +4,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
 import { coreError, reportError } from '../../../lib/errors'
 import { formOf } from '../../../lib/operations'
-import { clipboard, dataDir, message, open, openWindow, platform, save } from '../../../lib/shell'
+import {
+    clipboard,
+    currentWindow,
+    dataDir,
+    message,
+    open,
+    openWindow,
+    platform,
+    save,
+} from '../../../lib/shell'
 import { track } from '../../../lib/telemetry'
 import { startTransfer } from '../../../lib/transfers'
 import {
@@ -409,7 +418,9 @@ export default function Commander() {
                 ;(active === 'left' ? leftPanelRef : rightPanelRef).current?.deleteSelection()
                 return
             }
-            if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return
+            // ⌃⌘F is the menu bar's full screen.
+            if (!(e.metaKey || e.ctrlKey) || (e.metaKey && e.ctrlKey)) return
+            if (e.altKey || e.shiftKey) return
             if (e.key === 'r') {
                 e.preventDefault()
                 refreshPanels()
@@ -424,6 +435,21 @@ export default function Commander() {
         window.addEventListener('keydown', handleKeyDown)
         return () => window.removeEventListener('keydown', handleKeyDown)
     }, [refreshPanels, active])
+
+    const activeFolder = active === 'left' ? leftFrom : rightFrom
+    useEffect(
+        () =>
+            currentWindow.onNewFolder(() => {
+                // A dialog that is open, a prompt for a folder's name included, goes first.
+                if (document.querySelector('[role="dialog"]')) return
+                if (activeFolder === null) {
+                    message(t`Open a folder first, to make a new folder in it.`)
+                    return
+                }
+                ;(active === 'left' ? leftPanelRef : rightPanelRef).current?.createFolder()
+            }),
+        [active, activeFolder]
+    )
 
     const mod = platform() === 'macos' ? '⌘' : 'Ctrl+'
     const keys = { back: `${mod}↑`, refresh: `${mod}R`, search: `${mod}F` }

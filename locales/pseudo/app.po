@@ -5505,6 +5505,10 @@ msgid "Open"
 msgstr ""
 
 #: src/pages/Commander/index.tsx
+msgid "Open a folder first, to make a new folder in it."
+msgstr ""
+
+#: src/pages/Commander/index.tsx
 msgid "Open a folder in both panels to compare."
 msgstr ""
 

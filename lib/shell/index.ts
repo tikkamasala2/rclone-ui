@@ -151,6 +151,10 @@ export const currentWindow = {
     onRoute(callback: (url: string) => void): Unlisten {
         return Events.On('window:route', (event) => callback(event.data))
     },
+    /** Calls back when the menu bar's New Folder is chosen while this window has the keyboard. */
+    onNewFolder(callback: () => void): Unlisten {
+        return Events.On('window:new-folder', () => callback())
+    },
     /**
      * Sets whether closing this window asks the page first. While it is on, the close button and
      * close() leave the window open and call the onCloseAsked callbacks instead. A quit closes the

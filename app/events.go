@@ -33,6 +33,7 @@ func init() {
 	application.RegisterEvent[CoreStatus](EventCoreState)
 	application.RegisterEvent[string](windows.EventRoute)
 	application.RegisterEvent[application.Void](windows.EventCloseAsked)
+	application.RegisterEvent[application.Void](windows.EventNewFolder)
 	application.RegisterEvent[UpdateState](EventUpdateState)
 	application.RegisterEvent[bool](EventAutostartChanged)
 	application.RegisterEvent[pathlink.State](EventPathLinkChanged)
