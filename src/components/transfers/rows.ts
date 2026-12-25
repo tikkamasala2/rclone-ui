@@ -48,6 +48,8 @@ export type QueueGroup = {
     total: number
     /** Set while folders are still to be listed, so that `total` is still growing. */
     growing?: boolean
+    /** The files that a sync still has to copy. */
+    filesWaiting?: number
     /** 0 when the transfer is running. */
     queuePosition: number
     wholeHeld: boolean
@@ -280,6 +282,11 @@ export function groupTitle(group: QueueGroup): string {
 
 /** "8/35", with how many are paused when any are. */
 export function groupProgress(group: QueueGroup, roomy: boolean): string {
+    // A sync is one item, whose files rclone orders: how many wait says more than "0/1".
+    if (group.filesWaiting) {
+        const count = formatNumber(group.filesWaiting)
+        return t`${count} waiting`
+    }
     const more = group.growing ? '+' : ''
     const share = `${formatNumber(group.done)}/${formatNumber(group.total)}${more}`
     const held = group.held

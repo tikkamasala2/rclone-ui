@@ -143,6 +143,10 @@ type running struct {
 	counted operations.Counts
 	// finishing is since when each file in progress has been finishing.
 	finishing map[string]int64
+	// pct is the highest percentage said so far, and listedWaiting what transfers.pending last
+	// reported of a sync's waiting files.
+	pct           int
+	listedWaiting waitingMark
 }
 
 type fileKey struct{ srcFs, name, what string }
@@ -283,6 +287,9 @@ func (s *Service) Start(ctx context.Context, r Spec) (Started, error) {
 	s.open[rw.id] = p
 	now := p.free || s.queue.enter(rw.id, p, over)
 	p.waited = !now
+	if !now {
+		s.readSizes(p)
+	}
 	s.mu.Unlock()
 	if !now {
 		s.wait(p)
@@ -453,10 +460,10 @@ func (s *Service) insertRow(ctx context.Context, tx *sql.Tx, rw row) (seq int64,
 			preset, request, stats_group, retry_of)
 			VALUES (?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM transfers), ?, 'queued', ?, ?, ?, ?,
 			?, ?, ?, ?, ?, ?, ?, ?) RETURNING seq`,
-			rw.id, s.now().UnixMilli(), rw.operation, string(sources), nullable(rw.destination),
-			rw.dryRun, rw.origin.Kind, nullable(rw.origin.ID), nullable(rw.origin.Name),
-			nullable(rw.args), nullable(rw.preset), string(request), groupOf(rw.id),
-			nullable(rw.retryOf)).Scan(&seq)
+		rw.id, s.now().UnixMilli(), rw.operation, string(sources), nullable(rw.destination),
+		rw.dryRun, rw.origin.Kind, nullable(rw.origin.ID), nullable(rw.origin.Name),
+		nullable(rw.args), nullable(rw.preset), string(request), groupOf(rw.id),
+		nullable(rw.retryOf)).Scan(&seq)
 	return seq, err
 }
 

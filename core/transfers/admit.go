@@ -33,8 +33,10 @@ type pending struct {
 	free bool
 	// board holds the items that the transfer has to do.
 	board *operations.Board
-	// saved is the board's state as it was last kept. Guarded by Service.mu.
+	// saved is the board's state as it was last kept, and sized is set once the sizes of its
+	// dropped files have been asked for. Both are guarded by Service.mu.
 	saved string
+	sized bool
 }
 
 // unlimited reports whether p only deletes, renames or cleans up, whoever asked for it. None of

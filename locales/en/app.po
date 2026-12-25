@@ -315,6 +315,7 @@ msgstr "{count} {attention}"
 msgid "{count} uploading"
 msgstr "{count} uploading"
 
+#: src/components/transfers/rows.ts
 #: src/components/transfers/summary.ts
 msgid "{count} waiting"
 msgstr "{count} waiting"

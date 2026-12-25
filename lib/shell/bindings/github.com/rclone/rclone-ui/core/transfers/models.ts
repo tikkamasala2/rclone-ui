@@ -740,6 +740,12 @@ export class PendingGroup {
     "running": number;
 
     /**
+     * FilesWaiting counts the files that a sync or a bisync still has to copy. Its rows, when
+     * it has any, can't be changed.
+     */
+    "filesWaiting": number;
+
+    /**
      * the failed ones too
      */
     "done": number;
@@ -792,6 +798,9 @@ export class PendingGroup {
         }
         if (!("running" in $$source)) {
             this["running"] = 0;
+        }
+        if (!("filesWaiting" in $$source)) {
+            this["filesWaiting"] = 0;
         }
         if (!("done" in $$source)) {
             this["done"] = 0;

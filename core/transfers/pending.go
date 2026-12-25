@@ -89,8 +89,11 @@ type PendingGroup struct {
 	Waiting     int                  `json:"waiting"`
 	Held        int                  `json:"held"`
 	Running     int                  `json:"running"`
-	Done        int                  `json:"done"` // the failed ones too
-	Total       int                  `json:"total"`
+	// FilesWaiting counts the files that a sync or a bisync still has to copy. Its rows, when
+	// it has any, can't be changed.
+	FilesWaiting int `json:"filesWaiting"`
+	Done         int `json:"done"` // the failed ones too
+	Total        int `json:"total"`
 	// Growing is set while Total is still to grow.
 	Growing bool `json:"growing"`
 	// QueuePosition is as in Transfer: 0 for a transfer that doesn't wait.
@@ -233,7 +236,13 @@ func (s *Service) Pending(q PendingQuery) PendingPage {
 			from, want = 0, 1
 		}
 		items, total := p.board.List(filter, from, want)
-		if total == 0 {
+		var files []operations.NotedFile
+		waiting := 0
+		if rn := s.running[id]; rn != nil {
+			files, waiting = rn.waiting()
+		}
+		files = matching(files, filter.Search)
+		if total+len(files) == 0 {
 			continue
 		}
 		action := actionOf(p.rw.operation, p.rw.plan)
@@ -245,12 +254,20 @@ func (s *Service) Pending(q PendingQuery) PendingPage {
 			})
 		}
 		page.Total += total
+		// The sync's files follow its one item.
+		for _, file := range files[min(max(offset-page.Total, 0), len(files)):] {
+			if len(page.Items) == limit {
+				break
+			}
+			page.Items = append(page.Items, waitingItem(p, action, file))
+		}
+		page.Total += len(files)
 		c, state := p.board.Counts(), p.board.State()
 		done := c.Done + c.Failed
 		page.Groups = append(page.Groups, PendingGroup{
 			Transfer: id, Seq: p.seq, Operation: p.rw.operation, Action: action,
 			Destination: p.rw.destination, Waiting: c.Waiting, Held: c.Held, Running: c.Running,
-			Done: done, Total: done + c.Waiting + c.Held + c.Running + c.Listing, Growing: c.Growing,
+			FilesWaiting: waiting, Done: done, Total: done + c.Waiting + c.Held + c.Running + c.Listing, Growing: c.Growing,
 			QueuePosition: places[id], WholeHeld: (state.Whole || state.Restored) && c.Waiting == 0, Restored: state.Restored,
 			// A waiting transfer can be held whole, also one whose order can't change.
 			Pausable:      !p.free && (p.board.Holdable() || s.queue.has(id) && c.Waiting > 0),

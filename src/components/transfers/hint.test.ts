@@ -32,3 +32,9 @@ it('marks a total that is still growing', () => {
     const group = { done: 3, total: 45, held: 0, queuePosition: 0, growing: true } as QueueGroup
     expect(groupProgress(group, false)).toBe('3/45+')
 })
+
+it("says how many files of a sync wait, as it's one item", () => {
+    const group = { done: 0, total: 1, held: 0, queuePosition: 0, filesWaiting: 58 } as QueueGroup
+    expect(groupProgress(group, true)).toBe('58 waiting')
+    expect(groupProgress({ ...group, filesWaiting: 0 }, true)).toBe('0/1')
+})

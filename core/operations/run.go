@@ -33,6 +33,7 @@ type Record struct {
 	steps    []StepRecord
 	failed   []Failure
 	failures int
+	noted    noted
 }
 
 type StepRecord struct {
@@ -78,15 +79,27 @@ func (r *Record) Failures() ([]Failure, int) {
 }
 
 // rclone calls the logger from its sync goroutines, where no job runner recovers a panic, so it
-// only checks types and appends. Copy and move steps don't get a logger, because when any logger
+// only checks types and appends. It notes the files that a sync has found to copy. Copy and move steps don't get a logger, because when any logger
 // is set, rclone walks every folder that exists only on the destination (NoProcessDstOnly in
 // fs/sync).
 func (r *Record) syncLogger(i int) rcops.LoggerFn {
-	return func(_ context.Context, sigil rcops.Sigil, src, _ fs.DirEntry, err error) {
+	return func(ctx context.Context, sigil rcops.Sigil, src, _ fs.DirEntry, err error) {
 		o, ok := src.(fs.ObjectInfo)
-		if sigil != rcops.TransferError || err == nil || !ok || o.Fs() == nil {
+		if !ok {
 			return
 		}
+		switch {
+		case sigil == rcops.MissingOnDst && err == nil,
+			// An immutable file that differs is an error, and isn't copied.
+			sigil == rcops.Differ && err == nil && !fs.GetConfig(ctx).Immutable:
+			if _, file := src.(fs.Object); file {
+				r.note(o.Remote(), o.Size())
+			}
+			return
+		case sigil != rcops.TransferError || err == nil || o.Fs() == nil:
+			return
+		}
+		r.Finished(o.Remote())
 		f := Failure{
 			SrcFs: fs.ConfigString(o.Fs()),
 			Name:  o.Remote(), Err: err.Error(), Size: o.Size(), At: time.Now(),
@@ -439,6 +452,7 @@ func (p Plan) runStep(ctx context.Context, i int, s Step, rec *Record) error {
 	case OpCopy, OpMove:
 		return p.transferDir(ctx, s, excepted(s, src), dst)
 	case OpSync:
+		rec.setNoting(ctx, false)
 		err := rcsync.Sync(rcops.WithLogger(ctx, rec.syncLogger(i)), dst, src, s.CreateEmptySrcDirs)
 		// rclone only logs the errors that made it skip the deletes. The last one is added as text
 		// only, because errs.Of reads a canceled error anywhere in the chain as a cancel.
@@ -447,6 +461,7 @@ func (p Plan) runStep(ctx context.Context, i int, s Step, rec *Record) error {
 		}
 		return err
 	case OpBisync:
+		rec.setNoting(ctx, true)
 		// sync/bisync is where rclone turns these parameters into bisync's options. It checks
 		// them, fills in defaults, and sets the dry run in both places that bisync reads it.
 		in := rc.Params{"path1": s.Src, "path2": s.Dst}

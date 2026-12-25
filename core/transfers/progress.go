@@ -6,6 +6,7 @@ import (
 	"errors"
 	"math"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/rclone/rclone/fs/accounting"
@@ -53,6 +54,9 @@ func (s *Service) tick(ctx context.Context) bool {
 		s.keep(ctx)
 	}
 	s.mu.Lock()
+	for id := range s.running {
+		s.readSizes(s.open[id])
+	}
 	if len(s.running) == 0 {
 		s.ticking = false
 		s.mu.Unlock()
@@ -77,10 +81,12 @@ func (s *Service) tick(ctx context.Context) bool {
 		capCompleted(rn.stats)
 		stepOf := stepMatcher(rn.plan, rn.rec.Steps())
 		p := progressOf(rn.seq, rn.stats, done)
-		ofBoard(&p, rn.plan, rn.board, paused)
+		ofBoard(&p, rn.plan, rn.board, paused, rn.stats)
+		rn.pct = neverBack(&p, rn.plan, rn.board, rn.pct)
 		rn.finishing = markFinishing(&p, rn.finishing, s.now().UnixMilli())
-		if c := rn.board.Counts(); c != rn.counted {
-			rn.counted = c
+		c, w := rn.board.Counts(), rn.waitingMark()
+		if c != rn.counted || w != rn.listedWaiting {
+			rn.counted, rn.listedWaiting = c, w
 			pendingIDs = append(pendingIDs, rn.id)
 		}
 		items[rn.id] = p
@@ -199,7 +205,8 @@ func progressOf(seq int64, stats *accounting.StatsInfo, done []accounting.Transf
 // ofBoard adds what the board knows to a transfer's progress. A plan of several steps takes its
 // totals from the board, because each folder step overwrites the one queue count that rclone
 // keeps for the transfer. Its files are then its items.
-func ofBoard(p *bus.TransferProgress, plan operations.Plan, board *operations.Board, paused bool) {
+func ofBoard(p *bus.TransferProgress, plan operations.Plan, board *operations.Board, paused bool,
+	stats *accounting.StatsInfo) {
 	c := board.Counts()
 	p.Waiting, p.Held, p.Skipped, p.Listing = c.Waiting, c.Held, c.Skipped, c.Listing
 	// A folder that still lists, or waits to be listed, has more to come.
@@ -208,7 +215,7 @@ func ofBoard(p *bus.TransferProgress, plan operations.Plan, board *operations.Bo
 	}
 	p.Paused = board.Idle() || paused && board.Pauses() && !plan.Whole() && !board.RunningFolder()
 	p.SizesKnown = true
-	if !plan.Whole() && (len(plan.Steps) > 1 || board.Split()) {
+	if ofItems(plan, board) {
 		running, _ := board.List(operations.Filter{States: []operations.ItemState{operations.ItemRunning}}, 0, 0)
 		p.SizesKnown = c.SizesKnown && !c.Growing && !slices.ContainsFunc(running, func(it operations.Item) bool { return it.Folder })
 		settled := c.Done + c.Failed
@@ -218,6 +225,7 @@ func ofBoard(p *bus.TransferProgress, plan operations.Plan, board *operations.Bo
 		for _, t := range p.Transferring {
 			total += max(t.Size-t.Bytes, 0)
 		}
+		total += notStarted(running, p.Transferring, stats)
 		p.TotalBytes, p.Pct, p.ETASeconds = total, 0, nil
 		switch {
 		case c.Growing:
@@ -240,6 +248,54 @@ func ofBoard(p *bus.TransferProgress, plan operations.Plan, board *operations.Bo
 	if p.Paused {
 		p.ETASeconds = nil
 	}
+}
+
+// ofItems reports whether a transfer's totals come from its board.
+func ofItems(plan operations.Plan, board *operations.Board) bool {
+	return !plan.Whole() && (len(plan.Steps) > 1 || board.Split())
+}
+
+// notStarted is the size of the running files that rclone hasn't started to count, which would
+// otherwise be missing from the total until it does.
+func notStarted(running []operations.Item, transferring []bus.TransferringFile, stats *accounting.StatsInfo) int64 {
+	if !slices.ContainsFunc(running, func(it operations.Item) bool { return !it.Folder && it.Size > 0 }) {
+		return 0
+	}
+	var names []string
+	for _, t := range transferring {
+		names = append(names, t.Name)
+	}
+	for _, snap := range stats.Transferred() {
+		if !snap.Checked {
+			names = append(names, snap.Name)
+		}
+	}
+	var total int64
+	for _, it := range running {
+		at := slices.IndexFunc(names, func(name string) bool {
+			return it.Source == name || strings.HasSuffix(it.Source, "/"+name) || strings.HasSuffix(it.Source, ":"+name)
+		})
+		if at >= 0 {
+			// A name stands for one item only.
+			names = slices.Delete(names, at, at+1)
+		} else if !it.Folder {
+			total += max(it.Size, 0)
+		}
+	}
+	return total
+}
+
+// neverBack keeps the percentage of a transfer from running backwards, as it would when sizes
+// arrive and it goes from counting items to counting bytes. It returns the one to keep.
+func neverBack(p *bus.TransferProgress, plan operations.Plan, board *operations.Board, last int) int {
+	if !ofItems(plan, board) {
+		return 0
+	}
+	p.Pct = max(p.Pct, last)
+	if p.Waiting+p.Held > 0 {
+		p.Pct = min(p.Pct, 99)
+	}
+	return p.Pct
 }
 
 // capCompleted sets the most finished files that stats keeps back to maxCompleted, and lets go of
