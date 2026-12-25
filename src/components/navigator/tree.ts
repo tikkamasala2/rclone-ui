@@ -1,9 +1,9 @@
 /** The rows of folders that expand in place, and where each of them is. */
 import { foldCase } from '../../../lib/format'
 import { currentHost, type Host, parsePath, separatorOf } from '../../../lib/paths'
-import { isInside, namesOf } from './drops'
+import { isInside, landsOnItself, namesOf } from './drops'
 import type { Selection } from './selection'
-import type { Entry } from './types'
+import type { Entry, SelectItem } from './types'
 import { placeOf } from './utils'
 
 /**
@@ -265,4 +265,20 @@ export function treeKey(e: Keys, typing: boolean): TreeCommand | null {
     if (e.key === 'ArrowLeft') return { kind: 'collapse' }
     if (e.key === 'ArrowRight') return { kind: 'expand' }
     return null
+}
+
+/**
+ * What a drag over a row would do: the folder that would take the items, and whether it refuses
+ * them. Null for a row that takes no drop of its own, which leaves it to the panel. `items` is
+ * null while what is dragged isn't known.
+ */
+export function rowDrop(
+    row: TreeRow,
+    items: readonly SelectItem[] | null,
+    host: Host = currentHost()
+): { destination: string; refused: boolean } | null {
+    // Only a folder that is below its parent, which `expandable` says.
+    if (row.kind !== 'entry' || !row.expandable) return null
+    const destination = row.entry.fullPath
+    return { destination, refused: !!items && landsOnItself(items, destination, host) }
 }

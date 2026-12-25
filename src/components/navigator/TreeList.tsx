@@ -46,6 +46,7 @@ export default function TreeList({
     onScrollTopChange,
     onExtend,
     onFocusMove,
+    dropTarget,
     ...actions
 }: {
     rows: readonly TreeRow[]
@@ -65,6 +66,8 @@ export default function TreeList({
     onExtend: (from: Entry, to: Entry) => void
     /** A movement key without Shift, which moves the anchor too. */
     onFocusMove: (to: Entry) => void
+    /** The folder row that a drag is over. */
+    dropTarget: { key: string; refused: boolean } | null
 } & Omit<RowHandlers, 'onDragStart' | 'onDragEnd'>) {
     const scroller = useRef<HTMLDivElement>(null)
     // The focused row's key, with the folder it was focused in: another folder starts at its top.
@@ -372,6 +375,13 @@ export default function TreeList({
                                 isDisabled={isDisabledRow(row)}
                                 folderOnly={isUnpickable(row)}
                                 draggable={draggable && !isUnpickable(row)}
+                                dropState={
+                                    dropTarget?.key === row.key
+                                        ? dropTarget.refused
+                                            ? 'refuse'
+                                            : 'accept'
+                                        : undefined
+                                }
                                 handlers={handlers}
                             />
                         )

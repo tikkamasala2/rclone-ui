@@ -61,7 +61,7 @@ import PathBreadcrumb from './PathBreadcrumb'
 import PreviewDrawer from './preview/PreviewDrawer'
 import RemoteSidebar from './RemoteSidebar'
 import TreeList, { type TreeMemory } from './TreeList'
-import { type EntryRow, marks, relativeName } from './tree'
+import { type EntryRow, marks, relativeName, rowDrop } from './tree'
 import type { AllowedKey, Entry, FilePanelHandle, SelectItem, Sort } from './types'
 import useCreateFolder from './useCreateFolder'
 import useExpansion from './useExpansion'
@@ -407,9 +407,18 @@ const FilePanel = forwardRef<
     const destination = panelFolder(nav.selectedRemote, nav.cwd)
 
     const [dropState, setDropState] = useState<DropState>('none')
+    // The folder row that a drag is over, which takes the drop in place of the panel's folder.
+    const [rowTarget, setRowTarget] = useState<{
+        key: string
+        name: string
+        refused: boolean
+    } | null>(null)
     useEffect(() => {
         if (dropState === 'none') return
-        const clear = () => setDropState('none')
+        const clear = () => {
+            setDropState('none')
+            setRowTarget(null)
+        }
         window.addEventListener('dragend', clear)
         window.addEventListener('drop', clear)
         return () => {
@@ -418,9 +427,10 @@ const FilePanel = forwardRef<
         }
     }, [dropState])
 
-    const handleDrop = useCallback(
-        (event: ReactDragEvent) => {
+    const dropInto = useCallback(
+        (event: ReactDragEvent, destination: string | null) => {
             setDropState('none')
+            setRowTarget(null)
             if (!onDrop || destination === null) return
             event.preventDefault()
 
@@ -447,7 +457,11 @@ const FilePanel = forwardRef<
             onDrop(items, destination)
             dragStateRef.current = null
         },
-        [onDrop, destination]
+        [onDrop]
+    )
+    const handleDrop = useCallback(
+        (event: ReactDragEvent) => dropInto(event, destination),
+        [dropInto, destination]
     )
 
     const refusal = useRef({ items: null as SelectItem[] | null, destination: '', refused: false })
@@ -455,6 +469,7 @@ const FilePanel = forwardRef<
         (event: ReactDragEvent) => {
             if (!onDrop || destination === null) return
             event.preventDefault()
+            setRowTarget(null)
             const items = dragStateRef.current
             const last = refusal.current
             if (items !== last.items || destination !== last.destination) {
@@ -469,8 +484,32 @@ const FilePanel = forwardRef<
         [onDrop, destination]
     )
     const handleDragLeave = useCallback((event: ReactDragEvent) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropState('none')
+        if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
+        setDropState('none')
+        setRowTarget(null)
     }, [])
+
+    const handleRowDragOver = (row: EntryRow, event: ReactDragEvent) => {
+        const items = dragStateRef.current
+        const over = rowDrop(row, items)
+        // Any other row leaves the drag to the panel.
+        if (!over || !(items || event.dataTransfer.types.includes('application/json'))) return
+        event.preventDefault()
+        event.stopPropagation()
+        event.dataTransfer.dropEffect = over.refused ? 'none' : 'copy'
+        setDropState(over.refused ? 'refuse' : 'accept')
+        setRowTarget({ key: row.key, name: row.entry.name, refused: over.refused })
+    }
+    const handleRowDragLeave = (row: EntryRow, event: ReactDragEvent) => {
+        if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
+        setRowTarget((target) => (target?.key === row.key ? null : target))
+    }
+    const handleRowDrop = (row: EntryRow, event: ReactDragEvent) => {
+        const over = rowDrop(row, dragStateRef.current)
+        if (!over) return
+        event.stopPropagation()
+        dropInto(event, over.destination)
+    }
 
     const handlePreviewClick = useCallback((entry: Entry) => {
         if (!entry.isDir) setPreviewItem(entry)
@@ -1059,6 +1098,10 @@ const FilePanel = forwardRef<
                                     onShare={canShare ? onShare : undefined}
                                     onRename={onRename}
                                     onDelete={deleteRow}
+                                    dropTarget={rowTarget}
+                                    onDragOver={onDrop ? handleRowDragOver : undefined}
+                                    onDragLeave={onDrop ? handleRowDragLeave : undefined}
+                                    onDrop={onDrop ? handleRowDrop : undefined}
                                 />
                             ) : (
                                 <FileList
@@ -1126,7 +1169,13 @@ const FilePanel = forwardRef<
                     }
                 />
 
-                {dropState !== 'none' && <DropHint state={dropState} folder={folderName} />}
+                {dropState !== 'none' && (
+                    <DropHint
+                        state={rowTarget?.refused ? 'refuse' : dropState}
+                        folder={rowTarget?.name ?? folderName}
+                        onRow={!!rowTarget}
+                    />
+                )}
             </section>
 
             {notched && (
@@ -1357,14 +1406,24 @@ function freeWords(bytes: number): string {
     return t({ message: `${size} free`, comment: 'The space left on a remote: "12.5 GB free".' })
 }
 
-function DropHint({ state, folder }: { state: 'accept' | 'refuse'; folder: string }) {
+function DropHint({
+    state,
+    folder,
+    onRow,
+}: {
+    state: 'accept' | 'refuse'
+    folder: string
+    /** The row under the drag has the ring, so the panel has none. */
+    onRow?: boolean
+}) {
     const accept = state === 'accept'
     return (
         <div
             aria-hidden={true}
             className={cn(
-                'absolute inset-0 z-30 flex items-end justify-center pb-14 pointer-events-none ring-2 ring-inset rounded-2xl',
-                accept ? 'ring-primary bg-primary/5' : 'ring-danger/60 bg-danger/5'
+                'absolute inset-0 z-30 flex items-end justify-center pb-14 pointer-events-none ring-inset rounded-2xl',
+                !onRow && 'ring-2',
+                !onRow && (accept ? 'ring-primary bg-primary/5' : 'ring-danger/60 bg-danger/5')
             )}
         >
             <div className="look-float flex items-center gap-2.5 py-2 pl-2 pr-4 rounded-full shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_12px_32px_-8px_rgb(0_0_0/0.35)] bg-content1 dark:bg-zinc-800 dark:shadow-[0_0_0_1px_rgb(255_255_255/0.1),0_12px_32px_-8px_rgb(0_0_0/0.7)]">

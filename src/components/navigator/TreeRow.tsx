@@ -37,6 +37,10 @@ export interface RowHandlers {
     onToggleSelect: (entry: Entry) => void
     onDragStart: (row: EntryRow, event: ReactDragEvent) => void
     onDragEnd: () => void
+    /** A drag over a row, out of it, and a drop on it, where rows take drops. */
+    onDragOver?: (row: EntryRow, event: ReactDragEvent) => void
+    onDragLeave?: (row: EntryRow, event: ReactDragEvent) => void
+    onDrop?: (row: EntryRow, event: ReactDragEvent) => void
     onRetry: (folder: string) => void
     onToggleFavorite?: (entry: Entry, isFavorited: boolean) => void
     onDownload?: (entry: Entry) => void
@@ -68,6 +72,7 @@ export function EntryTreeRow({
     isDisabled,
     folderOnly,
     draggable,
+    dropState,
     handlers,
 }: {
     row: EntryRow
@@ -82,6 +87,8 @@ export function EntryTreeRow({
     isDisabled: boolean
     folderOnly: boolean
     draggable: boolean
+    /** Whether a drag is over this folder, and whether it would take it. */
+    dropState: 'accept' | 'refuse' | undefined
     handlers: RowHandlers
 }) {
     const { entry, depth, expandable, expanded } = row
@@ -118,6 +125,9 @@ export function EntryTreeRow({
                 if ((e.target as Element).closest('button, label, input')) return
                 if (!folderOnly) handlers.onOpen(row)
             }}
+            onDragOver={(e) => handlers.onDragOver?.(row, e)}
+            onDragLeave={(e) => handlers.onDragLeave?.(row, e)}
+            onDrop={(e) => handlers.onDrop?.(row, e)}
         >
             <RowTooltip folderOnly={folderOnly}>
                 <div
@@ -128,7 +138,9 @@ export function EntryTreeRow({
                             ? 'bg-default-200/70 dark:bg-white/10 group-data-[focused=true]/panel:bg-primary/12 dark:group-data-[focused=true]/panel:bg-primary/25'
                             : 'hover:bg-default-100 dark:hover:bg-white/6',
                         folderOnly && 'opacity-disabled cursor-not-allowed',
-                        'group-focus-visible/row:ring-2 group-focus-visible/row:ring-inset group-focus-visible/row:ring-primary'
+                        'group-focus-visible/row:ring-2 group-focus-visible/row:ring-inset group-focus-visible/row:ring-primary',
+                        dropState === 'accept' && 'ring-2 ring-inset ring-primary bg-primary/5',
+                        dropState === 'refuse' && 'ring-2 ring-inset ring-danger/60 bg-danger/5'
                     )}
                     data-row-key={row.key}
                     draggable={draggable}

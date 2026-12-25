@@ -8,6 +8,7 @@ import {
     folderCwd,
     marks,
     relativeName,
+    rowDrop,
     type TreeRow,
     treeKey,
     typeAhead,
@@ -207,4 +208,28 @@ test('keys with a modifier are the window’s', () => {
     expect(press('ArrowRight')).toEqual({ kind: 'expand' })
     expect(press('ArrowLeft')).toEqual({ kind: 'collapse' })
     expect(press('Enter')).toEqual({ kind: 'open' })
+})
+
+test('a drop on a folder row goes to the row’s own path, and not onto itself', () => {
+    const rows = rowsOf('r:a/sub')
+    const at = (key: string) => rows.find((row) => row.key === key) as TreeRow
+    const file = (path: string) => ({ path, type: 'file' as const })
+    const dir = (path: string) => ({ path, type: 'folder' as const })
+    const drop = (key: string, ...items: ReturnType<typeof file | typeof dir>[]) =>
+        rowDrop(at(key), items, POSIX)
+    // A nested row, and items from another panel.
+    expect(drop('r:a/sub/deep', file('other:x'))).toEqual({
+        destination: 'r:a/sub/deep',
+        refused: false,
+    })
+    // Its own parent, itself, a folder that holds it.
+    expect(drop('r:a/sub', file('r:a/sub/x.txt'))?.refused).toBe(true)
+    expect(drop('r:a/sub', dir('r:a/sub'))?.refused).toBe(true)
+    expect(drop('r:a/sub/deep', dir('r:a/sub'))?.refused).toBe(true)
+    // A nested item moves up or across.
+    expect(drop('r:a/zz', file('r:a/sub/x.txt'))?.refused).toBe(false)
+    // One refused item refuses the drop.
+    expect(drop('r:a/sub', file('other:x'), file('r:a/sub/x.txt'))?.refused).toBe(true)
+    expect(rowDrop(at('r:a/x.txt'), [file('other:x')], POSIX)).toBe(null)
+    expect(rowDrop(at('r:a/sub'), null, POSIX)?.refused).toBe(false)
 })
