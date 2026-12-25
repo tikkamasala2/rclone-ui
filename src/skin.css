@@ -53,6 +53,451 @@
     --look-control: rgb(255 255 255 / 0.09);
 }
 
+/* 2 · Quiet surfaces ---------------------------------------------------------------------- */
+.tone-wash,
+.dark .tone-wash {
+    background-image: none;
+}
+[data-look="glow"] {
+    display: none;
+}
+.look-surface {
+    box-shadow: 0 0 0 1px var(--look-line);
+}
+/* The file panel that has the keyboard. */
+.look-surface[data-focused="true"] {
+    box-shadow: 0 0 0 1px hsl(var(--heroui-primary));
+}
+/* Room for the ring on the side where the resizable panel would cut it off. */
+nav ~ .look-surface[data-focused] {
+    margin-inline-end: 1px;
+}
+.look-surface[data-focused]:has(~ nav) {
+    margin-inline-start: 1px;
+}
+[data-focused] ~ svg path {
+    stroke: var(--look-line);
+}
+[data-focused="true"] ~ svg path {
+    stroke: hsl(var(--heroui-primary));
+}
+/* A picked card: the wizard's, a mount's cache mode, a serve's type. */
+.look-surface:is([aria-pressed="true"], [data-selected="true"]) {
+    box-shadow: 0 0 0 2px hsl(var(--heroui-primary));
+}
+.look-surface[aria-pressed="true"] > .rounded-full {
+    background: var(--look-accent-fill);
+}
+/* The shadow above replaces Tailwind's ring, so the keyboard's focus is an outline. */
+.look-surface:focus-visible {
+    outline: 2px solid hsl(var(--heroui-primary));
+    outline-offset: 2px;
+}
+label:has(> input[type="radio"]:checked) > span[aria-hidden] {
+    border-color: hsl(var(--heroui-primary));
+}
+label:has(> input[type="radio"]:checked) > span[aria-hidden] > span {
+    background: hsl(var(--heroui-primary));
+}
+
+/* A selected row in dark, light enough for the grey text on it. */
+.dark [data-focused="true"] [data-row-key]:has(input:checked) {
+    background: hsl(var(--heroui-primary) / 0.18);
+}
+
+nav button.size-10 {
+    width: 32px;
+    height: 32px;
+}
+
+/* The lines of Zappicon at their drawn weight. */
+svg[xmlns][viewBox="0 0 24 24"][fill="currentColor"] path {
+    stroke-width: 0;
+}
+
+/* 3 · Icon tiles are plain glyphs ----------------------------------------------------------- */
+[data-look="tile"] {
+    width: 20px;
+    height: 20px;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: hsl(var(--heroui-default-600));
+}
+[data-look="tile"] > svg {
+    width: 16px;
+    height: 16px;
+}
+[data-look="tile"][data-tone="red"] {
+    color: hsl(var(--heroui-danger));
+}
+:is([data-look="dialog"], [role="alertdialog"]) [data-look="tile"][data-tone="orange"] {
+    color: hsl(var(--heroui-warning));
+}
+:is([data-look="dialog"], [role="alertdialog"]) [data-look="tile"][data-tone="green"] {
+    color: hsl(var(--heroui-success));
+}
+[data-look="empty"] [data-look="tile"] {
+    width: 32px;
+    height: 32px;
+    color: hsl(var(--heroui-default-400));
+}
+[data-look="empty"] [data-look="tile"] > svg {
+    width: 28px;
+    height: 28px;
+}
+
+/* Empty states: a glyph, a title and one short text. */
+[data-look="empty"] {
+    padding: 32px 24px;
+}
+[data-look="empty"] > div {
+    gap: 12px;
+}
+[data-look="empty"] h1 {
+    font-size: 15px;
+    line-height: 20px;
+    letter-spacing: -0.01em;
+}
+[data-look="empty"] h1 + p {
+    font-size: 12px;
+    line-height: 16px;
+}
+[data-look="empty"] div:has(> h1) {
+    gap: 4px;
+}
+
+.look-gloss {
+    box-shadow: none;
+}
+span.look-gloss.rounded-full {
+    background: var(--look-control);
+    color: hsl(var(--heroui-default-700));
+}
+
+/* A step that is done or failed keeps its color (Remote Control's steps). */
+span.look-gloss.rounded-full.to-emerald-600 {
+    color: hsl(var(--heroui-success));
+}
+span.look-gloss.rounded-full.to-red-600 {
+    color: hsl(var(--heroui-danger));
+}
+
+/* 4 · Buttons. `transform-gpu` is in the base classes of HeroUI's Button and of nothing else. -- */
+button.transform-gpu {
+    transform: none;
+    border-radius: 6px;
+}
+button.transform-gpu.h-8 {
+    height: var(--look-control-sm);
+    min-width: 0;
+    padding-inline: 8px;
+    gap: 5px;
+    font-size: 12px;
+}
+button.transform-gpu:is(.h-10, .h-12) {
+    height: var(--look-control-md);
+    min-width: 0;
+    padding-inline: 12px;
+    gap: 6px;
+    font-size: 13px;
+}
+button.transform-gpu.h-8.px-0 {
+    width: var(--look-control-sm);
+    padding-inline: 0;
+}
+button.transform-gpu:is(.h-10, .h-12).px-0 {
+    width: var(--look-control-md);
+    padding-inline: 0;
+}
+button.transform-gpu svg {
+    max-width: 16px;
+    max-height: 16px;
+}
+/* Neutral: `flat` and the default `solid`. */
+button.transform-gpu:is(.bg-default, .bg-default\/40) {
+    background: var(--look-control);
+    color: hsl(var(--heroui-foreground));
+}
+button.transform-gpu:is(.bg-default, .bg-default\/40)[data-hover="true"] {
+    background: var(--look-press);
+    opacity: 1;
+}
+/* The one thing to press. */
+button.transform-gpu:is(.bg-primary, .look-action) {
+    background: var(--look-accent-fill);
+    box-shadow: none;
+    color: #fff;
+    font-weight: 500;
+}
+button.transform-gpu:is(.bg-danger, .look-action-red) {
+    background: var(--look-danger-fill);
+    box-shadow: none;
+    color: #fff;
+}
+
+/* Plain buttons with a filled class get their sheen from global.css. */
+button:is(.bg-primary, .bg-secondary, .bg-success, .bg-warning, .bg-danger) {
+    background-image: none;
+    box-shadow: none;
+}
+button.bg-primary {
+    background-color: var(--look-accent-fill);
+    color: #fff;
+}
+button.bg-primary [data-look="tile"] {
+    color: inherit;
+}
+
+/* White on the lighter text colors of dark mode is too faint, so these take the fills. */
+.bg-danger.text-white {
+    background: var(--look-danger-fill);
+}
+.bg-primary.text-white {
+    background: var(--look-accent-fill);
+}
+
+/* 5 · Fields ------------------------------------------------------------------------------ */
+:is([data-slot="input-wrapper"], [data-slot="trigger"]).h-8 {
+    height: var(--look-control-sm);
+    min-height: var(--look-control-sm);
+}
+:is([data-slot="input-wrapper"], [data-slot="trigger"]).h-10 {
+    height: var(--look-control-md);
+    min-height: var(--look-control-md);
+}
+[data-slot="input-wrapper"]:not(.shadow-none) {
+    border-radius: 6px;
+    background: hsl(var(--heroui-background));
+    box-shadow: inset 0 0 0 1px var(--look-line-field);
+}
+[data-slot="input-wrapper"][data-focus="true"]:not(.shadow-none),
+[data-focus="true"] > [data-slot="input-wrapper"]:not(.shadow-none),
+[data-slot="input-wrapper"]:not(.shadow-none):focus-within {
+    box-shadow:
+        inset 0 0 0 1px hsl(var(--heroui-primary)),
+        0 0 0 1px hsl(var(--heroui-primary));
+}
+[data-invalid="true"] [data-slot="input-wrapper"]:not(.shadow-none) {
+    box-shadow: inset 0 0 0 1px hsl(var(--heroui-danger));
+}
+button[data-slot="trigger"].shadow-xs {
+    border-radius: 6px;
+    background: var(--look-control);
+    box-shadow: none;
+}
+
+/* The value on a set option's chip. */
+button[data-slot="trigger"].rounded-full > .opacity-70 {
+    opacity: 1;
+}
+
+/* 6 · Segmented tabs, switches, checks ------------------------------------------------------ */
+[data-slot="tabList"].bg-default-100 {
+    padding: 2px;
+    gap: 0;
+    border-radius: 7px;
+    background: var(--look-control);
+}
+[data-slot="tabList"].bg-default-100 [data-slot="tab"] {
+    height: 20px;
+    padding-inline: 9px;
+    font-size: 12px;
+}
+[data-slot="tabList"].bg-default-100 [data-slot="cursor"] {
+    border-radius: 5px;
+    box-shadow: 0 0 0 1px var(--look-line);
+}
+/* HeroUI gives these no data-slot, so they are found by the input inside the label. */
+label:has(> input[role="switch"]) > span[aria-hidden] {
+    width: 30px;
+    height: 18px;
+    padding-inline: 2px;
+    background: var(--look-track);
+}
+label:has(> input[role="switch"]:checked) > span[aria-hidden] {
+    background: var(--look-accent-fill);
+}
+label:has(> input[role="switch"]) > span[aria-hidden] > span {
+    width: 14px;
+    height: 14px;
+    margin-inline-start: 0;
+    box-shadow: none;
+}
+label:has(> input[role="switch"]:checked) > span[aria-hidden] > span {
+    margin-inline-start: 12px;
+}
+label:has(> input[type="checkbox"]:not([role="switch"])) > span[aria-hidden] {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    color: #fff;
+}
+label:has(> input[type="checkbox"]:not([role="switch"])) > span[aria-hidden]::before {
+    border: 1px solid var(--look-track);
+    border-radius: 4px;
+}
+label:has(> input[type="checkbox"]:not([role="switch"])) > span[aria-hidden]::after {
+    border-radius: 4px;
+    background: var(--look-accent-fill);
+}
+
+/* 7 · Overlays: menus, dialogs, drawers, tips --------------------------------------------- */
+[data-slot="content"][role="dialog"]:not(section),
+[data-slot="content"]:has(> [data-slot="base"] > [data-slot="list"]) {
+    border-radius: 8px;
+}
+:is([role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]) {
+    min-height: 26px;
+    padding-block: 3px;
+    border-radius: 5px;
+}
+section[role="dialog"] {
+    border-radius: 10px;
+}
+/* Drawers share the window's ground. */
+section[role="dialog"].min-h-\[100dvh\] {
+    border-radius: 0;
+    background: hsl(var(--heroui-background));
+}
+
+/* Alerts: a tinted ground with a small icon, and the text in the text colors. */
+[role="alert"][data-visible] {
+    gap: 8px;
+    align-items: flex-start;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 18px;
+}
+[role="alert"][data-visible] > div:has(> .fill-current) {
+    width: 16px;
+    height: 16px;
+    margin-block-start: 1px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+[role="alert"][data-visible] > div > .fill-current {
+    width: 16px;
+}
+[role="alert"][data-visible] > div:has(> .fill-current) + div {
+    min-height: 0;
+    margin-inline-start: 0;
+    color: hsl(var(--heroui-foreground));
+}
+[role="alert"][data-visible] > div:has(> .fill-current) + div > div + div {
+    color: hsl(var(--heroui-default-600));
+}
+
+/* Tooltips. */
+[role="tooltip"] [data-slot="content"] {
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+/* Toasts float like menus, and keep the color that says how it went. */
+[data-toast] {
+    border-radius: 8px;
+    box-shadow: var(--heroui-box-shadow-medium);
+}
+.dark [data-toast] {
+    background: hsl(var(--heroui-content2));
+}
+[data-toast] [data-look="tile"][data-tone="orange"] {
+    color: hsl(var(--heroui-warning));
+}
+[data-toast] [data-look="tile"][data-tone="green"] {
+    color: hsl(var(--heroui-success));
+}
+
+/* 8 · Window structure -------------------------------------------------------------------- */
+[data-look="window-header"] {
+    gap: 8px;
+    align-items: flex-start;
+}
+[data-look="window-header"] > div {
+    gap: 2px;
+}
+[data-look="window-header"] h1 {
+    font-size: 15px;
+    line-height: 20px;
+    letter-spacing: -0.01em;
+}
+[data-look="window-header"] p {
+    font-size: 12px;
+    line-height: 16px;
+}
+[data-look="group-header"] {
+    gap: 8px;
+    align-items: flex-start;
+    padding-inline: 0;
+}
+[data-look="group-header"] h2 {
+    font-size: 13px;
+    line-height: 20px;
+}
+[data-look="group-header"] p {
+    font-size: 12px;
+    line-height: 16px;
+}
+[data-look="row"] {
+    padding: 9px 12px;
+}
+[data-look="row"] > div > span + span {
+    line-height: 16px;
+}
+[data-look="progress"] {
+    height: 3px;
+    border-radius: 2px;
+    background: var(--look-press);
+}
+[data-look="progress"] > div {
+    border-radius: 2px;
+    background: hsl(var(--heroui-primary));
+}
+[data-look="progress"][data-tone="red"] > div {
+    background: hsl(var(--heroui-danger));
+}
+/* The wizard's steps. */
+[role="progressbar"]:not([data-look]) > .bg-linear-to-r {
+    background: hsl(var(--heroui-default-500));
+}
+[data-look="action-bar"] {
+    padding: 8px;
+    border-radius: 8px;
+    background: hsl(var(--heroui-content2));
+    box-shadow: inset 0 0 0 1px var(--look-line);
+    backdrop-filter: none;
+}
+
+/* The About card. */
+#about > [aria-hidden] {
+    display: none;
+}
+#about > div.flex {
+    padding: 12px;
+    gap: 12px;
+}
+#about > div > span[aria-hidden] {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    box-shadow: none;
+}
+#about > div > span[aria-hidden] > div {
+    width: 24px;
+    height: 24px;
+}
+#about h1 {
+    font-size: 15px;
+    line-height: 18px;
+    letter-spacing: -0.01em;
+}
+
 @media (prefers-contrast: more) {
     :root {
         --look-line: rgb(0 0 0 / 0.45);
