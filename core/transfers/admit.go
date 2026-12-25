@@ -55,7 +55,7 @@ func (s *Service) launch(p *pending) (*running, error) {
 			err = ready(ctx)
 		}
 		if err == nil {
-			err = plan.Run(ctx, s.exe, rec)
+			err = plan.Run(ctx, s.exe, rec, nil)
 		}
 		ranOut.Store(ctx.Err() == nil)
 		return err

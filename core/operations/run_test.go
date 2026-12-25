@@ -32,7 +32,7 @@ func runPlan(t *testing.T, p Plan) (*Record, error) {
 	group := rclone.UIGroup("test", strings.ReplaceAll(t.Name(), "/", "-"))
 	t.Cleanup(func() { rclone.DeleteGroup(context.Background(), group) })
 	_, err := rclone.Run(context.Background(), rclone.CallOpts{Group: group}, func(ctx context.Context) error {
-		return p.Run(ctx, "/opt/rcui/rcui", rec)
+		return p.Run(ctx, "/opt/rcui/rcui", rec, nil)
 	})
 	return rec, err
 }
@@ -251,7 +251,7 @@ func TestRunFailures(t *testing.T) {
 		t.Errorf("whole: %v", err)
 	}
 	refused := Plan{V: 1, Steps: []Step{{Op: OpDelete, Src: dir}}, Filter: Options{"max_size": "big"}}
-	if err := refused.Run(context.Background(), "", nil); err == nil || !strings.Contains(err.Error(), "max_size") || !exists(dir+"/ok.txt") {
+	if err := refused.Run(context.Background(), "", nil, nil); err == nil || !strings.Contains(err.Error(), "max_size") || !exists(dir+"/ok.txt") {
 		t.Errorf("refused: %v", err)
 	}
 }
@@ -287,7 +287,7 @@ func TestSyncFailuresAreLogged(t *testing.T) {
 	defer rclone.DeleteGroup(ctx, group)
 	rec := NewRecord(p)
 	_, err := rclone.Run(ctx, rclone.CallOpts{Group: group}, func(ctx context.Context) error {
-		return p.Run(ctx, "", rec)
+		return p.Run(ctx, "", rec, nil)
 	})
 	if err == nil || stats.GetErrors() != 1 {
 		t.Fatalf("the sync: %v, %d errors", err, stats.GetErrors())
@@ -359,7 +359,7 @@ func TestRunStopped(t *testing.T) {
 	group := rclone.UIGroup("test", "stopped")
 	defer rclone.DeleteGroup(context.Background(), group)
 	job, err := rclone.Run(context.Background(), rclone.CallOpts{Group: group, Async: true}, func(ctx context.Context) error {
-		return p.Run(ctx, "", rec)
+		return p.Run(ctx, "", rec, nil)
 	})
 	if err != nil {
 		t.Fatal(err)

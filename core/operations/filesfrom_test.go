@@ -56,7 +56,7 @@ func TestFilesFrom0Copy(t *testing.T) {
 	group := rclone.UIGroup("test", "files-from0")
 	defer rclone.DeleteGroup(ctx, group)
 	if _, err := rclone.Run(ctx, rclone.CallOpts{Group: group}, func(ctx context.Context) error {
-		return p.Run(ctx, "/opt/rcui/rcui", rec)
+		return p.Run(ctx, "/opt/rcui/rcui", rec, nil)
 	}); err != nil {
 		t.Fatal(err)
 	}

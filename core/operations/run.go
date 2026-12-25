@@ -38,7 +38,9 @@ type Record struct {
 type StepRecord struct {
 	SrcFs, DstFs string
 	Ended        bool
-	Err          error
+	// Skipped is set on a step that was taken out of the queue, and never ran.
+	Skipped bool
+	Err     error
 }
 
 // Failures are recorded here because rclone keeps only the last maxCompleted snapshots of a
@@ -95,9 +97,14 @@ func (r *Record) update(i int, fn func(*StepRecord)) {
 	fn(&r.steps[i])
 }
 
-func (p Plan) Run(ctx context.Context, exe string, rec *Record) error {
+// Run runs p's steps in the order that board hands them out, and records them in rec. A nil
+// rec or board is made here.
+func (p Plan) Run(ctx context.Context, exe string, rec *Record, board *Board) error {
 	if rec == nil {
 		rec = NewRecord(p)
+	}
+	if board == nil {
+		board = NewBoard(p)
 	}
 	ctx, ci := fs.AddConfig(ctx)
 	if err := setOptions(blockMain, runnableConfig(p.Config, exe), ci); err != nil {
@@ -122,26 +129,50 @@ func (p Plan) Run(ctx context.Context, exe string, rec *Record) error {
 	// Each step runs as its own job in the plan's stats group, because rclone only turns a fatal
 	// error into a recoverable one on a goroutine that its job runner manages.
 	group, _ := accounting.StatsGroupFromContext(ctx)
-	turns := make(chan struct{}, max(concurrency, 1))
-	var wg sync.WaitGroup
-	for i, s := range p.Steps {
-		stepCtx := ctx
+	board.setLimit(max(concurrency, 1))
+	stepContext := func(s Step) context.Context {
 		if s.Folder() {
-			stepCtx = folderCtx
+			return folderCtx
 		}
-		turns <- struct{}{}
+		return ctx
+	}
+	var wg sync.WaitGroup
+	for {
+		item, ok := board.Next(ctx)
+		if !ok {
+			break
+		}
+		i := item.Step
+		s := p.Steps[i]
+		stepCtx := stepContext(s)
 		wg.Go(func() {
-			defer func() { <-turns }()
 			err := stepCtx.Err()
 			if err == nil {
 				_, err = rclone.Run(stepCtx, rclone.CallOpts{Group: group}, func(ctx context.Context) error {
 					return p.runStep(ctx, i, s, rec)
 				})
 			}
+			// Record before Settle, which may let Next return for the last time.
 			rec.update(i, func(r *StepRecord) { r.Ended, r.Err = true, err })
+			board.Settle(item.ID, err)
 		})
 	}
 	wg.Wait()
+	// What is left was skipped, was stopped before its turn, or was done before a restart.
+	left, _ := board.List(Filter{States: []ItemState{ItemWaiting, ItemHeld, ItemSkipped, ItemDone}}, 0, 0)
+	for _, item := range left {
+		rec.update(item.Step, func(r *StepRecord) {
+			switch {
+			case r.Ended:
+			case item.State == ItemSkipped:
+				r.Ended, r.Skipped = true, true
+			case item.State == ItemDone:
+				r.Ended = true
+			default:
+				r.Ended, r.Err = true, stepContext(p.Steps[item.Step]).Err()
+			}
+		})
+	}
 	if p.Whole() {
 		return rec.Steps()[0].Err
 	}
