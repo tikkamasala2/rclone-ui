@@ -23,7 +23,7 @@ import type { Operations } from '../../../lib/core/types'
 import { coreError, formatErrorMessage } from '../../../lib/errors'
 import type { OperationSubset } from '../../../lib/operations'
 import { formOf } from '../../../lib/operations'
-import { baseName, localRoot, parsePath, readablePath } from '../../../lib/paths'
+import { baseName, localRoot, parsePath } from '../../../lib/paths'
 import { startTransfer } from '../../../lib/transfers'
 import { toneButton } from '../../components/look/buttons'
 import { IconTile } from '../../components/look/IconTile'
@@ -156,16 +156,9 @@ export default function OperationDialog({
                     <IconTile icon={look.icon} tone={look.tone} size="lg" />
                     <div className="flex flex-col min-w-0">
                         <span className="text-[15px] font-semibold leading-snug">{action}</span>
-                        {/* The whole destination: two folders of one name look the same. */}
-                        <span
-                            className="text-xs font-normal truncate text-default-500"
-                            title={destination ?? undefined}
-                        >
-                            {destination &&
-                                destinationWords({
-                                    remote: readablePath(destination),
-                                    fileName: '',
-                                })}
+                        {/* Whole, on as many lines as it takes: shortened, two can look alike. */}
+                        <span className="text-xs font-normal overflow-y-auto max-h-24 text-default-500 [overflow-wrap:anywhere]">
+                            {destination && destinationWords({ remote: destination, fileName: '' })}
                         </span>
                     </div>
                 </ModalHeader>
