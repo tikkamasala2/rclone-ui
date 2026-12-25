@@ -1,13 +1,11 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 import { transfers as api } from '../core/api'
 import { coreKey } from '../core/query'
 import type { Bus, Operations, Transfers } from '../core/types'
 import { onLive, onResync } from '../live'
 import type { OperationName } from '../operations'
 import { openWindow } from '../shell'
-import { type EndedFilter, EndedList } from './ended'
-import type { QueueMoveTo } from './queue'
 
 export async function startTransfer(
     form: Operations.Form,
@@ -37,40 +35,6 @@ export function useActiveTransfers() {
     return { transfers, query }
 }
 
-export function useEndedTransfers(filter: EndedFilter) {
-    const [list] = useState(
-        () => new EndedList((ask) => api.ListEnded({ ...ask, state: ask.state as Transfers.State }))
-    )
-    const { state, search } = filter
-    useEffect(() => {
-        list.setFilter({ state, search })
-    }, [list, state, search])
-    useEffect(() => {
-        let timer: ReturnType<typeof setTimeout> | null = null
-        const later = () => {
-            if (timer !== null) clearTimeout(timer)
-            timer = setTimeout(() => {
-                timer = null
-                list.newer()
-            }, ENDED_QUIET)
-        }
-        const offs = [
-            onLive('transfers.changed', (change) => {
-                if (!['queued', 'running', 'dropped'].includes(change.state)) later()
-            }),
-            onResync(later),
-        ]
-        return () => {
-            if (timer !== null) clearTimeout(timer)
-            for (const off of offs) off()
-        }
-    }, [list])
-    const snapshot = useSyncExternalStore(list.subscribe, list.snapshot)
-    return { ...snapshot, list }
-}
-
-const ENDED_QUIET = 250
-
 export function useTransfer(id: string | undefined) {
     const query = useQuery({
         queryKey: coreKey('transfers', 'Get', { id }),
@@ -97,15 +61,8 @@ export async function stopTransfer(id: string): Promise<void> {
     await api.Stop(id)
 }
 
-/** Changes when a waiting transfer gets its turn. */
-export async function moveTransfer(id: string, to: QueueMoveTo): Promise<void> {
-    await api.Move(id, to as Transfers.QueueMove)
-}
-
-/** Starts a waiting transfer at once, beyond the limit on how many run at once. */
-export async function startTransferNow(id: string): Promise<void> {
-    await api.StartNow(id)
-}
+/** Where to move what waits. */
+export type QueueMoveTo = 'top' | 'up' | 'down' | 'bottom'
 
 /** An item of a transfer. An `item` of '' is the whole transfer. */
 export type ItemRef = { transfer: string; item: string }

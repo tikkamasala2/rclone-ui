@@ -81,6 +81,7 @@ export type DonePaneHandle = { refresh: () => Promise<void> }
 export default function DonePane({
     onDetails,
     onRetry,
+    onShow,
     onSearch,
     empty,
     storageKey,
@@ -89,6 +90,8 @@ export default function DonePane({
 }: {
     onDetails: (transfer: string) => void
     onRetry: (transfer: string) => void
+    /** Shows a folder here. By default the Commander's window is opened at it. */
+    onShow?: (folder: string) => void
     /** Told what is searched for, so that the page can filter its own rows alike. */
     onSearch?: (search: string) => void
     /** Shown instead of everything while nothing has ever ended. */
@@ -180,9 +183,11 @@ export default function DonePane({
                     .catch(onErrorDialog(t`Couldn't copy the path`))
                 break
             case 'show':
-                openWindow(`/commander?path=${encodeURIComponent(folderShown(first))}`).catch(
-                    onErrorDialog(t`Couldn't open the window`)
-                )
+                if (onShow) onShow(folderShown(first))
+                else
+                    openWindow(`/commander?path=${encodeURIComponent(folderShown(first))}`).catch(
+                        onErrorDialog(t`Couldn't open the window`)
+                    )
                 break
         }
     }

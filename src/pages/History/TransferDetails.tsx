@@ -484,6 +484,19 @@ function Hero({
                         <StatusDot kind={kind} />
                         {label}
                     </span>
+                    {!!transfer.skipped && (
+                        <>
+                            <span aria-hidden={true} className="text-default-300">
+                                ·
+                            </span>
+                            <span>
+                                {plural(transfer.skipped, {
+                                    one: '# removed from the queue',
+                                    other: '# removed from the queue',
+                                })}
+                            </span>
+                        </>
+                    )}
                     <span aria-hidden={true} className="text-default-300">
                         ·
                     </span>

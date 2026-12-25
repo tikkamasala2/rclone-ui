@@ -122,6 +122,8 @@ type QueueProps = Common & {
     total?: number
     onItemCommand: (command: Command, items: QueueItem[]) => void
     onGroupCommand: (command: Command, group: QueueGroup) => void
+    /** Said under "Nothing is waiting": how to start something. */
+    emptyHint?: string
 }
 
 type DoneProps = Common & {
@@ -585,7 +587,11 @@ export default function TransferTable(props: TransferTableProps) {
                     role="row"
                     aria-rowindex={1}
                     data-header={true}
-                    className="grid items-stretch h-8 px-1.5 border-b shrink-0 border-divider"
+                    // An empty queue has nothing to head.
+                    className={cn(
+                        'grid items-stretch h-8 px-1.5 border-b shrink-0 border-divider',
+                        empty && view === 'queue' && 'hidden'
+                    )}
                     style={grid}
                 >
                     {columns.map((column) => (
@@ -724,6 +730,11 @@ export default function TransferTable(props: TransferTableProps) {
                     <p className="text-sm font-semibold">
                         {view === 'queue' ? t`Nothing is waiting` : t`Nothing here yet`}
                     </p>
+                    {props.view === 'queue' && props.emptyHint && (
+                        <p className="max-w-64 text-xs leading-relaxed text-default-500 text-pretty">
+                            {props.emptyHint}
+                        </p>
+                    )}
                 </div>
             )}
 
@@ -909,13 +920,13 @@ function QueueRow({
                         className={cn(CELL, under)}
                         title={item.destination}
                     >
-                        {item.destination}
+                        {item.destination && buildReadablePath(folderOf(item.destination))}
                     </div>
                 )
             case 'size':
                 return (
                     <div role="gridcell" key={column.id} className={cn(CELL, 'text-right', under)}>
-                        {item.size >= 0 ? formatBytes(item.size) : '—'}
+                        {item.size >= 0 ? formatBytes(item.size) : ''}
                     </div>
                 )
             case 'speed':
@@ -1185,7 +1196,7 @@ function HistoryRow({
                         >
                             {name}
                         </span>
-                        {(item.sources ?? 1) > 1 && (
+                        {!file && (item.sources ?? 1) > 1 && (
                             <span className="text-xs shrink-0 text-default-500 tabular-nums">
                                 +{formatNumber((item.sources ?? 1) - 1)}
                             </span>

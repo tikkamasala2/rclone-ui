@@ -22,6 +22,8 @@ export const PREF_DEFAULTS = {
     /** The actions that the list of past transfers shows: none is all of them. */
     doneActions: ['copied', 'moved', 'synced', 'downloaded'] as readonly string[],
     doneSort: { key: 'finished', desc: true } as { key: string; desc: boolean },
+    /** Where the Commander shows its transfer list. A narrow window shows it at the bottom. */
+    transfersPlacement: 'right' as 'right' | 'bottom',
 }
 
 export type PrefKey = keyof typeof PREF_DEFAULTS

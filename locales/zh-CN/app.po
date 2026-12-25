@@ -44,11 +44,6 @@ msgstr "(本地) {folder}"
 msgid "{0, plural, one {{first} and # more} other {{first} and # more}}"
 msgstr "{0, plural, other {{first} 及其他 # 项}}"
 
-#. placeholder {0}: running.length
-#: src/pages/Commander/TransfersBar.tsx
-msgid "{0, plural, one {# active} other {# active}}"
-msgstr "{0, plural, other {# 个进行中}}"
-
 #. placeholder {0}: target.events.length
 #: src/pages/Notifications/TargetRow.tsx
 msgid "{0, plural, one {# event} other {# events}}"
@@ -79,6 +74,11 @@ msgstr "{0, plural, other {# 个匹配项}}"
 msgid "{0, plural, one {# pixel} other {# pixels}}"
 msgstr "{0, plural, other {# 像素}}"
 
+#. placeholder {0}: transfer.skipped
+#: src/pages/History/TransferDetails.tsx
+msgid "{0, plural, one {# removed from the queue} other {# removed from the queue}}"
+msgstr "{0, plural, other {# 项已从队列中移除}}"
+
 #. placeholder {0}: failedRenames.length
 #: src/components/navigator/BatchRenameDrawer.tsx
 msgid "{0, plural, one {# rename failed:} other {# renames failed:}}"
@@ -89,30 +89,15 @@ msgstr "{0, plural, other {无法重命名 # 项：}}"
 msgid "{0, plural, one {# to rename} other {# to rename}}"
 msgstr "{0, plural, other {# 项待重命名}}"
 
-#. placeholder {0}: running.length
-#: src/pages/Commander/TransfersBar.tsx
-msgid "{0, plural, one {# transfer waiting to start} other {# transfers waiting to start}}"
-msgstr "{0, plural, other {# 个传输等待开始}}"
-
 #. placeholder {0}: itemCount - 1
 #: src/pages/Commander/OperationDialog.tsx
 msgid "{0, plural, one {and # more} other {and # more}}"
 msgstr "{0, plural, other {及其他 # 项}}"
 
-#. placeholder {0}: checking.length
-#: src/pages/Commander/TransfersBar.tsx
-msgid "{0, plural, one {Checking # file} other {Checking # files}}"
-msgstr "{0, plural, other {正在检查 # 个文件}}"
-
 #. placeholder {0}: items.length
 #: src/components/transfers/DonePane.tsx
 msgid "{0, plural, one {Path copied} other {# paths copied}}"
 msgstr "{0, plural, other {已复制 # 个路径}}"
-
-#. placeholder {0}: transferring.length
-#: src/pages/Commander/TransfersBar.tsx
-msgid "{0, plural, one {Transferring # file} other {Transferring # files}}"
-msgstr "{0, plural, other {正在传输 # 个文件}}"
 
 #. placeholder {0}: ruleCount(answers.mapper)
 #: src/pages/Wizard/flow.ts
@@ -330,37 +315,22 @@ msgid "{days} d {hoursLeft} h"
 msgstr "{days} 天 {hoursLeft} 小时"
 
 #: src/pages/Commander/TransfersBar.tsx
+msgid "{deleted, plural, one {# deleted} other {# deleted}}"
+msgstr "{deleted, plural, other {# 项已删除}}"
+
+#: src/pages/Commander/TransfersBar.tsx
 msgid "{done, plural, one {# transferred} other {# transferred}}"
 msgstr "{done, plural, other {已传输 # 个}}"
-
-#. How much of a file is transferred: "12 MB / 40 MB".
-#: src/pages/Commander/TransfersBar.tsx
-msgid "{done} / {total}"
-msgstr "{done} / {total}"
-
-#. How much is transferred: "12 MB of 40 MB".
-#: src/pages/Commander/TransfersBar.tsx
-msgid "{done} of {size}"
-msgstr "{done} / {size}"
 
 #. How much of a transfer has moved: "1.2 GB of 4 GB".
 #: src/pages/History/describe.ts
 msgid "{done} of {total}"
 msgstr "{done} / {total}"
 
-#. How the files of ended transfers went: "12 transferred, 1 failed".
-#: src/pages/Commander/TransfersBar.tsx
-msgid "{doneWords}, <0>{failedWords}</0>"
-msgstr "{doneWords}，<0>{failedWords}</0>"
-
 #. How long a transfer has left: "3 min left".
 #: src/pages/History/describe.ts
 msgid "{duration} left"
 msgstr "剩余 {duration}"
-
-#: src/pages/Commander/TransfersBar.tsx
-msgid "{elsewhere, plural, one {# transfer running outside this window} other {# transfers running outside this window}}"
-msgstr "{elsewhere, plural, other {本窗口之外有 # 个传输正在运行}}"
 
 #: src/pages/Commander/TransfersBar.tsx
 msgid "{failed, plural, one {# failed} other {# failed}}"
@@ -405,11 +375,12 @@ msgid "{free} free of {total}"
 msgstr "{free} 可用，共 {total}"
 
 #. The time a transfer still needs, in hours and minutes.
-#: src/pages/Commander/TransfersBar.tsx
+#: src/components/transfers/summary.ts
 msgid "{h} h {min} min left"
 msgstr "剩余 {h} 小时 {min} 分钟"
 
 #: src/components/transfers/rows.ts
+#: src/components/transfers/summary.ts
 msgid "{held, plural, one {# paused} other {# paused}}"
 msgstr "{held, plural, other {# 项已暂停}}"
 
@@ -432,6 +403,10 @@ msgstr "{importedCount, plural, other {已导入 # 个选项}}"
 msgid "{larger}, {smaller}"
 msgstr "{larger} {smaller}"
 
+#: src/components/transfers/QueuePane.tsx
+msgid "{left, plural, one {This stops the transfer. # waiting item won't be started.} other {This stops the transfer. # waiting items won't be started.}}"
+msgstr "{left, plural, other {这将停止该传输。# 个等待中的项目不会开始。}}"
+
 #. How long ago: "5 minutes ago".
 #: lib/format.ts
 msgid "{length} ago"
@@ -451,7 +426,7 @@ msgid "{listedCount, plural, one {Listing… # entry} other {Listing… # entrie
 msgstr "{listedCount, plural, other {正在列出… # 个项目}}"
 
 #. The time a transfer still needs, in minutes.
-#: src/pages/Commander/TransfersBar.tsx
+#: src/components/transfers/summary.ts
 msgid "{min} min left"
 msgstr "剩余 {min} 分钟"
 
@@ -600,13 +575,17 @@ msgstr "{rest, plural, other {还有 # 个}}"
 msgid "{rest, plural, one {Lands in {place} as {first}, {second}, {third} and # more} other {Lands in {place} as {first}, {second}, {third} and # more}}"
 msgstr "{rest, plural, other {将放在 {place}，名为 {first}、{second}、{third} 及另外 # 项}}"
 
+#: src/components/transfers/summary.ts
+msgid "{running, plural, one {# in progress} other {# in progress}}"
+msgstr "{running, plural, other {# 项进行中}}"
+
 #. How many schedules are running now.
 #: src/pages/Schedules/status.ts
 msgid "{running, plural, one {# running now.} other {# running now.}}"
 msgstr "{running, plural, other {# 个正在运行。}}"
 
 #. The time a transfer still needs, in seconds.
-#: src/pages/Commander/TransfersBar.tsx
+#: src/components/transfers/summary.ts
 msgid "{s} s left"
 msgstr "剩余 {s} 秒"
 
@@ -649,7 +628,7 @@ msgid "{size} free"
 msgstr "{size} 可用"
 
 #. A transfer speed: "1.5 MB/s".
-#: src/pages/Commander/TransfersBar.tsx
+#: src/components/transfers/summary.ts
 msgid "{size}/s"
 msgstr "{size}/s"
 
@@ -669,6 +648,14 @@ msgstr "{unread, plural, other {有 # 个文件夹无法读取，里面的内容
 #: src/components/optionWidgets.tsx
 msgid "{value} (default)"
 msgstr "{value}（默认）"
+
+#: src/components/StopAllButton.tsx
+msgid "{waiting, plural, one {# waiting item won't be started.} other {# waiting items won't be started.}}"
+msgstr "{waiting, plural, other {# 个等待中的项目不会开始。}}"
+
+#: src/components/transfers/summary.ts
+msgid "{waiting, plural, one {# waiting} other {# waiting}}"
+msgstr "{waiting, plural, other {# 项等待中}}"
 
 #. How many watchers run.
 #: src/pages/Watchers/status.ts
@@ -844,6 +831,10 @@ msgstr "一个名称，以及每个事件发送 JSON POST 请求的 URL。"
 msgid "A name, your bot’s token from BotFather, and the chat it writes to."
 msgstr "一个名称、BotFather 给你的机器人令牌，以及机器人发消息的聊天。"
 
+#: src/pages/Settings/TransfersGroup.tsx
+msgid "A narrow window always shows it at the bottom."
+msgstr "窗口较窄时始终显示在底部。"
+
 #: src/pages/Wizard/flow.ts
 msgid "A network file system for Unix machines."
 msgstr "面向 Unix 系统的网络文件系统。"
@@ -974,11 +965,6 @@ msgstr "{remote} 的操作"
 #: src/pages/Automounts/AutomountRow.tsx
 msgid "Actions for {source}"
 msgstr "{source} 的操作"
-
-#: src/pages/Commander/TransfersBar.tsx
-#: src/pages/History/rows.tsx
-msgid "Actions for #{seq}"
-msgstr "#{seq} 的操作"
 
 #. State of a watcher.
 #: src/pages/Watchers/status.ts
@@ -1185,10 +1171,6 @@ msgstr "全部指南"
 msgid "All paused."
 msgstr "全部已暂停。"
 
-#: src/components/TransferQueue.tsx
-msgid "All transfers run at once. To choose which go first, limit how many run at once."
-msgstr "所有传输同时运行。要决定先运行哪些，请限制同时运行的数量。"
-
 #. The space left on a remote that is nearly full.
 #: src/pages/Remotes/RemoteCard.tsx
 msgid "Almost full, {free} free"
@@ -1357,6 +1339,10 @@ msgstr "小时"
 #: src/components/schedule/WhenField.tsx
 msgid "At minute"
 msgstr "分钟"
+
+#: src/pages/Settings/TransfersGroup.tsx
+msgid "At the bottom"
+msgstr "在底部"
 
 #. The kind of file that a link holds.
 #: src/pages/Download.tsx
@@ -1718,8 +1704,6 @@ msgstr "已检查"
 msgid "Checking"
 msgstr "正在检查"
 
-#. A file is being compared with the destination.
-#: src/pages/Commander/TransfersBar.tsx
 #: src/pages/Settings/useUpdates.tsx
 msgid "Checking…"
 msgstr "正在检查…"
@@ -2219,7 +2203,7 @@ msgstr "无法停止传输"
 msgid "Could not update remote"
 msgstr "无法更新远程存储"
 
-#: src/components/TransferQueue.tsx
+#: src/components/transfers/act.ts
 msgid "Couldn't change the transfer"
 msgstr "无法更改该传输"
 
@@ -2236,6 +2220,7 @@ msgid "Couldn't copy"
 msgstr "复制失败"
 
 #: src/components/transfers/DonePane.tsx
+#: src/components/transfers/QueuePane.tsx
 msgid "Couldn't copy the path"
 msgstr "无法复制路径"
 
@@ -2312,8 +2297,8 @@ msgid "Couldn't open the operation"
 msgstr "无法打开操作"
 
 #: src/components/CommandsDropdown.tsx
-#: src/components/TransferQueue.tsx
 #: src/components/transfers/DonePane.tsx
+#: src/components/transfers/TransfersPanel.tsx
 #: src/pages/History/HistoryList.tsx
 msgid "Couldn't open the window"
 msgstr "无法打开窗口"
@@ -2327,6 +2312,8 @@ msgid "Couldn't rename"
 msgstr "重命名失败"
 
 #: src/components/transfers/DonePane.tsx
+#: src/pages/Commander/index.tsx
+#: src/pages/Settings/TransfersGroup.tsx
 msgid "Couldn't save the setting"
 msgstr "无法保存设置"
 
@@ -2781,9 +2768,9 @@ msgstr "不保存"
 msgid "Done"
 msgstr "完成"
 
-#. Heading: the files that are transferred, or that failed.
-#: src/pages/Commander/TransfersBar.tsx
-msgctxt "heading"
+#. Tab: the transfers that have ended.
+#: src/components/transfers/TransfersPanel.tsx
+msgctxt "tab"
 msgid "Done"
 msgstr "已结束"
 
@@ -2883,9 +2870,9 @@ msgstr "拖放"
 msgid "Drag files across"
 msgstr "在面板之间拖动文件"
 
-#: src/pages/Commander/TransfersBar.tsx
-msgid "Drag files from one panel onto the other to copy or move them. Their progress shows here."
-msgstr "把文件从一个面板拖到另一个面板，即可复制或移动。进度会显示在这里。"
+#: src/components/transfers/QueuePane.tsx
+msgid "Drag files from one panel onto the other to copy or move them."
+msgstr "将文件从一个面板拖到另一个面板即可复制或移动。"
 
 #: src/components/navigator/FilePanel.tsx
 msgid "Drag files here from the other panel, or create a folder."
@@ -2923,10 +2910,8 @@ msgstr "试运行"
 
 #. A transfer that only showed what it would do, without changing files.
 #. A transfer that only showed what it would do, without changing files.
-#. A transfer that only showed what it would do, without changing files.
 #: src/components/operation/useOperationDryRun.ts
 #: src/components/transfers/TransferTable.tsx
-#: src/pages/History/rows.tsx
 #: src/pages/History/TransferDetails.tsx
 msgid "Dry run"
 msgstr "试运行"
@@ -3403,7 +3388,6 @@ msgid "Failed"
 msgstr "失败"
 
 #: lib/transfers/rows.ts
-#: src/pages/Commander/TransfersBar.tsx
 msgctxt "state of a transfer"
 msgid "Failed"
 msgstr "失败"
@@ -3543,6 +3527,10 @@ msgstr "文件"
 #: src/pages/History/TransferDetails.tsx
 msgid "Files"
 msgstr "文件"
+
+#: src/components/transfers/PauseButton.tsx
+msgid "Files already in progress finish. Nothing new starts, also not from watchers and schedules."
+msgstr "正在进行的文件会传完。不再开始任何新任务，监视器和计划任务也一样。"
 
 #: src/pages/Wizard/flow.ts
 msgid "Files already there and unchanged are skipped, so running it again only carries what is new. Nothing is ever deleted from the destination."
@@ -3812,6 +3800,10 @@ msgstr "无法合并文件夹"
 msgid "Follow a transfer"
 msgstr "跟踪传输"
 
+#: src/pages/Commander/TransfersBar.tsx
+msgid "Follow and reorder it in Commander's transfer list."
+msgstr "可在 Commander 的传输列表中查看进度和调整顺序。"
+
 #: src/pages/Guides/guides.ts
 msgid "Follow every transfer, see what failed, and run it again."
 msgstr "跟踪每次传输，看看哪里失败了，然后重新运行。"
@@ -3824,10 +3816,6 @@ msgstr "可在历史记录中查看进度，也能在那里停止。"
 #: src/pages/History/HistoryList.tsx
 msgid "Follow its progress here while it runs."
 msgstr "运行时可以在这里查看进度。"
-
-#: src/pages/Commander/TransfersBar.tsx
-msgid "Follow its progress in the activity bar at the bottom of Commander."
-msgstr "可以在文件管理器底部的活动栏中查看进度。"
 
 #: src/pages/Guides/guides.ts
 msgid "Follow the progress in the bar at the bottom. **Open History** shows every transfer in full."
@@ -4033,10 +4021,6 @@ msgstr "帮助"
 msgid "Hidden files"
 msgstr "隐藏文件"
 
-#: src/pages/Commander/TransfersBar.tsx
-msgid "Hide activity"
-msgstr "隐藏活动"
-
 #: src/pages/Settings/AppearanceGroup.tsx
 msgid "Hide from Dock"
 msgstr "从程序坞中隐藏"
@@ -4044,6 +4028,11 @@ msgstr "从程序坞中隐藏"
 #: src/pages/Guides/guides.ts
 msgid "Hide it from the Dock"
 msgstr "从程序坞中隐藏"
+
+#: src/components/transfers/TransfersPanel.tsx
+#: src/pages/Commander/TransfersBar.tsx
+msgid "Hide transfers"
+msgstr "隐藏传输列表"
 
 #: src/pages/Remotes/FilenApiKeyField.tsx
 #: src/pages/Remotes/RemoteField.tsx
@@ -4203,10 +4192,6 @@ msgstr "在定时任务的菜单中，**编辑**可修改名称和时间。**编
 #: lib/format.ts
 msgid "in less than a minute"
 msgstr "1 分钟内"
-
-#: src/pages/Commander/TransfersBar.tsx
-msgid "In progress"
-msgstr "进行中"
 
 #: src/pages/Guides/guides.ts
 msgid "In the launcher, a remote’s actions include **New automount**, which fills in the remote for you."
@@ -4551,6 +4536,10 @@ msgstr "浅色"
 msgid "Like schedules, watchers run only while Rclone UI is running or in the background. Turn on **Start at login** to keep them going."
 msgstr "和定时任务一样，监视器只在 Rclone UI 运行或在后台运行时工作。开启**登录时启动**，让它们持续运行。"
 
+#: src/components/transfers/TransfersPanel.tsx
+msgid "Limit transfers at once…"
+msgstr "限制同时传输数…"
+
 #: src/pages/Guides/guides.ts
 msgid "link"
 msgstr "链接"
@@ -4809,6 +4798,7 @@ msgstr "修改时间"
 
 #. Button: opens a menu of more actions.
 #: src/components/CommandsDropdown.tsx
+#: src/components/transfers/TransfersPanel.tsx
 msgid "More"
 msgstr "更多"
 
@@ -4996,7 +4986,6 @@ msgstr "将 {from} 移动到 {destination}"
 msgid "Move {what} to {place}"
 msgstr "将 {what} 移动到 {place}"
 
-#: src/components/TransferQueue.tsx
 #: src/components/transfers/menu.ts
 msgid "Move down"
 msgstr "下移"
@@ -5017,16 +5006,10 @@ msgstr "移动已开始"
 msgid "Move the files in {sources} to {destination}."
 msgstr "将 {sources} 中的文件移动到 {destination}。"
 
-#: src/components/TransferQueue.tsx
 #: src/components/transfers/menu.ts
 msgid "Move to bottom"
 msgstr "移到底部"
 
-#: src/components/TransferQueue.tsx
-msgid "Move to top"
-msgstr "移到队首"
-
-#: src/components/TransferQueue.tsx
 #: src/components/transfers/menu.ts
 msgid "Move up"
 msgstr "上移"
@@ -5211,10 +5194,6 @@ msgstr "下一步"
 msgid "Next free drive letter"
 msgstr "下一个可用盘符"
 
-#: src/components/TransferQueue.tsx
-msgid "Next in line"
-msgstr "下一个"
-
 #. {date} is the day and the time of the run: "Next run Mon, Nov 9, 02:00".
 #: src/components/schedule/when.ts
 msgid "Next run {date}"
@@ -5387,10 +5366,6 @@ msgstr "没有匹配的模板"
 msgid "No templates yet"
 msgstr "还没有模板"
 
-#: src/pages/Commander/TransfersBar.tsx
-msgid "No transfers in progress"
-msgstr "没有正在进行的传输"
-
 #: src/components/transfers/DonePane.tsx
 msgid "No transfers match"
 msgstr "没有匹配的传输"
@@ -5523,9 +5498,9 @@ msgstr "没有可重试的内容"
 msgid "Notifications"
 msgstr "通知"
 
-#: src/components/TransferQueue.tsx
-msgid "Number {position} in line"
-msgstr "队列中第 {position} 个"
+#: src/components/transfers/TransfersPanel.tsx
+msgid "Now all transfers run at once."
+msgstr "目前所有传输同时进行。"
 
 #: src/components/navigator/BatchRenameDrawer.tsx
 msgid "Numbering"
@@ -5620,6 +5595,10 @@ msgstr "日期"
 msgctxt "search panel of the text viewer"
 msgid "on line"
 msgstr "行号"
+
+#: src/pages/Settings/TransfersGroup.tsx
+msgid "On the right"
+msgstr "在右侧"
 
 #: src/pages/Wizard/flow.ts
 msgid "On the schedule {cron}"
@@ -5767,6 +5746,7 @@ msgid "Open Folder"
 msgstr "打开文件夹"
 
 #: src/components/operation/useOperationDryRun.ts
+#: src/components/transfers/TransfersPanel.tsx
 #: src/pages/Commander/TransfersBar.tsx
 #: src/pages/Guides/guides.ts
 msgid "Open History"
@@ -5883,7 +5863,6 @@ msgstr "用这些设置打开“服务”"
 msgid "Open Serve, and pick the **Source**. It can be a folder on a remote or on this computer."
 msgstr "打开“服务”，选择**源**。可以是远程存储或这台电脑上的文件夹。"
 
-#: src/components/TransferQueue.tsx
 #: src/pages/Guides/guides.ts
 msgid "Open Settings"
 msgstr "打开设置"
@@ -6143,6 +6122,10 @@ msgstr "粘贴它的 Webhook URL。如果是 Telegram，粘贴从 BotFather 获�
 msgid "Path"
 msgstr "路径"
 
+#: src/components/transfers/QueuePane.tsx
+msgid "Path copied"
+msgstr "路径已复制"
+
 #: src/pages/Settings/RcloneGroup.tsx
 msgid "PATH integration"
 msgstr "PATH 集成"
@@ -6163,10 +6146,19 @@ msgctxt "button on a queued transfer"
 msgid "Pause"
 msgstr "暂停"
 
+#: src/components/transfers/PauseButton.tsx
+msgctxt "button that pauses all transfers"
+msgid "Pause"
+msgstr "暂停"
+
 #: src/pages/Schedules/ScheduleRow.tsx
 #: src/pages/Watchers/WatcherRow.tsx
 msgid "Pause {name}"
 msgstr "暂停“{name}”"
+
+#: src/components/transfers/PauseButton.tsx
+msgid "Pause transfers"
+msgstr "暂停传输"
 
 #: src/pages/Schedules/ScheduleRow.tsx
 #: src/pages/Watchers/status.ts
@@ -6177,6 +6169,19 @@ msgstr "已暂停"
 msgctxt "state of a queued item"
 msgid "Paused"
 msgstr "已暂停"
+
+#: src/components/transfers/summary.ts
+msgctxt "state of the whole queue"
+msgid "Paused"
+msgstr "已暂停"
+
+#: src/components/transfers/QueuePane.tsx
+msgid "Paused. New transfers wait."
+msgstr "已暂停。新的传输将等待。"
+
+#: src/components/transfers/QueuePane.tsx
+msgid "Pending transfers"
+msgstr "待处理的传输"
 
 #: src/pages/Mount/running.tsx
 msgid "Pending uploads"
@@ -6493,10 +6498,6 @@ msgstr "进度"
 msgid "Progress of {name}"
 msgstr "{name} 的进度"
 
-#: src/pages/History/rows.tsx
-msgid "Progress of #{seq}"
-msgstr "#{seq} 的进度"
-
 #: src/pages/History/TransferDetails.tsx
 msgid "Progress of the transfer"
 msgstr "传输进度"
@@ -6566,7 +6567,12 @@ msgstr "清除已开始"
 msgid "Put the files from one place into another."
 msgstr "把文件从一个位置放到另一个位置。"
 
-#: src/pages/History/rows.tsx
+#. Tab: what is still to be transferred.
+#: src/components/transfers/TransfersPanel.tsx
+msgid "Queue"
+msgstr "队列"
+
+#: src/components/transfers/rows.ts
 #: src/pages/History/TransferDetails.tsx
 msgctxt "state of a transfer"
 msgid "Queued"
@@ -7176,6 +7182,12 @@ msgctxt "button on a queued transfer"
 msgid "Resume"
 msgstr "继续"
 
+#: src/components/transfers/PauseButton.tsx
+#: src/components/transfers/QueuePane.tsx
+msgctxt "button that resumes all transfers"
+msgid "Resume"
+msgstr "继续"
+
 #: src/pages/Schedules/ScheduleRow.tsx
 #: src/pages/Watchers/WatcherRow.tsx
 msgid "Resume {name}"
@@ -7184,6 +7196,10 @@ msgstr "恢复“{name}”"
 #: src/pages/Settings/StartupGroup.tsx
 msgid "Resume after logout or restart"
 msgstr "注销或重启后恢复运行"
+
+#: src/components/transfers/PauseButton.tsx
+msgid "Resume transfers"
+msgstr "继续传输"
 
 #. Button: merges a watcher's two folders again, as its first sync did.
 #. Merges a watcher's two folders again, as its first sync did.
@@ -7211,6 +7227,7 @@ msgstr "重试"
 
 #: src/components/list/ListWindow.tsx
 #: src/components/transfers/DonePane.tsx
+#: src/components/transfers/QueuePane.tsx
 #: src/pages/History/HistoryList.tsx
 #: src/pages/History/TransferDetails.tsx
 #: src/pages/MobileRemoteControl/index.tsx
@@ -7426,10 +7443,6 @@ msgstr "已运行"
 #: src/pages/Guides/guides.ts
 msgid "Running mounts are listed on the Mount page, in the menu bar or tray icon’s menu under **Mounts**, and at the top of the launcher. Each has **Open** and **Unmount**."
 msgstr "正在运行的挂载会列在“挂载”页面、菜单栏或托盘图标菜单的**挂载**下，以及启动器顶部。每个挂载都有**打开**和**卸载**。"
-
-#: src/pages/History/HistoryList.tsx
-msgid "Running now"
-msgstr "正在运行"
 
 #: src/pages/Guides/guides.ts
 msgid "Running serves are listed on the Serve page, in the menu bar or tray icon’s menu under **Serves**, and in the launcher, each with **Stop**."
@@ -7995,10 +8008,6 @@ msgstr "将**挂载点**设为一个空文件夹。Rclone UI 会推荐一个，�
 msgid "Set the address and port to listen on before you start."
 msgstr "开始前，请设置要监听的地址和端口。"
 
-#: src/components/TransferQueue.tsx
-msgid "Set up a queue…"
-msgstr "设置队列…"
-
 #: src/pages/Notifications/TargetRow.tsx
 msgid "Set up mail server"
 msgstr "设置邮件服务器"
@@ -8111,13 +8120,9 @@ msgstr "把远程存储显示为这台电脑上的文件夹，让任何应用都
 msgid "Show a remote as a folder on this computer."
 msgstr "把远程存储显示为这台电脑上的文件夹。"
 
-#: src/pages/Commander/TransfersBar.tsx
-msgid "Show activity"
-msgstr "显示活动"
-
-#: src/components/TransferQueue.tsx
-msgid "Show details"
-msgstr "查看详情"
+#: src/components/transfers/TransfersPanel.tsx
+msgid "Show at the bottom"
+msgstr "显示在底部"
 
 #: src/components/navigator/FilePanel.tsx
 msgid "Show disk usage"
@@ -8139,13 +8144,13 @@ msgstr "在面板中显示"
 msgid "Show more"
 msgstr "显示更多"
 
+#: src/components/transfers/TransfersPanel.tsx
+msgid "Show on the right"
+msgstr "显示在右侧"
+
 #: src/components/transfers/DonePane.tsx
 msgid "Show one action"
 msgstr "仅显示一种操作"
-
-#: src/pages/Commander/TransfersBar.tsx
-msgid "Show progress"
-msgstr "查看进度"
 
 #: src/components/navigator/PlacesMenu.tsx
 msgid "Show the files and folders whose names start with a dot."
@@ -8164,6 +8169,10 @@ msgstr "显示令牌"
 #: src/pages/Templates/index.tsx
 msgid "Show transfer"
 msgstr "查看传输"
+
+#: src/pages/Commander/TransfersBar.tsx
+msgid "Show transfers"
+msgstr "显示传输列表"
 
 #: src/components/navigator/useFileNavigation.ts
 msgid "Showing the first {count} entries"
@@ -8264,10 +8273,6 @@ msgctxt "file type"
 msgid "Spreadsheet"
 msgstr "电子表格"
 
-#: src/pages/History/rows.tsx
-msgid "Start #{seq} now"
-msgstr "立即开始 #{seq}"
-
 #: src/pages/History/HistoryList.tsx
 msgid "Start a copy, a sync or another operation."
 msgstr "开始一次复制、同步或其他操作。"
@@ -8327,9 +8332,7 @@ msgstr "开始移动"
 msgid "Start next"
 msgstr "下一个开始"
 
-#: src/components/TransferQueue.tsx
 #: src/components/transfers/menu.ts
-#: src/pages/History/rows.tsx
 msgid "Start now"
 msgstr "立即开始"
 
@@ -8357,6 +8360,10 @@ msgstr "开始同步"
 #: src/pages/Notifications/NotificationTargetDrawer.tsx
 msgid "Start the bot first"
 msgstr "请先启动机器人"
+
+#: src/components/transfers/PauseButton.tsx
+msgid "Start what is waiting."
+msgstr "开始等待中的项目。"
 
 #. When a transfer started: "Started Today 21:14", "Started Mon 09:30".
 #: src/pages/History/TransferDetails.tsx
@@ -8449,13 +8456,13 @@ msgstr "步骤"
 #. Button: stops a running serve.
 #. Button: stops the running transfer.
 #: src/components/navigator/DiskUsageDrawer.tsx
-#: src/components/TransferQueue.tsx
 #: src/pages/History/TransferDetails.tsx
 #: src/pages/Serve/running.tsx
 msgid "Stop"
 msgstr "停止"
 
 #: src/components/transfers/menu.ts
+#: src/components/transfers/QueuePane.tsx
 msgctxt "button on a running transfer"
 msgid "Stop"
 msgstr "停止"
@@ -8487,6 +8494,10 @@ msgstr "停止服务"
 #: src/components/navigator/DiskUsageDrawer.tsx
 msgid "Stop the scan or wait for it to end to delete."
 msgstr "停止扫描或等扫描结束后才能删除。"
+
+#: src/components/transfers/QueuePane.tsx
+msgid "Stop this transfer?"
+msgstr "停止此传输？"
 
 #: src/pages/History/TransferDetails.tsx
 msgid "Stop transfer"
@@ -8579,6 +8590,10 @@ msgstr "将 {from} 同步到 {destination}"
 #: src/components/operation/summary.ts
 msgid "Sync {what} to {place}"
 msgstr "将 {what} 同步到 {place}"
+
+#: src/components/transfers/QueuePane.tsx
+msgid "Sync #{seq} keeps going. rclone can't pause it between files."
+msgstr "同步 #{seq} 仍在进行。rclone 无法在文件之间暂停它。"
 
 #: src/pages/Guides/guides.ts
 msgid "Sync and Bisync work on the contents. Syncing `~/Desktop/Trip` to `gdrive:Photos/Trip` makes `gdrive:Photos/Trip` match it."
@@ -8958,8 +8973,8 @@ msgid "The options of {remote} aren't valid JSON"
 msgstr "{remote} 的选项不是有效的 JSON"
 
 #: src/pages/Settings/TransfersGroup.tsx
-msgid "The others wait their turn, and History lets you reorder them. Deletes, renames and cleanups never wait. Lowering this stops none that run."
-msgstr "其余传输按顺序等待，可在“历史记录”中调整顺序。删除、重命名和清理操作无需等待。调低此值不会停止正在运行的传输。"
+msgid "The others wait their turn, and the transfer list lets you reorder them. Deletes, renames and cleanups never wait. Lowering this stops none that run."
+msgstr "其余传输排队等待，可在传输列表中调整顺序。删除、重命名和清理从不等待。调低此值不会停止正在进行的传输。"
 
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "The password has been saved in the system keychain."
@@ -9466,9 +9481,13 @@ msgstr "使用 S3 API 的工具可以连接到它。"
 msgid "transfer"
 msgstr "传输"
 
-#: src/pages/Commander/TransfersBar.tsx
-msgid "Transfer progress"
-msgstr "传输进度"
+#: src/pages/Settings/TransfersGroup.tsx
+msgid "Transfer list in Commander"
+msgstr "Commander 中的传输列表"
+
+#: src/components/transfers/TransfersPanel.tsx
+msgid "Transfer list options"
+msgstr "传输列表选项"
 
 #: src/pages/Commander/TransfersBar.tsx
 msgid "Transfer started"
@@ -9497,6 +9516,7 @@ msgid "transfers"
 msgstr "传输任务"
 
 #: src/components/transfers/DonePane.tsx
+#: src/components/transfers/TransfersPanel.tsx
 #: src/pages/Settings/sections.tsx
 msgid "Transfers"
 msgstr "传输"
@@ -9649,8 +9669,6 @@ msgstr "已展开行"
 msgid "Unix machines can mount it, which is handy on macOS."
 msgstr "Unix 系统可以挂载它，在 macOS 上很方便。"
 
-#. A file whose name is not known.
-#: src/pages/Commander/TransfersBar.tsx
 #: src/pages/MobileRemoteControl/index.tsx
 msgid "Unknown"
 msgstr "未知"
@@ -9662,7 +9680,7 @@ msgid "Unknown"
 msgstr "未知"
 
 #: src/components/StopAllButton.tsx
-#: src/components/TransferQueue.tsx
+#: src/components/transfers/act.ts
 #: src/pages/History/TransferDetails.tsx
 #: src/pages/Notifications/NotificationTargetDrawer.tsx
 #: src/pages/Notifications/TargetRow.tsx
@@ -9824,10 +9842,6 @@ msgstr "在历史记录中查看"
 #: src/pages/Wizard/flow.ts
 msgid "Visitors get a web page that lists the files."
 msgstr "访问者会看到一个列出文件的网页。"
-
-#: src/pages/Commander/TransfersBar.tsx
-msgid "Waiting"
-msgstr "等待中"
 
 #: src/components/transfers/rows.ts
 msgctxt "state of a queued item"

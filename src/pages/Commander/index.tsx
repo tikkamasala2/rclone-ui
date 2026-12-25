@@ -1,9 +1,18 @@
 import { cn } from '@heroui/react'
 import { t } from '@lingui/core/macro'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Group, Panel, Separator } from 'react-resizable-panels'
+import {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+    useSyncExternalStore,
+} from 'react'
+import { Group, Panel, Separator, useGroupRef } from 'react-resizable-panels'
 import { coreError, reportError } from '../../../lib/errors'
 import { formOf } from '../../../lib/operations'
+import { usePref } from '../../../lib/prefs'
 import {
     clipboard,
     currentWindow,
@@ -15,7 +24,8 @@ import {
     save,
 } from '../../../lib/shell'
 import { track } from '../../../lib/telemetry'
-import { startTransfer } from '../../../lib/transfers'
+import { openHistory, startTransfer } from '../../../lib/transfers'
+import { SURFACE } from '../../components/look/Panel'
 import {
     BatchRenameDrawer,
     CompareDrawer,
@@ -37,6 +47,7 @@ import { usePeekKey } from '../../components/navigator/peek'
 import type { Entry, SelectItem, Sort } from '../../components/navigator/types'
 import { BY_NAME, panelFolder, placeOf } from '../../components/navigator/utils'
 import { toastSuccess } from '../../components/toast'
+import TransfersPanel, { type Placement } from '../../components/transfers/TransfersPanel'
 import { usePageQuery } from '../../route'
 import Intro from './Intro'
 import OperationDialog from './OperationDialog'
@@ -53,6 +64,17 @@ import {
 import TransfersBar, { useActivityTip } from './TransfersBar'
 
 const SAVE_SCROLL_AFTER = 250
+
+/** The sidebar's share of the width, in percent, until the user drags it. */
+const SIDEBAR_SHARE = 28
+
+/** Below this width, a sidebar would squeeze the file panels. */
+const SIDEBAR_FROM = 1100
+
+function onResize(change: () => void) {
+    window.addEventListener('resize', change)
+    return () => window.removeEventListener('resize', change)
+}
 
 type Side = 'left' | 'right'
 
@@ -158,6 +180,24 @@ function useSnapshot() {
     }, [])
 
     return { opening, tracked, setTracked, barOpen, setBarOpen, moved, sorted, selected, scrolled }
+}
+
+/** The bar between two panels, which shows where to drag. */
+function Split() {
+    return (
+        <Separator className="relative w-4 group/split outline-hidden">
+            <span
+                aria-hidden={true}
+                className={cn(
+                    'absolute w-1 h-10 -translate-x-1/2 -translate-y-1/2 rounded-full left-1/2 top-1/2',
+                    'bg-default-300 opacity-0 transition-[opacity,background-color,height] duration-150',
+                    'group-data-[separator=hover]/split:opacity-100 group-data-[separator=focus]/split:opacity-100',
+                    'group-data-[separator=active]/split:opacity-100 group-data-[separator=active]/split:bg-primary group-data-[separator=active]/split:h-16',
+                    'group-data-[separator=focus]/split:bg-primary'
+                )}
+            />
+        </Separator>
+    )
 }
 
 export default function Commander() {
@@ -410,10 +450,60 @@ export default function Commander() {
 
     usePeekKey()
 
+    const [placement, setPlacement] = usePref('transfersPlacement')
+    const roomy = useSyncExternalStore(onResize, () => window.innerWidth >= SIDEBAR_FROM)
+    const sidebar = memory.barOpen && roomy && placement !== 'bottom'
+    const place = useCallback(
+        (next: Placement) => {
+            setPlacement(next).catch((error: unknown) =>
+                reportError(error, { title: t`Couldn't save the setting` })
+            )
+        },
+        [setPlacement]
+    )
+    const showFolder = useCallback(
+        (folder: string) =>
+            (active === 'left' ? leftPanelRef : rightPanelRef).current?.openPath(folder),
+        [active]
+    )
+    const { setBarOpen } = memory
+    // A panel added later would take half, and one removed would leave its width to its
+    // neighbour: the sidebar gets its own width, and the file panels keep their ratio.
+    const groupRef = useGroupRef()
+    const shares = useRef({ sidebar: SIDEBAR_SHARE, left: 0.5 })
+    useLayoutEffect(() => {
+        // After the group has taken in the change.
+        const frame = requestAnimationFrame(() => {
+            const taken = sidebar ? shares.current.sidebar : 0
+            const left = (100 - taken) * shares.current.left
+            groupRef.current?.setLayout({
+                left,
+                right: 100 - taken - left,
+                ...(sidebar && { transfers: taken }),
+            })
+        })
+        return () => cancelAnimationFrame(frame)
+    }, [sidebar, groupRef])
+    const transfers = (className: string, underBar = false) => (
+        <TransfersPanel
+            underBar={underBar}
+            onShow={showFolder}
+            onDetails={openHistory}
+            onRetry={openHistory}
+            placement={placement}
+            onPlace={place}
+            onClose={() => setBarOpen(false)}
+            className={className}
+        />
+    )
+
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (isDeleteKey(e, platform() === 'macos')) {
-                if (keyIsTaken(e.target)) return
+                // In the transfer list the key is about its rows, never about files.
+                if (keyIsTaken(e.target) || (e.target as Element).closest?.('[data-transfers]')) {
+                    return
+                }
                 e.preventDefault()
                 ;(active === 'left' ? leftPanelRef : rightPanelRef).current?.deleteSelection()
                 return
@@ -497,30 +587,51 @@ export default function Commander() {
 
     return (
         <div className="flex flex-col w-screen h-screen overflow-hidden">
-            <Group orientation="horizontal" className="flex-1 min-h-0">
-                <Panel defaultSize={50} minSize={25}>
+            <Group
+                groupRef={groupRef}
+                orientation="horizontal"
+                className="flex-1 min-h-0"
+                onLayoutChanged={(layout, { isUserInteraction }) => {
+                    if (!isUserInteraction) return
+                    shares.current = {
+                        sidebar: layout.transfers || shares.current.sidebar,
+                        left: layout.left / (layout.left + layout.right),
+                    }
+                }}
+            >
+                <Panel id="left" defaultSize={50} minSize={25}>
                     {panel('left')}
                 </Panel>
-                <Separator className="relative w-4 group/split outline-hidden">
-                    <span
-                        aria-hidden={true}
-                        className={cn(
-                            'absolute w-1 h-10 -translate-x-1/2 -translate-y-1/2 rounded-full left-1/2 top-1/2',
-                            'bg-default-300 opacity-0 transition-[opacity,background-color,height] duration-150',
-                            'group-data-[separator=hover]/split:opacity-100 group-data-[separator=focus]/split:opacity-100',
-                            'group-data-[separator=active]/split:opacity-100 group-data-[separator=active]/split:bg-primary group-data-[separator=active]/split:h-16',
-                            'group-data-[separator=focus]/split:bg-primary'
-                        )}
-                    />
-                </Separator>
-                <Panel defaultSize={50} minSize={25}>
+                <Split />
+                <Panel id="right" defaultSize={50} minSize={25}>
                     {panel('right')}
                 </Panel>
+                {sidebar && (
+                    <>
+                        <Split />
+                        <Panel
+                            id="transfers"
+                            defaultSize={`${SIDEBAR_SHARE}%`}
+                            minSize={280}
+                            maxSize="50%"
+                            groupResizeBehavior="preserve-pixel-size"
+                        >
+                            <div className="h-full pt-2 pr-2 pb-2">
+                                <div
+                                    className={cn('flex flex-col h-full overflow-hidden', SURFACE)}
+                                >
+                                    {transfers('flex-1')}
+                                </div>
+                            </div>
+                        </Panel>
+                    </>
+                )}
             </Group>
 
             <TransfersBar
                 trackedIds={trackedIds}
                 isExpanded={memory.barOpen}
+                isSidebar={roomy && placement !== 'bottom'}
                 onExpandedChange={memory.setBarOpen}
                 onOpenCompare={() => {
                     setCompareOpen(true)
@@ -530,7 +641,9 @@ export default function Commander() {
                 onOpenBatchRename={handleOpenBatchRename}
                 renameDisabledReason={renameDisabledReason}
                 renameCount={renameSel.length}
-            />
+            >
+                {!sidebar && transfers('h-full', true)}
+            </TransfersBar>
 
             <CompareDrawer
                 isOpen={compareOpen}

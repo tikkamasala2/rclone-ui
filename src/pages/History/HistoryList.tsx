@@ -10,25 +10,21 @@ import {
 import { plural, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { ArrowsRotate as ArrowsRotateIcon, Plus as PlusIcon } from '@zappicon/react'
-import { useId, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { formatErrorMessage, onErrorDialog } from '../../../lib/errors'
 import type { OperationName } from '../../../lib/operations'
 import { openWindow, platform } from '../../../lib/shell'
-import { useActiveTransfers, useLiveNumbers } from '../../../lib/transfers'
-import { matches } from '../../../lib/transfers/ended'
-import { inRunningOrder } from '../../../lib/transfers/queue'
+import { useActiveTransfers } from '../../../lib/transfers'
 import EmptyState from '../../components/EmptyState'
 import { Steps } from '../../components/list/ListWindow'
 import { toneButton } from '../../components/look/buttons'
 import { IconTile } from '../../components/look/IconTile'
 import { WindowHeader } from '../../components/look/WindowHeader'
 import StopAllButton from '../../components/StopAllButton'
-import { QueueHint, useTransferMenu } from '../../components/TransferQueue'
-import DonePane, { type DonePaneHandle } from '../../components/transfers/DonePane'
+import { WIDE_AT } from '../../components/transfers/columns'
+import type { DonePaneHandle } from '../../components/transfers/DonePane'
+import TransfersPanel from '../../components/transfers/TransfersPanel'
 import { WINDOWS } from '../../routes'
-import { operationLabel } from './describe'
-import { RunningRow, toRow } from './rows'
-import { readShown } from './shown'
 
 const LOOK = WINDOWS.history
 
@@ -40,25 +36,6 @@ export default function HistoryList({
     onRetry: (id: string) => void
 }) {
     const { transfers: active, query: activeQuery } = useActiveTransfers()
-    const progress = useLiveNumbers()
-    const [search, setSearch] = useState(() => readShown().search.trim())
-    const runningId = useId()
-
-    const runningRows = useMemo(
-        () =>
-            active
-                .filter((transfer) => matches(transfer, search, operationLabel(transfer.operation)))
-                .sort(inRunningOrder)
-                .map((transfer) => toRow(transfer, progress[transfer.id] ?? transfer.live)),
-        [active, search, progress]
-    )
-    const transferMenu = useTransferMenu(active, onSelect)
-
-    // While the past list is scrolled, the rows above it keep their height, so that a transfer
-    // that ends doesn't move it.
-    const running = useRef<HTMLElement>(null)
-    const [held, setHeld] = useState<number | null>(null)
-
     const done = useRef<DonePaneHandle>(null)
     const [refreshing, setRefreshing] = useState(false)
     const refresh = async () => {
@@ -69,12 +46,22 @@ export default function HistoryList({
             setRefreshing(false)
         }
     }
+    const rootRef = useRef<HTMLDivElement>(null)
+    const [wide, setWide] = useState(true)
+    useLayoutEffect(() => {
+        const root = rootRef.current
+        if (!root) return
+        const observer = new ResizeObserver(([entry]) => {
+            if (entry.contentRect.width > 0) setWide(entry.contentRect.width >= WIDE_AT)
+        })
+        observer.observe(root)
+        return () => observer.disconnect()
+    }, [])
 
     const count = active.length
-    const showRunning = held === null ? runningRows.length > 0 : held > 0
 
     return (
-        <div className="flex flex-col flex-1 min-h-0">
+        <div ref={rootRef} className="flex flex-col flex-1 min-h-0">
             <div className="px-4 pt-3 pb-2 shrink-0 max-sm:px-2">
                 <WindowHeader
                     look={LOOK}
@@ -107,36 +94,6 @@ export default function HistoryList({
                 />
             </div>
 
-            {showRunning && (
-                <section
-                    ref={running}
-                    aria-labelledby={runningId}
-                    className="@container flex flex-col max-h-[40%] px-2.5 pb-2 mb-2 overflow-y-auto border-b shrink-0 border-divider"
-                    style={held === null ? undefined : { height: held }}
-                >
-                    <div className="flex items-center justify-between min-h-8 px-2.5 gap-2 shrink-0">
-                        <h2 id={runningId} className="text-xs font-semibold text-default-500">
-                            <Trans>Running now</Trans>{' '}
-                            <span className="font-normal tabular-nums text-default-400">
-                                {runningRows.length}
-                            </span>
-                        </h2>
-                        <StopAllButton transfers={active} />
-                    </div>
-                    <QueueHint transfers={active} />
-                    <ul className="flex flex-col">
-                        {runningRows.map((row) => (
-                            <li key={row.id}>
-                                <RunningRow
-                                    row={row}
-                                    onSelect={onSelect}
-                                    onMenu={transferMenu.open}
-                                />
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            )}
             {activeQuery.isError && (
                 <div className="flex items-center justify-center gap-3 px-4 pb-2 text-sm">
                     <p className="text-danger">{formatErrorMessage(activeQuery.error)}</p>
@@ -152,22 +109,17 @@ export default function HistoryList({
                 </div>
             )}
 
-            <div
-                className="flex flex-col flex-1 min-h-0 pb-2"
-                onScrollCapture={(event) => {
-                    const { scrollTop } = event.target as Element
-                    if (scrollTop === 0) setHeld(null)
-                    else if (held === null) {
-                        setHeld(running.current?.getBoundingClientRect().height ?? 0)
-                    }
-                }}
-            >
-                <DonePane
-                    ref={done}
-                    className="flex-1"
+            {/* The first tab depends on whether anything is open. */}
+            {!activeQuery.isPending && (
+                <TransfersPanel
+                    className="flex-1 pb-2"
+                    wide={wide}
+                    initialTab={count > 0 ? 'queue' : 'done'}
+                    doneRef={done}
                     onDetails={onSelect}
                     onRetry={onRetry}
-                    onSearch={setSearch}
+                    onShow={showFolder}
+                    actions={<StopAllButton transfers={active} />}
                     empty={
                         count === 0 && activeQuery.isSuccess ? (
                             // Centred, and scrolled from its top when it is taller than the window.
@@ -186,9 +138,14 @@ export default function HistoryList({
                         ) : undefined
                     }
                 />
-            </div>
-            {transferMenu.menu}
+            )}
         </div>
+    )
+}
+
+function showFolder(folder: string) {
+    openWindow(`/commander?path=${encodeURIComponent(folder)}`).catch(
+        onErrorDialog(t`Couldn't open the window`)
     )
 }
 

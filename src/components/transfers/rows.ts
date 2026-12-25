@@ -204,9 +204,11 @@ export function groupTitle(group: QueueGroup): string {
 export function groupProgress(group: QueueGroup, roomy: boolean): string {
     const share = `${formatNumber(group.done)}/${formatNumber(group.total)}`
     const held = group.held
-    if (!roomy || held === 0) return share
-    const paused = plural(held, { one: '# paused', other: '# paused' })
-    return `${share} · ${paused}`
+    if (!roomy) return share
+    if (held > 0) return `${share} · ${plural(held, { one: '# paused', other: '# paused' })}`
+    if (group.queuePosition === 0) return share
+    const queued = t({ message: 'Queued', context: 'state of a transfer' })
+    return `${share} · ${queued}`
 }
 
 /** Whether rclone runs the transfer as a whole, so that it can't be paused. */
@@ -221,9 +223,14 @@ export type Line =
     | { kind: 'history'; key: string; item: HistoryItem }
     | { kind: 'end'; key: 'end' }
 
+/** Whether a row has its own buttons to pause and order it. */
+const isQueued = (item: QueueItem) =>
+    item.movable && (item.state === 'waiting' || item.state === 'held')
+
 /**
  * The queue's lines: each transfer's header and then its items, in the order of `groups`. There
- * is no header for a single transfer with a single item. While more items are to be loaded, the
+ * is no header for a single transfer whose single item still waits: a running one needs the
+ * header's Stop. While more items are to be loaded, the
  * headers stop at the last transfer that has one.
  */
 export function queueLines(
@@ -233,7 +240,9 @@ export function queueLines(
     complete: boolean
 ): Line[] {
     const lineOf = (item: QueueItem): Line => ({ kind: 'item', key: itemKey(item), item })
-    if (groups.length === 1 && groups[0].total <= 1 && items.length <= 1) return items.map(lineOf)
+    if (groups.length === 1 && groups[0].total <= 1 && items.length <= 1 && items.every(isQueued)) {
+        return items.map(lineOf)
+    }
     const of = new Map<string, QueueItem[]>()
     for (const item of items) {
         const list = of.get(item.transfer)

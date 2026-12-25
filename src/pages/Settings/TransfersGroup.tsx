@@ -1,7 +1,9 @@
 import { Select, SelectItem } from '@heroui/react'
 import { t } from '@lingui/core/macro'
 import { useId } from 'react'
+import { onErrorDialog } from '../../../lib/errors'
 import { formatNumber } from '../../../lib/format'
+import { usePref, usePrefsLoaded } from '../../../lib/prefs'
 import { type Patch, saveSettings, useSettings } from '../../../lib/settings'
 import { SettingRow, SettingsGroup } from './SettingsGroup'
 import { SECTIONS } from './sections'
@@ -16,7 +18,7 @@ export default function TransfersGroup() {
         <SettingsGroup id="transfers" {...SECTIONS.transfers}>
             <CountRow
                 title={t`Transfers running at once`}
-                description={t`The others wait their turn, and History lets you reorder them. Deletes, renames and cleanups never wait. Lowering this stops none that run.`}
+                description={t`The others wait their turn, and the transfer list lets you reorder them. Deletes, renames and cleanups never wait. Lowering this stops none that run.`}
                 value={settings?.transfers.maxActive}
                 choices={AT_ONCE}
                 zero={t`Unlimited`}
@@ -33,7 +35,39 @@ export default function TransfersGroup() {
                 })}
                 patch={(filesAtOnce) => ({ filesAtOnce })}
             />
+            <PlacementRow />
         </SettingsGroup>
+    )
+}
+
+function PlacementRow() {
+    const titleId = useId()
+    const loaded = usePrefsLoaded()
+    const [placement, setPlacement] = usePref('transfersPlacement')
+    return (
+        <SettingRow
+            title={t`Transfer list in Commander`}
+            titleId={titleId}
+            description={t`A narrow window always shows it at the bottom.`}
+        >
+            <Select
+                aria-labelledby={titleId}
+                size="sm"
+                className="w-40"
+                isDisabled={!loaded}
+                selectedKeys={[placement]}
+                disallowEmptySelection={true}
+                onSelectionChange={(keys) => {
+                    const picked = [...keys][0]
+                    if (picked !== 'right' && picked !== 'bottom') return
+                    setPlacement(picked).catch(onErrorDialog(t`Couldn't save the setting`))
+                }}
+                data-focus-visible="false"
+            >
+                <SelectItem key="right">{t`On the right`}</SelectItem>
+                <SelectItem key="bottom">{t`At the bottom`}</SelectItem>
+            </Select>
+        </SettingRow>
     )
 }
 

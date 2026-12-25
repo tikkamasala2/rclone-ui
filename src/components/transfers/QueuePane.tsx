@@ -1,0 +1,202 @@
+/** What the open transfers still have to do, and what the user can change about it. */
+import { Button, cn } from '@heroui/react'
+import { plural, t } from '@lingui/core/macro'
+import { Trans } from '@lingui/react/macro'
+import { Pause as PauseIcon } from '@zappicon/react'
+import { useMemo } from 'react'
+import { formatErrorMessage, onErrorDialog } from '../../../lib/errors'
+import { ask, clipboard } from '../../../lib/shell'
+import {
+    holdItems,
+    type ItemRef,
+    prioritizeItems,
+    setTransfersPaused,
+    skipItems,
+    startItemsNow,
+    stopTransfer,
+    useLiveNumbers,
+    usePending,
+    useQueueState,
+} from '../../../lib/transfers'
+import { folderOf, plainPath } from '../../../lib/transfers/history'
+import { toastSuccess } from '../toast'
+import { changeQueue } from './act'
+import type { Command } from './menu'
+import type { QueueGroup, QueueItem } from './rows'
+import { withLive } from './summary'
+import TransferTable from './TransferTable'
+
+/** Does what a menu entry or button asks, for items or whole transfers. */
+function change(command: Command, refs: ItemRef[]) {
+    switch (command) {
+        case 'startNext':
+            return changeQueue(() => prioritizeItems(refs, 'top'))
+        case 'up':
+        case 'down':
+        case 'bottom':
+            return changeQueue(() => prioritizeItems(refs, command))
+        case 'startNow':
+            return changeQueue(() => startItemsNow(refs))
+        case 'pause':
+        case 'resume':
+            return changeQueue(() => holdItems(refs, command === 'pause'))
+        case 'remove':
+            return changeQueue(() => skipItems(refs))
+        default:
+            return
+    }
+}
+
+/** A stop takes what waits with it, so it asks first when there is any. */
+async function stop(group: QueueGroup) {
+    const left = group.waiting + group.held
+    if (left > 0) {
+        const confirmed = await ask(
+            plural(left, {
+                one: "This stops the transfer. # waiting item won't be started.",
+                other: "This stops the transfer. # waiting items won't be started.",
+            }),
+            {
+                title: t`Stop this transfer?`,
+                kind: 'warning',
+                okLabel: t({ message: 'Stop', context: 'button on a running transfer' }),
+                destructive: true,
+            }
+        )
+        if (!confirmed) return
+    }
+    await changeQueue(() => stopTransfer(group.transfer))
+}
+
+export default function QueuePane({
+    onShow,
+    onDetails,
+    className,
+}: {
+    /** Shows a folder in a file panel. */
+    onShow: (folder: string) => void
+    onDetails: (transfer: string) => void
+    className?: string
+}) {
+    const { items, groups, total, query } = usePending()
+    const { queue } = useQueueState()
+    const live = useLiveNumbers()
+
+    const queued = groups as QueueGroup[]
+    const rows = useMemo(
+        () =>
+            withLive(items, queued, live).map((item) => ({
+                ...item,
+                source: plainPath(item.source),
+                destination: plainPath(item.destination),
+            })),
+        [items, queued, live]
+    )
+    const shownGroups = useMemo(
+        () => queued.map((g) => ({ ...g, destination: plainPath(g.destination) })),
+        [queued]
+    )
+
+    const onItemCommand = (command: Command, chosen: QueueItem[]) => {
+        const [first] = chosen
+        if (command === 'details') onDetails(first.transfer)
+        else if (command === 'show') onShow(folderOf(first.source))
+        else if (command === 'copyPath') {
+            clipboard
+                .setText(first.source)
+                .then(() => toastSuccess(t`Path copied`))
+                .catch(onErrorDialog(t`Couldn't copy the path`))
+        } else {
+            change(
+                command,
+                chosen.map(({ transfer, item }) => ({ transfer, item }))
+            )
+        }
+    }
+    const onGroupCommand = (command: Command, group: QueueGroup) => {
+        if (command === 'details') onDetails(group.transfer)
+        else if (command === 'stop') stop(group)
+        else change(command, [{ transfer: group.transfer, item: '' }])
+    }
+
+    const more = () => {
+        if (query.hasNextPage && !query.isFetching && !query.isError) query.fetchNextPage()
+    }
+
+    return (
+        <div className={cn('flex flex-col min-w-0 min-h-0', className)}>
+            {queue?.paused && (
+                <Notice>
+                    <PauseIcon className="size-3.5 shrink-0" variant="filled" aria-hidden={true} />
+                    <p className="flex-1 min-w-0 text-pretty">
+                        <Trans>Paused. New transfers wait.</Trans>
+                    </p>
+                    <NoticeButton onPress={() => changeQueue(() => setTransfersPaused(false))}>
+                        <Trans context="button that resumes all transfers">Resume</Trans>
+                    </NoticeButton>
+                </Notice>
+            )}
+            {queue?.paused &&
+                queue.unpausable.map(({ id, seq }) => (
+                    <Notice key={id}>
+                        <p className="flex-1 min-w-0 text-pretty">
+                            <Trans>
+                                Sync #{seq} keeps going. rclone can't pause it between files.
+                            </Trans>
+                        </p>
+                        <NoticeButton onPress={() => changeQueue(() => stopTransfer(id))}>
+                            <Trans context="button on a running transfer">Stop</Trans>
+                        </NoticeButton>
+                    </Notice>
+                ))}
+            {query.isError && (
+                <div className="flex items-center justify-center gap-3 px-3 py-2 text-xs">
+                    <p className="text-danger wrap-anywhere">{formatErrorMessage(query.error)}</p>
+                    <Button size="sm" variant="flat" onPress={() => query.refetch()}>
+                        <Trans>Retry</Trans>
+                    </Button>
+                </div>
+            )}
+            {!query.isPending && (
+                <TransferTable
+                    view="queue"
+                    label={t`Pending transfers`}
+                    items={rows}
+                    groups={shownGroups}
+                    total={total}
+                    onItemCommand={onItemCommand}
+                    onGroupCommand={onGroupCommand}
+                    onEndReached={more}
+                    emptyHint={t`Drag files from one panel onto the other to copy or move them.`}
+                    className="flex-1"
+                />
+            )}
+        </div>
+    )
+}
+
+function Notice({ children }: { children: React.ReactNode }) {
+    return (
+        <div
+            role="status"
+            className="flex items-center min-h-9 gap-2 px-3 py-1 text-xs border-b shrink-0 border-divider bg-warning/10 text-warning-700 dark:text-warning-500"
+        >
+            {children}
+        </div>
+    )
+}
+
+function NoticeButton({ children, onPress }: { children: React.ReactNode; onPress: () => void }) {
+    return (
+        <Button
+            size="sm"
+            variant="flat"
+            color="warning"
+            className="h-6 min-w-0 px-2.5 text-xs font-medium shrink-0"
+            onPress={onPress}
+            data-focus-visible="false"
+        >
+            {children}
+        </Button>
+    )
+}
