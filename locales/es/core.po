@@ -188,6 +188,12 @@ msgstr[0] "Se interrumpió una transferencia."
 msgstr[1] "Se interrumpieron %d transferencias."
 
 #: app/quit.go
+msgid "%d waiting item is kept for next time."
+msgid_plural "%d waiting items are kept for next time."
+msgstr[0] "Se guarda %d elemento en espera para la próxima vez."
+msgstr[1] "Se guardan %d elementos en espera para la próxima vez."
+
+#: app/quit.go
 msgid "%d watcher"
 msgid_plural "%d watchers"
 msgstr[0] "tu observador"
@@ -746,6 +752,11 @@ msgstr "Acceso al bus de sesión, para el icono de la bandeja del sistema"
 msgid "Access to your autostart folder, to start when you log in"
 msgstr "Acceso a tu carpeta de inicio automático, para abrirse al iniciar sesión"
 
+#. A column of the exported list of pending items: copy, move, sync…
+#: core/transfers/export.go
+msgid "Action"
+msgstr "Acción"
+
 #. A hint at the launcher's foot, after its key: it lists the row's actions.
 #: app/launcher/launcher.go
 msgid "Actions"
@@ -1049,6 +1060,10 @@ msgstr "Limpieza de %s iniciada."
 msgid "Close Window"
 msgstr "Cerrar ventana"
 
+#: core/services.go
+msgid "Comes back paused. Files in progress start over."
+msgstr "Volverá en pausa. Los archivos en curso empiezan de nuevo."
+
 #. The app's two-pane file manager.
 #: app/launcher/engine/providers/navigation.go
 #: app/windows/titles.go
@@ -1201,10 +1216,10 @@ msgstr "No se pudo conectar con Filen: %v"
 msgid "Couldn't connect to the server. Check the internet connection. (%s)"
 msgstr "No se pudo conectar con el servidor. Comprueba la conexión a internet. (%s)"
 
-#. Why a transfer that was running before an update failed. The value is the reason.
+#. Why a transfer that was open when the app closed failed at the next start. The value is the reason.
 #: core/transfers/service.go
-msgid "Couldn't start again after the update: %v"
-msgstr "No se pudo reanudar después de la actualización: %v"
+msgid "Couldn't start again: %v"
+msgstr "No se pudo volver a iniciar: %v"
 
 #: core/favorites/service.go
 msgid "Couldn’t update the favorite %s: %s is already a favorite."
@@ -1267,6 +1282,10 @@ msgstr "Eliminación terminada"
 #: core/templates/service.go
 msgid "Delete: %s"
 msgstr "Eliminar: %s"
+
+#: core/transfers/export.go
+msgid "Destination"
+msgstr "Destino"
 
 #: core/operations/mount.go
 msgid "Destination and source are required"
@@ -1573,6 +1592,11 @@ msgstr "Historial (%d en curso · %d%%)"
 msgid "History (%d running)"
 msgstr "Historial (%d en curso)"
 
+#. The state of an item in the exported list.
+#: core/transfers/export.go
+msgid "In progress"
+msgstr "En curso"
+
 #: core/operations/builders.go
 msgid "Include rules are not supported with multiple sources"
 msgstr "Las reglas de inclusión no se admiten con varios orígenes"
@@ -1604,6 +1628,11 @@ msgstr "Lanzador"
 #: app/launcher/engine/providers/navigation.go
 msgid "Learn more about what you can do with Rclone UI."
 msgstr "Descubre qué puedes hacer con Rclone UI."
+
+#. The state of a folder in the exported list, while its files are being listed.
+#: core/transfers/export.go
+msgid "Listing"
+msgstr "Listando"
 
 #: app/launcher/launcher.go
 msgid "Loading…"
@@ -2063,6 +2092,11 @@ msgstr "Pegar"
 #: app/menus/menus.go
 msgid "Paste and Match Style"
 msgstr "Pegar y adaptar estilo"
+
+#. The state of an item in the exported list.
+#: core/transfers/export.go
+msgid "Paused"
+msgstr "En pausa"
 
 #: core/browse/api.go
 msgid "Pick an entry inside the folder."
@@ -2583,6 +2617,11 @@ msgstr "Mostrar transferencias"
 msgid "Show all configured remotes."
 msgstr "Muestra todos los remotos configurados."
 
+#. A column of the exported list of pending items: the size in bytes.
+#: core/transfers/export.go
+msgid "Size (bytes)"
+msgstr "Tamaño (bytes)"
+
 #: app/updateflow.go
 msgid "Skip This Version"
 msgstr "Omitir esta versión"
@@ -2594,6 +2633,10 @@ msgstr "Ya hay otro programa escuchando en %s."
 #: core/mounts/mounts.go
 msgid "Something is already mounted at %s."
 msgstr "Ya hay algo montado en %s."
+
+#: core/transfers/export.go
+msgid "Source"
+msgstr "Origen"
 
 #: core/operations/describe.go
 msgid "Source does not exist, %s is missing"
@@ -2627,6 +2670,11 @@ msgstr "Iniciando"
 #: core/services.go
 msgid "Starts again after an update."
 msgstr "Se reanuda después de la actualización."
+
+#. A column of the exported list of pending items: waiting, paused, in progress.
+#: core/transfers/export.go
+msgid "State"
+msgstr "Estado"
 
 #. The action that stops a serve.
 #: app/launcher/engine/providers/running.go
@@ -3298,8 +3346,10 @@ msgstr "Al remoto de tipo %s. Pulsa Tab para abrir sus subcarpetas."
 msgid "Toggle Full Screen"
 msgstr "Alternar pantalla completa"
 
+#. A column of the exported list of pending items: the transfer's number.
 #. A transfer whose operation has no name.
 #: app/launcher/engine/providers/running.go
+#: core/transfers/export.go
 msgid "Transfer"
 msgstr "Transferencia"
 
@@ -3438,6 +3488,11 @@ msgstr "Usa una velocidad como 10M (10 MiB/s), o una de subida y otra de descarg
 #: app/launcher/engine/providers/navigation.go
 msgid "Use rclone from your phone."
 msgstr "Usa rclone desde el teléfono."
+
+#. The state of an item in the exported list.
+#: core/transfers/export.go
+msgid "Waiting"
+msgstr "En espera"
 
 #. A notification event, and the title of its notification.
 #. A watcher's failure: its name, and the error.

@@ -403,6 +403,14 @@ msgstr ""
 msgid "{free} free of {total}"
 msgstr ""
 
+#: src/components/transfers/QueuePane.tsx
+msgid "{fromLastTime, plural, one {# item from last time won't be transferred.} other {# items from last time won't be transferred.}}"
+msgstr ""
+
+#: src/components/transfers/QueuePane.tsx
+msgid "{fromLastTime, plural, one {# item from last time.} other {# items from last time.}}"
+msgstr ""
+
 #. The time a transfer still needs, in hours and minutes.
 #: src/components/transfers/summary.ts
 msgid "{h} h {min} min left"
@@ -820,6 +828,10 @@ msgstr ""
 
 #: src/pages/Wizard/flow.ts
 msgid "A file is deleted. From a folder, only the files inside are deleted, and the folders stay."
+msgstr ""
+
+#: src/components/transfers/QueuePane.tsx
+msgid "A file that was in progress starts over."
 msgstr ""
 
 #: src/pages/downloadFilename.ts
@@ -2275,6 +2287,10 @@ msgstr ""
 msgid "Couldn't download"
 msgstr ""
 
+#: src/components/transfers/TransfersPanel.tsx
+msgid "Couldn't export the list"
+msgstr ""
+
 #: src/pages/Templates/TemplateDrawer.tsx
 msgid "Couldn't load rclone's options"
 msgstr ""
@@ -3399,6 +3415,10 @@ msgstr ""
 
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "Export Config"
+msgstr ""
+
+#: src/components/transfers/TransfersPanel.tsx
+msgid "Export list…"
 msgstr ""
 
 #: src/pages/Templates/index.tsx
@@ -6912,6 +6932,7 @@ msgstr ""
 #. Button: forgets the config's saved password.
 #. Button: takes the option out of the group.
 #: src/components/OptionChip.tsx
+#: src/components/transfers/QueuePane.tsx
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "Remove"
 msgstr ""
@@ -6943,6 +6964,10 @@ msgstr ""
 
 #: src/components/transfers/menu.ts
 msgid "Remove from queue"
+msgstr ""
+
+#: src/components/transfers/QueuePane.tsx
+msgid "Remove from the queue?"
 msgstr ""
 
 #: src/pages/Settings/BandwidthRow.tsx
@@ -7251,6 +7276,11 @@ msgstr ""
 #: src/components/transfers/PauseButton.tsx
 #: src/components/transfers/QueuePane.tsx
 msgctxt "button that resumes all transfers"
+msgid "Resume"
+msgstr ""
+
+#: src/components/transfers/QueuePane.tsx
+msgctxt "button that resumes the transfers from last time"
 msgid "Resume"
 msgstr ""
 

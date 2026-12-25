@@ -403,6 +403,14 @@ msgstr "{found, plural, one {Searching… # match} other {Searching… # matches
 msgid "{free} free of {total}"
 msgstr "{free} free of {total}"
 
+#: src/components/transfers/QueuePane.tsx
+msgid "{fromLastTime, plural, one {# item from last time won't be transferred.} other {# items from last time won't be transferred.}}"
+msgstr "{fromLastTime, plural, one {# item from last time won't be transferred.} other {# items from last time won't be transferred.}}"
+
+#: src/components/transfers/QueuePane.tsx
+msgid "{fromLastTime, plural, one {# item from last time.} other {# items from last time.}}"
+msgstr "{fromLastTime, plural, one {# item from last time.} other {# items from last time.}}"
+
 #. The time a transfer still needs, in hours and minutes.
 #: src/components/transfers/summary.ts
 msgid "{h} h {min} min left"
@@ -823,6 +831,10 @@ msgstr "A dry run simulates the operation without changing anything."
 #: src/pages/Wizard/flow.ts
 msgid "A file is deleted. From a folder, only the files inside are deleted, and the folders stay."
 msgstr "A file is deleted. From a folder, only the files inside are deleted, and the folders stay."
+
+#: src/components/transfers/QueuePane.tsx
+msgid "A file that was in progress starts over."
+msgstr "A file that was in progress starts over."
 
 #: src/pages/downloadFilename.ts
 msgid "A filename cannot contain / or \\"
@@ -2277,6 +2289,10 @@ msgstr "Couldn't delete the launcher history: {reason}"
 msgid "Couldn't download"
 msgstr "Couldn't download"
 
+#: src/components/transfers/TransfersPanel.tsx
+msgid "Couldn't export the list"
+msgstr "Couldn't export the list"
+
 #: src/pages/Templates/TemplateDrawer.tsx
 msgid "Couldn't load rclone's options"
 msgstr "Couldn't load rclone's options"
@@ -3402,6 +3418,10 @@ msgstr "Export"
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "Export Config"
 msgstr "Export Config"
+
+#: src/components/transfers/TransfersPanel.tsx
+msgid "Export list…"
+msgstr "Export list…"
 
 #: src/pages/Templates/index.tsx
 msgid "Export Templates"
@@ -6916,6 +6936,7 @@ msgstr "Remotes are saved in rclone’s own config file, which the rclone comman
 #. Button: forgets the config's saved password.
 #. Button: takes the option out of the group.
 #: src/components/OptionChip.tsx
+#: src/components/transfers/QueuePane.tsx
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "Remove"
 msgstr "Remove"
@@ -6948,6 +6969,10 @@ msgstr "Remove from favorites"
 #: src/components/transfers/menu.ts
 msgid "Remove from queue"
 msgstr "Remove from queue"
+
+#: src/components/transfers/QueuePane.tsx
+msgid "Remove from the queue?"
+msgstr "Remove from the queue?"
 
 #: src/pages/Settings/BandwidthRow.tsx
 msgid "Remove limit"
@@ -7255,6 +7280,11 @@ msgstr "Resume"
 #: src/components/transfers/PauseButton.tsx
 #: src/components/transfers/QueuePane.tsx
 msgctxt "button that resumes all transfers"
+msgid "Resume"
+msgstr "Resume"
+
+#: src/components/transfers/QueuePane.tsx
+msgctxt "button that resumes the transfers from last time"
 msgid "Resume"
 msgstr "Resume"
 

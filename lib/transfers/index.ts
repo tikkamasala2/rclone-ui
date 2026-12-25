@@ -95,6 +95,11 @@ export async function startItemsNow(refs: ItemRef[]): Promise<Transfers.Changed>
     return api.StartItems(refs)
 }
 
+/** What the open transfers still have to do, as CSV. */
+export async function exportPending(): Promise<Transfers.Export> {
+    return api.ExportPending()
+}
+
 /** Puts removed items back, while their transfer is open. */
 export async function unskipItems(refs: ItemRef[]): Promise<Transfers.Changed> {
     return api.Unskip(refs)

@@ -63,8 +63,9 @@ func TestSplitKilledChild(t *testing.T) {
 }
 
 // After a kill in the middle of a split folder, the next start says that the transfer was
-// interrupted and runs nothing of it. The source is whole, the files at the destination are, and
-// History lists the ones that were recorded. Copying again takes the rest.
+// interrupted, and puts back what was left of it without running any of it. The source is whole,
+// the files at the destination are, and History lists the ones that were recorded. Resuming takes
+// the rest.
 func TestSplitAfterAKill(t *testing.T) {
 	dir := filepath.ToSlash(t.TempDir())
 	for i := range 8 {
@@ -102,8 +103,13 @@ func TestSplitAfterAKill(t *testing.T) {
 	if err != nil || tr.State != StateInterrupted || tr.EndedAt == nil {
 		t.Fatal(tr.State, err)
 	}
-	if active, err := s.Active(ctx); err != nil || len(active) != 0 {
-		t.Fatal("something runs again", active, err)
+	active, err := s.Active(ctx)
+	if err != nil || len(active) != 1 || active[0].State != StateQueued || active[0].RetryOf != id {
+		t.Fatal("not one waiting transfer", active, err)
+	}
+	time.Sleep(1500 * time.Millisecond)
+	if g := s.Pending(PendingQuery{}).Groups; len(g) != 1 || !g[0].Restored || !g[0].WholeHeld || s.Queue().Running != 0 {
+		t.Fatalf("%+v", g)
 	}
 	files, err := s.Files(ctx, id, FilesQuery{Outcome: OutcomeTransferred})
 	if err != nil || files.Total < 3 {
@@ -128,8 +134,8 @@ func TestSplitAfterAKill(t *testing.T) {
 		}
 		whole++
 	}
-	again, err := s.Start(ctx, Spec{Origin: page, Form: operations.Form{Operation: operations.OperationCopy}, Plan: killPlan(dir)})
-	if err != nil {
+	again := Started{ID: active[0].ID}
+	if _, err := s.Hold([]ItemRef{{Transfer: again.ID}}, false); err != nil {
 		t.Fatal(err)
 	}
 	deadline, cancel := context.WithTimeout(ctx, 30*time.Second)

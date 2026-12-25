@@ -301,7 +301,7 @@ func (f *updateFlow) install(ctx context.Context, o *offer) {
 	}
 	f.u.launcher.Suspend()
 	// i18n: The title of the dialog that asks before an update stops what is running.
-	if !f.u.confirmStop(ctx, i18n.T("Update"), i18n.T("Update and Restart")) {
+	if !f.u.confirmStop(ctx, i18n.T("Update"), i18n.T("Update and Restart"), nil) {
 		f.u.launcher.Resume()
 		art.Remove()
 		f.state(UpdateState{Phase: "idle"})

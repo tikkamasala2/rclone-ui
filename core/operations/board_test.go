@@ -339,8 +339,13 @@ func TestBoardState(t *testing.T) {
 	if got := itemIDs(again); !reflect.DeepEqual(got, []string{"5", "1", "2", "4", "0", "3"}) {
 		t.Errorf("order %v", got)
 	}
-	if c := again.Counts(); c.Waiting != 3 || c.Held != 1 || c.Done != 1 || c.Skipped != 1 || !again.State().Restored {
+	// Restored, what waits counts as held until it is resumed, which leaves the hold of one item.
+	if c := again.Counts(); c.Waiting != 0 || c.Held != 4 || c.Done != 1 || c.Skipped != 1 || !again.State().Restored || !again.Idle() {
 		t.Errorf("%+v", c)
+	}
+	again.Hold([]string{""}, false)
+	if c := again.Counts(); c.Waiting != 3 || c.Held != 1 || again.State().Restored || again.Idle() {
+		t.Errorf("resumed: %+v", c)
 	}
 	state.V = 2
 	other := NewBoard(boardPlan(6))

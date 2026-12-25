@@ -403,6 +403,14 @@ msgstr "{found, plural, other {正在搜索… # 个匹配项}}"
 msgid "{free} free of {total}"
 msgstr "{free} 可用，共 {total}"
 
+#: src/components/transfers/QueuePane.tsx
+msgid "{fromLastTime, plural, one {# item from last time won't be transferred.} other {# items from last time won't be transferred.}}"
+msgstr "{fromLastTime, plural, other {上次遗留的 # 项将不会传输。}}"
+
+#: src/components/transfers/QueuePane.tsx
+msgid "{fromLastTime, plural, one {# item from last time.} other {# items from last time.}}"
+msgstr "{fromLastTime, plural, other {上次遗留 # 项。}}"
+
 #. The time a transfer still needs, in hours and minutes.
 #: src/components/transfers/summary.ts
 msgid "{h} h {min} min left"
@@ -823,6 +831,10 @@ msgstr "试运行会模拟操作，不更改任何内容。"
 #: src/pages/Wizard/flow.ts
 msgid "A file is deleted. From a folder, only the files inside are deleted, and the folders stay."
 msgstr "选择文件时，删除该文件；选择文件夹时，只删除其中的文件，文件夹会保留。"
+
+#: src/components/transfers/QueuePane.tsx
+msgid "A file that was in progress starts over."
+msgstr "正在传输的文件会从头开始。"
 
 #: src/pages/downloadFilename.ts
 msgid "A filename cannot contain / or \\"
@@ -2277,6 +2289,10 @@ msgstr "无法删除启动器历史记录：{reason}"
 msgid "Couldn't download"
 msgstr "下载失败"
 
+#: src/components/transfers/TransfersPanel.tsx
+msgid "Couldn't export the list"
+msgstr "无法导出列表"
+
 #: src/pages/Templates/TemplateDrawer.tsx
 msgid "Couldn't load rclone's options"
 msgstr "无法加载 rclone 的选项"
@@ -3402,6 +3418,10 @@ msgstr "导出"
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "Export Config"
 msgstr "导出配置"
+
+#: src/components/transfers/TransfersPanel.tsx
+msgid "Export list…"
+msgstr "导出列表…"
 
 #: src/pages/Templates/index.tsx
 msgid "Export Templates"
@@ -6916,6 +6936,7 @@ msgstr "远程存储保存在 rclone 自己的配置文件中，终端里的 rcl
 #. Button: forgets the config's saved password.
 #. Button: takes the option out of the group.
 #: src/components/OptionChip.tsx
+#: src/components/transfers/QueuePane.tsx
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "Remove"
 msgstr "移除"
@@ -6948,6 +6969,10 @@ msgstr "从收藏中移除"
 #: src/components/transfers/menu.ts
 msgid "Remove from queue"
 msgstr "从队列中移除"
+
+#: src/components/transfers/QueuePane.tsx
+msgid "Remove from the queue?"
+msgstr "从队列中移除？"
 
 #: src/pages/Settings/BandwidthRow.tsx
 msgid "Remove limit"
@@ -7255,6 +7280,11 @@ msgstr "继续"
 #: src/components/transfers/PauseButton.tsx
 #: src/components/transfers/QueuePane.tsx
 msgctxt "button that resumes all transfers"
+msgid "Resume"
+msgstr "继续"
+
+#: src/components/transfers/QueuePane.tsx
+msgctxt "button that resumes the transfers from last time"
 msgid "Resume"
 msgstr "继续"
 

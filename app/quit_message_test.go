@@ -41,3 +41,24 @@ func TestQuitMessage(t *testing.T) {
 		}
 	}
 }
+
+// What a quit keeps isn't listed as stopped, and the items that wait are said to be kept.
+func TestQuitMessageSaysWhatIsKept(t *testing.T) {
+	b := core.BusyList{
+		Items: []core.BusyItem{
+			{Kind: "transfer", Label: "Copy /a → /b", Detail: "Starts again after an update.", Quit: "Comes back paused. Files in progress start over."},
+			{Kind: "transfer", Label: "Copy /c → /d", Stays: true},
+		},
+		Running: core.Running{Transfers: 2}, Waiting: 27,
+	}
+	want := "A transfer will be stopped:\n\n• Copy /a → /b (Comes back paused. Files in progress start over.)\n\n" +
+		"27 waiting items are kept for next time."
+	if got := quitMessage(b, 0, 0); got != want {
+		t.Errorf("got %q", got)
+	}
+	b.Items = b.Items[1:]
+	b.Running.Transfers = 1
+	if got := quitMessage(b, 0, 0); got != "" {
+		t.Errorf("got %q", got)
+	}
+}

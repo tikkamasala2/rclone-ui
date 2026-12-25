@@ -33,6 +33,8 @@ type pending struct {
 	free bool
 	// board holds the items that the transfer has to do.
 	board *operations.Board
+	// saved is the board's state as it was last kept. Guarded by Service.mu.
+	saved string
 }
 
 // unlimited reports whether p only deletes, renames or cleans up, whoever asked for it. None of
@@ -178,7 +180,9 @@ func (s *Service) promote(change func() []*pending) {
 	}
 	for i, p := range refused {
 		s.refused(p.ctx, p.rw, p.seq, causes[i])
-		s.release()
+		if !p.free {
+			s.release()
+		}
 	}
 }
 
@@ -339,6 +343,7 @@ func (s *Service) Move(id string, to QueueMove) error {
 		return ErrNotWaiting
 	}
 	if moved {
+		s.keep(context.Background())
 		// Every waiting transfer's place is read again with it.
 		s.changed(id, StateQueued, p.rw.operation, p.rw.sources, p.rw.destination)
 	}
@@ -362,6 +367,7 @@ func (s *Service) StartNow(id string) error {
 	})
 	switch {
 	case found:
+		s.keep(context.Background())
 		return nil
 	case s.stopping.Load():
 		return ErrShuttingDown

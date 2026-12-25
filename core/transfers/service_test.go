@@ -552,7 +552,7 @@ func TestRecover(t *testing.T) {
 		t.Error("an unmarked interrupted transfer, or an old one, came back")
 	}
 	if tr := f.get("1005-ffffff"); tr.State != StateFailed ||
-		tr.Error != "Couldn't start again after the update: the transfer's plan is of version 99; this version of the app runs version 1" {
+		tr.Error != "Couldn't start again: the transfer's plan is of version 99; this version of the app runs version 1" {
 		t.Errorf("a newer build's: %s %q", tr.State, tr.Error)
 	}
 	if err := f.s.Recover(f.ctx, 6000); err != nil {
@@ -967,7 +967,7 @@ func TestRecoverSaysARefusedResume(t *testing.T) {
 	if err := f.s.Recover(ctx, 5000); err != nil {
 		t.Fatal(err)
 	}
-	why := "Couldn't start again after the update: the transfer's plan: ‘no_such_option’ is not an rclone option"
+	why := "Couldn't start again: the transfer's plan: ‘no_such_option’ is not an rclone option"
 	if tr := f.get("3000-aaaaaa"); tr.State != StateFailed || tr.Error != why || tr.Resume {
 		t.Fatalf("%s %q resume %v, want failed with why", tr.State, tr.Error, tr.Resume)
 	}
@@ -1012,7 +1012,7 @@ func TestRecoverSaysAResumeThatFailsAtOnce(t *testing.T) {
 	if err := f.db.R.QueryRow(`SELECT id FROM transfers WHERE retry_of = '3000-aaaaaa'`).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
-	if tr := f.get(id); tr.State != StateFailed {
+	if tr := f.wait(id); tr.State != StateFailed {
 		t.Fatalf("the resume %s, want failed", tr.State)
 	}
 

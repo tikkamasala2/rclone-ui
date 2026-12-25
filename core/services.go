@@ -305,15 +305,21 @@ type BusyItem struct {
 	ID     string
 	Label  string
 	Detail string
+	// Stays is set for a waiting transfer that a quit keeps as it is, so it loses nothing, and
+	// Quit is what the quit dialog says of a running one that it keeps.
+	Stays bool
+	Quit  string
 }
 
 type BusyList struct {
 	Items   []BusyItem
 	Running Running
+	// Waiting counts the items that a quit keeps for next time.
+	Waiting int
 }
 
 func (c *Core) Busy(ctx context.Context) BusyList {
-	items := c.busyTransfers(ctx)
+	items, waiting := c.busyTransfers(ctx)
 	items = append(items, c.busyChildren(ctx)...)
 	items = append(items, c.busyTunnel()...)
 	var r Running
@@ -329,7 +335,7 @@ func (c *Core) Busy(ctx context.Context) BusyList {
 			r.Tunnel = true
 		}
 	}
-	return BusyList{Items: items, Running: r}
+	return BusyList{Items: items, Running: r, Waiting: waiting}
 }
 
 type Running struct {
@@ -388,12 +394,13 @@ func (c *Core) KeepsRunning(ctx context.Context) Kept {
 	return k
 }
 
-func (c *Core) busyTransfers(ctx context.Context) []BusyItem {
+func (c *Core) busyTransfers(ctx context.Context) ([]BusyItem, int) {
 	active, err := c.transfers.Active(ctx)
 	if err != nil {
 		logs.Logger(logs.CompTransfers, "").WarnContext(ctx, "reading the running transfers", "error", err)
-		return nil
+		return nil, 0
 	}
+	kept, waiting := c.transfers.Kept(), 0
 	items := make([]BusyItem, 0, len(active))
 	for _, tr := range active {
 		name, sources := transfers.OperationName(tr.Operation), strings.Join(tr.Sources, ", ")
@@ -402,9 +409,17 @@ func (c *Core) busyTransfers(ctx context.Context) []BusyItem {
 			// i18n: A running transfer in a list: its operation's name ("Sync"), its sources, and where they go.
 			label = i18n.T("%[1]s %[2]s → %[3]s", name, sources, tr.Destination)
 		}
-		items = append(items, BusyItem{Kind: "transfer", ID: tr.ID, Label: label, Detail: busyDetail(tr)})
+		item := BusyItem{Kind: "transfer", ID: tr.ID, Label: label, Detail: busyDetail(tr)}
+		if k, ok := kept[tr.ID]; ok {
+			waiting += k.Items
+			item.Stays = !k.Started
+			if k.Started {
+				item.Quit = i18n.T("Comes back paused. Files in progress start over.")
+			}
+		}
+		items = append(items, item)
 	}
-	return items
+	return items, waiting
 }
 
 func busyDetail(tr transfers.Transfer) string {

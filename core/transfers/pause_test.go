@@ -212,10 +212,12 @@ func TestShutdownWhileIdleOrPaused(t *testing.T) {
 	if took := time.Since(began); took > 2*time.Second {
 		t.Errorf("took %v", took)
 	}
-	for _, st := range []Started{a, b} {
-		if tr := f.get(st.ID); tr.State != StateInterrupted || tr.EndedAt == nil {
-			t.Errorf("%s ended %v", tr.State, tr.EndedAt)
-		}
+	if tr := f.get(a.ID); tr.State != StateInterrupted || tr.EndedAt == nil {
+		t.Errorf("%s ended %v", tr.State, tr.EndedAt)
+	}
+	// The one that never started stays as it was.
+	if tr := f.get(b.ID); tr.State != StateQueued || tr.EndedAt != nil {
+		t.Errorf("%s ended %v", tr.State, tr.EndedAt)
 	}
 	if err := f.s.SetPaused(false); !errors.Is(err, ErrShuttingDown) {
 		t.Errorf("SetPaused = %v", err)
@@ -333,6 +335,13 @@ func TestResumeLeavesOutRemovedItems(t *testing.T) {
 	next := New(Options{DB: f.db, Bus: f.bus, Notifier: f.notes, Run: f.s.run})
 	t.Cleanup(func() { next.Shutdown(context.Background(), false) })
 	if err := next.Recover(f.ctx, 0); err != nil {
+		t.Fatal(err)
+	}
+	// The pause came along.
+	if q := next.Queue(); !q.Paused || q.Waiting != 1 {
+		t.Fatalf("%+v", q)
+	}
+	if err := next.SetPaused(false); err != nil {
 		t.Fatal(err)
 	}
 	testutil.Eventually(t, 10*time.Second, "b copied", func() bool {

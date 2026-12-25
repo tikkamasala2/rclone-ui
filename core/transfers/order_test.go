@@ -210,13 +210,16 @@ func TestShutdownKeepsTheWaitingOrder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	slices.SortFunc(active, func(a, b Transfer) int { return int(a.Seq - b.Seq) })
-	var of []string
+	// The running one goes first, then the waiting ones as they were moved.
+	places := map[string]int{}
 	for _, tr := range active {
-		of = append(of, tr.RetryOf)
+		if tr.RetryOf == first.ID && tr.State != StateRunning {
+			t.Errorf("the running one is %s", tr.State)
+		}
+		places[tr.ID] = tr.QueuePosition
 	}
-	if want := []string{first.ID, third.ID, second.ID}; !slices.Equal(of, want) {
-		t.Errorf("resumed %v, want %v", of, want)
+	if places[third.ID] != 1 || places[second.ID] != 2 {
+		t.Errorf("places %v", places)
 	}
 	if _, ok, err := f.db.GetMeta(f.ctx, resumeOrderKey); ok || err != nil {
 		t.Errorf("the saved order is still there: %v %v", ok, err)

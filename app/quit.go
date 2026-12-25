@@ -102,12 +102,17 @@ func (u *ui) quit(force bool) {
 	u.exit()
 }
 
-func (u *ui) confirmStop(ctx context.Context, title, action string) bool {
+// confirmStop asks before a restart or an update stops what is busy. after says which: after an
+// update, transfers go on, and after a restart they come back paused, as after a quit.
+func (u *ui) confirmStop(ctx context.Context, title, action string, after func(core.BusyList) core.BusyList) bool {
 	c := u.theCore()
 	if c == nil {
 		return true
 	}
 	b := c.Busy(ctx)
+	if after != nil {
+		b = after(b)
+	}
 	if len(b.Items) == 0 {
 		return true
 	}
@@ -173,10 +178,32 @@ func capitalize(s string) string {
 	return string(unicode.ToUpper(r)) + s[n:]
 }
 
+// forQuit is what a quit stops of what is busy: a waiting transfer that is kept stays as it is.
+func forQuit(b core.BusyList) core.BusyList {
+	items := make([]core.BusyItem, 0, len(b.Items))
+	for _, it := range b.Items {
+		if it.Stays {
+			b.Running.Transfers--
+			continue
+		}
+		if it.Quit != "" {
+			it.Detail = it.Quit
+		}
+		items = append(items, it)
+	}
+	b.Items = items
+	return b
+}
+
 func quitMessage(b core.BusyList, watchers, schedules int) string {
 	var parts []string
+	b = forQuit(b)
 	if len(b.Items) > 0 {
 		parts = append(parts, busyMessage(b))
+		if b.Waiting > 0 {
+			parts = append(parts, i18n.N("%d waiting item is kept for next time.",
+				"%d waiting items are kept for next time.", b.Waiting, b.Waiting))
+		}
 	}
 	if kept := keptMessage(watchers, schedules); kept != "" {
 		parts = append(parts, kept)

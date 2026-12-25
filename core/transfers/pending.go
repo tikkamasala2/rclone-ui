@@ -107,7 +107,7 @@ var pendingStates = []operations.ItemState{
 	operations.ItemRunning, operations.ItemWaiting, operations.ItemHeld, operations.ItemListing,
 }
 
-// SetPaused pauses or resumes the queue. The pause is kept in memory only.
+// SetPaused pauses or resumes the queue, and keeps that over a restart.
 func (s *Service) SetPaused(on bool) error {
 	var ids []string
 	done := false
@@ -123,8 +123,13 @@ func (s *Service) SetPaused(on bool) error {
 	if !done {
 		return ErrShuttingDown
 	}
+	err := s.savePaused(context.Background())
+	s.keep(context.Background())
 	// Publish even with nothing open, so that every window reads the pause.
 	s.bus.Publish(bus.TransfersPending, bus.TransfersPendingData{IDs: append([]string{}, ids...)})
+	if err != nil {
+		return fmt.Errorf("keeping the pause: %w", err)
+	}
 	return nil
 }
 
@@ -246,7 +251,7 @@ func (s *Service) Pending(q PendingQuery) PendingPage {
 			Transfer: id, Seq: p.seq, Operation: p.rw.operation, Action: action,
 			Destination: p.rw.destination, Waiting: c.Waiting, Held: c.Held, Running: c.Running,
 			Done: done, Total: done + c.Waiting + c.Held + c.Running + c.Listing, Growing: c.Growing,
-			QueuePosition: places[id], WholeHeld: state.Whole && c.Waiting == 0, Restored: state.Restored,
+			QueuePosition: places[id], WholeHeld: (state.Whole || state.Restored) && c.Waiting == 0, Restored: state.Restored,
 			// A waiting transfer can be held whole, also one whose order can't change.
 			Pausable:      !p.free && (p.board.Holdable() || s.queue.has(id) && c.Waiting > 0),
 			RunningFolder: !p.free && p.board.Pauses() && p.board.RunningFolder(),
@@ -341,6 +346,7 @@ func (s *Service) act(refs []ItemRef, change func(p *pending, ids []string, n *C
 	if !done {
 		return Changed{}, ErrShuttingDown
 	}
+	s.keep(context.Background())
 	s.saidPending(touched)
 	return n, nil
 }

@@ -237,7 +237,9 @@ func (p Plan) runFolder(ctx context.Context, i int, id string, s Step, rec *Reco
 		return err
 	}
 	if !splittable(ctx, src, dst) {
-		board.Unsplit(id)
+		if !board.Unsplit(id) {
+			return errHeldBack
+		}
 		return p.transferDir(ctx, s, excepted(s, src), dst)
 	}
 	board.Open(id)
@@ -258,7 +260,7 @@ func (p Plan) runFolder(ctx context.Context, i int, id string, s Step, rec *Reco
 		rec.update(i, func(r *StepRecord) {
 			r.Partial, r.Removed, r.Emptied = partial, len(removed), emptied
 			if len(removed) > 0 {
-				r.Except = slices.Concat(s.Except, removed)
+				r.Except = slices.Compact(slices.Sorted(slices.Values(slices.Concat(s.Except, removed))))
 			}
 		})
 	}()

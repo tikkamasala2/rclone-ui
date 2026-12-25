@@ -195,7 +195,7 @@ func (s *SystemService) Quit() { go s.u.quit(false) }
 // first, and Relaunch returns false if they keep the app running.
 func (s *SystemService) Relaunch(ctx context.Context, open string) bool {
 	// i18n: The title and the button of the dialog that asks before a restart stops what is running.
-	if !s.u.confirmStop(ctx, i18n.T("Restart"), i18n.T("Restart")) {
+	if !s.u.confirmStop(ctx, i18n.T("Restart"), i18n.T("Restart"), forQuit) {
 		return false
 	}
 	go s.u.relaunch(open)

@@ -89,8 +89,12 @@ type BoardState struct {
 	Order []string `json:"order"`
 	Done  []int    `json:"done"`
 	// Whole is set while the whole transfer is held.
-	Whole    bool `json:"whole"`
+	Whole bool `json:"whole"`
+	// Restored is set on a transfer that came back after the app was closed: nothing of it starts
+	// until it is resumed, which leaves the holds of single items.
 	Restored bool `json:"restored"`
+	// Ran is set when the transfer had started before, so a move may have happened already.
+	Ran bool `json:"ran,omitempty"`
 }
 
 type boardItem struct {
@@ -146,9 +150,14 @@ type Board struct {
 	limit   int                   // slots, and 0 for no limit
 	paused  bool
 	whole   bool
-	// restored is only carried from Restore to State.
-	restored bool
-	movable  bool
+	// restored keeps everything from starting until the transfer is resumed, and ran is carried
+	// from Restore.
+	restored, ran bool
+	movable       bool
+	// rank is the place of each item in a restored order, for the files that are listed later,
+	// and ranked names the steps that such a file is in.
+	rank   map[string]int
+	ranked map[string]bool
 	// taken is set once Next has handed out an item.
 	taken bool
 	// exempt is set by IgnorePause, until the next pause.
@@ -239,7 +248,7 @@ func (b *Board) setLimit(n int) {
 func (b *Board) changed() {
 	// With nothing left pending, no hold is left of the whole transfer.
 	if len(b.pending) == 0 && len(b.folders) == 0 {
-		b.whole = false
+		b.whole, b.restored = false, false
 	}
 	close(b.wake)
 	b.wake = make(chan struct{})
@@ -271,7 +280,7 @@ func (b *Board) free() bool {
 // or the transfer held, and a folder that files were removed from waits until nothing else runs,
 // waits or is held, so that the removal can be undone until then.
 func (b *Board) finishable(f *boardFolder) bool {
-	if f.listing || f.open > 0 || f.finishing || b.whole {
+	if f.listing || f.open > 0 || f.finishing || b.whole || b.restored && !f.boost {
 		return false
 	}
 	if f.removals > 0 && b.busy() {
@@ -320,7 +329,7 @@ func (b *Board) claimable() (*boardItem, bool) {
 			}
 		}
 	}
-	if b.stopped() || !b.free() {
+	if b.restored || b.stopped() || !b.free() {
 		return nil, false
 	}
 	// A folder that only waits for its last pass takes the next slot.
@@ -336,6 +345,13 @@ func (b *Board) claimable() (*boardItem, bool) {
 	for _, it := range b.running {
 		if it.deciding {
 			listers++
+		}
+	}
+	// A folder with a file that had a place of its own is listed first, to give it that place.
+	for _, it := range b.pending {
+		if it.candidate && !b.noSplit && b.ranked[it.ID] && !it.claimed() && it.State == ItemWaiting &&
+			listers < listFolders && b.files < maxListed {
+			return it, false
 		}
 	}
 	for _, it := range b.pending {
@@ -425,6 +441,7 @@ func (b *Board) Settle(id string, err error) {
 	}
 	if f := it.of; f != nil {
 		delete(b.byID, id)
+		delete(b.rank, id)
 		// An order that Skip keeps may still hold the item.
 		it.Item.file, it.before = nil, nil
 		f.open--
@@ -454,15 +471,38 @@ func (b *Board) forget(f *boardFolder) {
 	slices.Sort(f.step.removed)
 }
 
-// Unsplit says that a step from Next runs as one.
-func (b *Board) Unsplit(id string) {
+// Unsplit says that a step from Next runs as one. It returns false, and puts the step back as
+// held, when files of it or the whole transfer are held: run as one, they would be copied.
+func (b *Board) Unsplit(id string) bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if it, ok := b.byID[id]; ok && it.deciding {
-		it.deciding, it.candidate = false, false
-		b.pending = without(b.pending, it)
-		b.changed()
+	it, ok := b.byID[id]
+	if !ok || !it.deciding {
+		return true
 	}
+	held := b.holdKept(it) || b.whole && !it.extra
+	it.deciding, it.candidate = false, false
+	if held {
+		it.State, it.extra = ItemHeld, false
+		b.running = without(b.running, it)
+	} else {
+		b.pending = without(b.pending, it)
+	}
+	b.changed()
+	return !held
+}
+
+// holdKept forgets the holds that Restore kept for files of the step it, and reports whether
+// there were any.
+func (b *Board) holdKept(it *boardItem) bool {
+	held := false
+	for id, state := range b.kept {
+		if step, _, _ := strings.Cut(id, "/"); step == it.ID && state == ItemHeld {
+			delete(b.kept, id)
+			held = true
+		}
+	}
+	return held
 }
 
 // Open says that a step from Next is split. It gives its slot back, and takes files until Listed.
@@ -524,15 +564,10 @@ func (b *Board) add(f *boardFolder, file Item, work *fileWork) bool {
 	if _, ok := b.byID[file.ID]; ok {
 		return false
 	}
-	switch b.kept[file.ID] {
-	case ItemSkipped:
-		delete(b.kept, file.ID)
-		f.step.removed = append(f.step.removed, work.remote)
-		f.removals++
-		f.files++
-		b.filesSkip++
+	if _, removed := slices.BinarySearch(f.step.removed, work.remote); removed {
 		return false
-	case ItemHeld:
+	}
+	if b.kept[file.ID] == ItemHeld {
 		delete(b.kept, file.ID)
 		file.State = ItemHeld
 	}
@@ -543,6 +578,12 @@ func (b *Board) add(f *boardFolder, file Item, work *fileWork) bool {
 	b.seq++
 	it := &boardItem{Item: file, seq: b.seq, of: f}
 	at := slices.Index(b.pending, f.step)
+	if r, ok := b.rank[file.ID]; ok {
+		at = slices.IndexFunc(b.pending, func(p *boardItem) bool {
+			other, ranked := b.rank[p.ID]
+			return !p.claimed() && (!ranked || other > r)
+		})
+	}
 	if at < 0 {
 		at = len(b.pending)
 	}
@@ -729,6 +770,34 @@ func (b *Board) Pauses() bool {
 	return !b.unpausable && !b.exempt
 }
 
+// liftRestored ends the wait of a restored transfer. It reports that nothing else is to be let
+// go: the items that were held one by one stay held while others can run.
+func (b *Board) liftRestored() bool {
+	if !b.restored {
+		return false
+	}
+	b.restored = false
+	return !b.whole && (slices.ContainsFunc(b.pending, func(it *boardItem) bool {
+		return !it.claimed() && it.State == ItemWaiting
+	}) || slices.ContainsFunc(b.folders, func(f *boardFolder) bool { return f.listing }))
+}
+
+// shown is the state that an item is listed and counted with. What waits for a restored transfer
+// to be resumed counts as held.
+func (b *Board) shown(it *boardItem) ItemState {
+	if b.restored && it.State == ItemWaiting && !it.start && !it.deciding {
+		return ItemHeld
+	}
+	return it.State
+}
+
+// Ran reports whether the board was restored from a transfer that had started.
+func (b *Board) Ran() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.ran
+}
+
 // pendingItem returns the item of id if it is still waiting or held.
 func (b *Board) pendingItem(id string) (*boardItem, bool) {
 	it, ok := b.byID[id]
@@ -756,6 +825,10 @@ func (b *Board) Hold(ids []string, on bool) (changed, gone []string) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	for _, id := range ids {
+		if id == "" && !on && b.liftRestored() {
+			changed = append(changed, id)
+			continue
+		}
 		if id == "" && b.movable && (b.holdable() || !on && b.open()) {
 			b.whole = on
 			if on {
@@ -789,6 +862,10 @@ func (b *Board) HoldWaiting(on bool) bool {
 	if b.taken || len(b.pending) == 0 {
 		return false
 	}
+	if !on && b.liftRestored() {
+		b.changed()
+		return true
+	}
 	b.whole = on
 	for _, it := range b.pending {
 		it.start = false
@@ -812,6 +889,7 @@ func (b *Board) Skip(ids []string) (changed, gone []string) {
 		}
 		it.was, it.before = it.State, before
 		it.State, it.start = ItemSkipped, false
+		delete(b.rank, id)
 		out[it] = true
 		changed = append(changed, id)
 		if f := it.of; f != nil {
@@ -844,6 +922,7 @@ func (b *Board) Move(ids []string, to string) (changed, gone []string) {
 		if it, ok := b.pendingItem(id); ok && b.movable && known {
 			picked[it] = true
 			changed = append(changed, id)
+			delete(b.rank, id)
 		} else {
 			gone = append(gone, id)
 		}
@@ -925,7 +1004,8 @@ func (b *Board) List(f Filter, offset, limit int) (items []Item, total int) {
 	needle := strings.ToLower(strings.TrimSpace(f.Search))
 	items = []Item{}
 	add := func(it *boardItem) {
-		if len(f.States) > 0 && !slices.Contains(f.States, it.State) {
+		state := b.shown(it)
+		if len(f.States) > 0 && !slices.Contains(f.States, state) {
 			return
 		}
 		if needle != "" && !slices.ContainsFunc([]string{it.Name, it.Source, it.Destination}, func(s string) bool {
@@ -935,7 +1015,7 @@ func (b *Board) List(f Filter, offset, limit int) (items []Item, total int) {
 		}
 		if total >= offset && (limit <= 0 || len(items) < limit) {
 			out := it.Item
-			out.file = nil
+			out.file, out.State = nil, state
 			items = append(items, out)
 		}
 		total++
@@ -955,7 +1035,7 @@ func (b *Board) List(f Filter, offset, limit int) (items []Item, total int) {
 			it := *folder.step
 			switch {
 			case folder.finishing:
-			case b.whole:
+			case b.whole || b.restored:
 				it.State = ItemHeld
 			case b.stopped():
 				it.State = ItemWaiting
@@ -998,7 +1078,8 @@ func (b *Board) Counts() Counts {
 		return max(it.Size, 0)
 	}
 	count := func(it *boardItem) {
-		switch it.State {
+		state := b.shown(it)
+		switch state {
 		case ItemWaiting:
 			c.Waiting++
 			c.WaitingBytes += bytes(it)
@@ -1070,7 +1151,7 @@ func (b *Board) State() BoardState {
 	defer b.mu.Unlock()
 	s := BoardState{
 		V: boardVersion, Held: []string{}, Skipped: []string{}, Order: []string{}, Done: []int{},
-		Whole: b.whole, Restored: b.restored,
+		Whole: b.whole, Restored: b.restored, Ran: b.ran,
 	}
 	held := func(it *boardItem) {
 		if it.State == ItemHeld {
@@ -1119,26 +1200,43 @@ func (b *Board) State() BoardState {
 			order = append(order, it)
 		}
 	}
+	// The restored places of files that aren't listed yet go between the others.
+	var unlisted []string
+	for id := range b.rank {
+		if _, _, isFile := strings.Cut(id, "/"); isFile && b.byID[id] == nil {
+			unlisted = append(unlisted, id)
+		}
+	}
+	slices.SortFunc(unlisted, func(x, y string) int { return b.rank[x] - b.rank[y] })
 	n := max(len(order)-1, 0)
 	for n > 0 && order[n-1].seq < order[n].seq {
 		n--
 	}
+	if len(unlisted) > 0 {
+		n = len(order)
+	}
 	for _, it := range order[:n] {
+		if r, ok := b.rank[it.ID]; ok {
+			for len(unlisted) > 0 && b.rank[unlisted[0]] < r {
+				s.Order, unlisted = append(s.Order, unlisted[0]), unlisted[1:]
+			}
+		}
 		s.Order = append(s.Order, it.ID)
 	}
+	s.Order = append(s.Order, unlisted...)
 	return s
 }
 
-// Restore takes on a kept state. It is for a new board, before Plan.Run. Ids that the plan
-// doesn't have are ignored, and so is a state of another version. The ids of files are applied
-// when the files are listed.
+// Restore takes on a kept state. It is for a new board, after KeepFolders and before Plan.Run.
+// Ids that the plan doesn't have are ignored, and so is a state of another version. The ids of
+// files are applied when the files are listed.
 func (b *Board) Restore(s BoardState) {
 	if s.V != boardVersion {
 		return
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.restored = s.Restored
+	b.restored, b.ran = s.Restored, s.Ran
 	for _, i := range s.Done {
 		if i >= 0 && i < len(b.steps) {
 			b.steps[i].State = ItemDone
@@ -1147,29 +1245,51 @@ func (b *Board) Restore(s BoardState) {
 	b.whole = s.Whole
 	set := func(ids []string, state ItemState) {
 		for _, id := range ids {
+			step, remote, isFile := strings.Cut(id, "/")
 			if it, ok := b.pendingItem(id); ok {
 				it.State = state
-			} else if step, _, isFile := strings.Cut(id, "/"); isFile && b.byID[step] != nil {
-				b.kept[id] = state
+			} else if it := b.byID[step]; isFile && it != nil {
+				if state == ItemSkipped {
+					it.removed = append(it.removed, remote)
+					b.filesSkip++
+				} else {
+					b.kept[id] = state
+				}
 			}
 		}
 	}
-	if !b.movable && s.Whole {
+	// A folder that may be split is listed under a whole hold, which holds what is found.
+	if s.Whole {
 		for _, it := range b.pending {
-			it.State = ItemHeld
+			if !it.candidate || b.noSplit {
+				it.State = ItemHeld
+			}
 		}
 	}
 	if b.movable {
 		set(s.Held, ItemHeld)
 		set(s.Skipped, ItemSkipped)
+		for _, it := range b.steps {
+			slices.Sort(it.removed)
+			it.removed = slices.Compact(it.removed)
+			// A folder that runs as one is held when any file of it was.
+			if (b.noSplit || !it.candidate) && b.holdKept(it) && it.State == ItemWaiting {
+				it.State = ItemHeld
+			}
+		}
 	}
 	b.pending = slices.DeleteFunc(b.pending, func(it *boardItem) bool {
 		return it.State != ItemWaiting && it.State != ItemHeld
 	})
 	if b.movable {
+		b.rank, b.ranked = map[string]int{}, map[string]bool{}
 		first := map[*boardItem]bool{}
 		var order []*boardItem
-		for _, id := range s.Order {
+		for at, id := range s.Order {
+			b.rank[id] = at
+			if step, _, isFile := strings.Cut(id, "/"); isFile {
+				b.ranked[step] = true
+			}
 			if it, ok := b.pendingItem(id); ok && !first[it] {
 				first[it] = true
 				order = append(order, it)

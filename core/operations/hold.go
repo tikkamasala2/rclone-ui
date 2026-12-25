@@ -11,7 +11,8 @@ func (b *Board) Holdable() bool {
 }
 
 func (b *Board) holdable() bool {
-	if !b.movable {
+	// A restored transfer that waits to be resumed has nothing that a pause would keep back.
+	if !b.movable || b.restored && !b.whole {
 		return false
 	}
 	// A step that runs and hasn't said yet whether it is split may turn out to be a folder that

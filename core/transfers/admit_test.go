@@ -272,9 +272,14 @@ func TestShutdownKeepsWaitingTransfers(t *testing.T) {
 	first := f.slow()
 	second, third := f.slow(), f.slow()
 	f.s.Shutdown(f.ctx, true)
+	// The running one ends, and the waiting ones stay as they are.
 	for _, st := range []Started{first, second, third} {
 		tr := f.get(st.ID)
-		if tr.State != StateInterrupted || tr.EndedAt == nil || !tr.Resume {
+		want := StateQueued
+		if st == first {
+			want = StateInterrupted
+		}
+		if tr.State != want || (tr.EndedAt == nil) != (want == StateQueued) || !tr.Resume {
 			t.Errorf("%s: %s ended %v resume %v", st.ID, tr.State, tr.EndedAt, tr.Resume)
 		}
 	}
@@ -293,17 +298,13 @@ func TestShutdownKeepsWaitingTransfers(t *testing.T) {
 	if err != nil || len(active) != 3 {
 		t.Fatalf("active %v: %v", active, err)
 	}
+	// The new row of the running one goes first, as it did before. The others keep their rows.
 	slices.SortFunc(active, func(a, b Transfer) int { return int(a.Seq - b.Seq) })
-	var of []string
-	var states []State
-	for _, tr := range active {
-		of, states = append(of, tr.RetryOf), append(states, tr.State)
+	if active[0].ID != second.ID || active[1].ID != third.ID || active[2].RetryOf != first.ID {
+		t.Errorf("resumed %s %s %s", active[0].ID, active[1].ID, active[2].RetryOf)
 	}
-	if !slices.Equal(of, []string{first.ID, second.ID, third.ID}) {
-		t.Errorf("resumed %v, want the order they were started in", of)
-	}
-	if !slices.Equal(states, []State{StateRunning, StateQueued, StateQueued}) {
-		t.Errorf("states %v", states)
+	if active[2].State != StateRunning || active[0].QueuePosition != 1 || active[1].QueuePosition != 2 {
+		t.Errorf("%+v", active)
 	}
 }
 

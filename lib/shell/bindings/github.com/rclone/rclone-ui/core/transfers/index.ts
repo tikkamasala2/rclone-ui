@@ -12,6 +12,7 @@ export {
     Detail,
     EndedPage,
     EndedQuery,
+    Export,
     File,
     FilesPage,
     GeneralError,

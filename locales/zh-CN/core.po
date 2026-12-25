@@ -164,6 +164,11 @@ msgid_plural "%d transfers were interrupted."
 msgstr[0] "有 %d 个传输被中断。"
 
 #: app/quit.go
+msgid "%d waiting item is kept for next time."
+msgid_plural "%d waiting items are kept for next time."
+msgstr[0] "%d 个等待中的项目会保留到下次。"
+
+#: app/quit.go
 msgid "%d watcher"
 msgid_plural "%d watchers"
 msgstr[0] "你的 %d 个监视器"
@@ -719,6 +724,11 @@ msgstr "会话总线的访问权限，用于系统托盘图标"
 msgid "Access to your autostart folder, to start when you log in"
 msgstr "自动启动文件夹的访问权限，用于登录时自动启动"
 
+#. A column of the exported list of pending items: copy, move, sync…
+#: core/transfers/export.go
+msgid "Action"
+msgstr "操作"
+
 #. A hint at the launcher's foot, after its key: it lists the row's actions.
 #: app/launcher/launcher.go
 msgid "Actions"
@@ -1015,6 +1025,10 @@ msgstr "已开始清理 %s。"
 msgid "Close Window"
 msgstr "关闭窗口"
 
+#: core/services.go
+msgid "Comes back paused. Files in progress start over."
+msgstr "下次启动时处于暂停状态。正在传输的文件会从头开始。"
+
 #. The app's two-pane file manager.
 #: app/launcher/engine/providers/navigation.go
 #: app/windows/titles.go
@@ -1167,10 +1181,10 @@ msgstr "无法连接 Filen：%v"
 msgid "Couldn't connect to the server. Check the internet connection. (%s)"
 msgstr "无法连接到服务器。请检查网络连接。（%s）"
 
-#. Why a transfer that was running before an update failed. The value is the reason.
+#. Why a transfer that was open when the app closed failed at the next start. The value is the reason.
 #: core/transfers/service.go
-msgid "Couldn't start again after the update: %v"
-msgstr "更新后无法重新开始：%v"
+msgid "Couldn't start again: %v"
+msgstr "无法重新开始：%v"
 
 #: core/favorites/service.go
 msgid "Couldn’t update the favorite %s: %s is already a favorite."
@@ -1233,6 +1247,10 @@ msgstr "删除已完成"
 #: core/templates/service.go
 msgid "Delete: %s"
 msgstr "删除：%s"
+
+#: core/transfers/export.go
+msgid "Destination"
+msgstr "目标"
 
 #: core/operations/mount.go
 msgid "Destination and source are required"
@@ -1539,6 +1557,11 @@ msgstr "历史记录（%d 个进行中 · %d%%）"
 msgid "History (%d running)"
 msgstr "历史记录（%d 个进行中）"
 
+#. The state of an item in the exported list.
+#: core/transfers/export.go
+msgid "In progress"
+msgstr "进行中"
+
 #: core/operations/builders.go
 msgid "Include rules are not supported with multiple sources"
 msgstr "有多个源时不支持包含规则"
@@ -1570,6 +1593,11 @@ msgstr "启动器"
 #: app/launcher/engine/providers/navigation.go
 msgid "Learn more about what you can do with Rclone UI."
 msgstr "进一步了解 Rclone UI 能帮你做什么。"
+
+#. The state of a folder in the exported list, while its files are being listed.
+#: core/transfers/export.go
+msgid "Listing"
+msgstr "正在列出"
 
 #: app/launcher/launcher.go
 msgid "Loading…"
@@ -2029,6 +2057,11 @@ msgstr "粘贴"
 #: app/menus/menus.go
 msgid "Paste and Match Style"
 msgstr "粘贴并匹配样式"
+
+#. The state of an item in the exported list.
+#: core/transfers/export.go
+msgid "Paused"
+msgstr "已暂停"
 
 #: core/browse/api.go
 msgid "Pick an entry inside the folder."
@@ -2546,6 +2579,11 @@ msgstr "显示传输"
 msgid "Show all configured remotes."
 msgstr "显示所有已配置的远程存储。"
 
+#. A column of the exported list of pending items: the size in bytes.
+#: core/transfers/export.go
+msgid "Size (bytes)"
+msgstr "大小（字节）"
+
 #: app/updateflow.go
 msgid "Skip This Version"
 msgstr "跳过此版本"
@@ -2557,6 +2595,10 @@ msgstr "已有其他程序在 %s 上监听。"
 #: core/mounts/mounts.go
 msgid "Something is already mounted at %s."
 msgstr "%s 上已挂载了其他内容。"
+
+#: core/transfers/export.go
+msgid "Source"
+msgstr "来源"
 
 #: core/operations/describe.go
 msgid "Source does not exist, %s is missing"
@@ -2590,6 +2632,11 @@ msgstr "正在启动"
 #: core/services.go
 msgid "Starts again after an update."
 msgstr "更新后会重新开始。"
+
+#. A column of the exported list of pending items: waiting, paused, in progress.
+#: core/transfers/export.go
+msgid "State"
+msgstr "状态"
 
 #. The action that stops a serve.
 #: app/launcher/engine/providers/running.go
@@ -3256,8 +3303,10 @@ msgstr "%s 类型的远程存储。按 Tab 可打开子文件夹。"
 msgid "Toggle Full Screen"
 msgstr "切换全屏"
 
+#. A column of the exported list of pending items: the transfer's number.
 #. A transfer whose operation has no name.
 #: app/launcher/engine/providers/running.go
+#: core/transfers/export.go
 msgid "Transfer"
 msgstr "传输"
 
@@ -3395,6 +3444,11 @@ msgstr "请输入速度，例如 10M（10 MiB/s），或分别输入上传和下
 #: app/launcher/engine/providers/navigation.go
 msgid "Use rclone from your phone."
 msgstr "在手机上使用 rclone。"
+
+#. The state of an item in the exported list.
+#: core/transfers/export.go
+msgid "Waiting"
+msgstr "等待中"
 
 #. A notification event, and the title of its notification.
 #. A watcher's failure: its name, and the error.

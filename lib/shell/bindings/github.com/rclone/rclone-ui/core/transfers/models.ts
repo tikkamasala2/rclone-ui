@@ -211,6 +211,34 @@ export class EndedQuery {
 }
 
 /**
+ * Export is the pending list as a CSV file, and how many items are in it.
+ */
+export class Export {
+    "text": string;
+    "count": number;
+
+    /** Creates a new Export instance. */
+    constructor($$source: Partial<Export> = {}) {
+        if (!("text" in $$source)) {
+            this["text"] = "";
+        }
+        if (!("count" in $$source)) {
+            this["count"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Export instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Export {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Export($$parsedSource as Partial<Export>);
+    }
+}
+
+/**
  * File is a file that a transfer has finished with.
  */
 export class File {

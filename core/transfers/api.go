@@ -246,6 +246,11 @@ func (a *API) Pending(ctx context.Context, q PendingQuery) (PendingPage, error) 
 	return late.Call(ctx, a.s, func(s *Service) (PendingPage, error) { return s.Pending(q), nil })
 }
 
+// ExportPending returns the pending list as CSV.
+func (a *API) ExportPending(ctx context.Context) (Export, error) {
+	return late.Call(ctx, a.s, func(s *Service) (Export, error) { return s.ExportPending() })
+}
+
 // Hold pauses items, or resumes them.
 func (a *API) Hold(ctx context.Context, refs []ItemRef, on bool) (Changed, error) {
 	return late.Call(ctx, a.s, func(s *Service) (Changed, error) { return s.Hold(refs, on) })

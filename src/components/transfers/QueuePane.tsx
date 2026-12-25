@@ -1,7 +1,7 @@
 /** What the open transfers still have to do, and what the user can change about it. */
 import { Button, closeToast, cn } from '@heroui/react'
 import { plural, t } from '@lingui/core/macro'
-import { Trans } from '@lingui/react/macro'
+import { Plural, Trans } from '@lingui/react/macro'
 import { Pause as PauseIcon } from '@zappicon/react'
 import { useEffect, useMemo, useState } from 'react'
 import { formatErrorMessage, onErrorDialog } from '../../../lib/errors'
@@ -162,6 +162,9 @@ export default function QueuePane({
     const live = useLiveNumbers()
 
     const queued = groups as QueueGroup[]
+    /** Came back after the app was closed, and waits to be resumed. */
+    const restored = queued.filter((g) => g.restored)
+    const fromLastTime = restored.reduce((n, g) => n + Math.max(g.total - g.done - g.running, 0), 0)
     const rows = useMemo(
         () =>
             withLive(items, queued, live).map((item) => ({
@@ -219,6 +222,23 @@ export default function QueuePane({
         toastSuccess(plural(count, { one: '# item resumed', other: '# items resumed' }), later)
     }
 
+    const wholeRestored = () => restored.map((g) => ({ transfer: g.transfer, item: '' }))
+    const removeRestored = async () => {
+        const confirmed = await ask(
+            plural(fromLastTime, {
+                one: "# item from last time won't be transferred.",
+                other: "# items from last time won't be transferred.",
+            }),
+            {
+                title: t`Remove from the queue?`,
+                kind: 'warning',
+                okLabel: t`Remove`,
+                destructive: true,
+            }
+        )
+        if (confirmed) await change('remove', wholeRestored(), queued)
+    }
+
     const stopAsking = (group: QueueGroup) => stop(group, finishingCount(live, [group.transfer]))
 
     const more = () => {
@@ -235,6 +255,26 @@ export default function QueuePane({
                     </p>
                     <NoticeButton onPress={() => changeQueue(() => setTransfersPaused(false))}>
                         <Trans context="button that resumes all transfers">Resume</Trans>
+                    </NoticeButton>
+                </Notice>
+            )}
+            {restored.length > 0 && (
+                <Notice>
+                    <p className="flex-1 min-w-0 text-pretty">
+                        <Plural
+                            value={fromLastTime}
+                            one="# item from last time."
+                            other="# items from last time."
+                        />{' '}
+                        <Trans>A file that was in progress starts over.</Trans>
+                    </p>
+                    <NoticeButton onPress={() => change('resume', wholeRestored(), queued)}>
+                        <Trans context="button that resumes the transfers from last time">
+                            Resume
+                        </Trans>
+                    </NoticeButton>
+                    <NoticeButton onPress={removeRestored}>
+                        <Trans>Remove</Trans>
                     </NoticeButton>
                 </Notice>
             )}

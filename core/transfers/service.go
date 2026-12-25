@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/url"
 	"os"
 	"slices"
@@ -42,7 +43,8 @@ const (
 	maxCompleted = 2000
 	keepEnded    = 500
 	shutdownWait = 5 * time.Second
-	// resumeOrderKey is the meta row that keeps the waiting order over a restart that resumes.
+	// resumeOrderKey is the meta row that older builds saved the waiting order in, at a shutdown
+	// that resumes.
 	resumeOrderKey = "transfers.resumeOrder"
 )
 
@@ -93,6 +95,9 @@ type Service struct {
 	// open has every recorded transfer that hasn't ended, with its board.
 	open   map[string]*pending
 	paused bool
+	// savedOrder is the waiting order as it was last kept, and ticks counts towards the next write.
+	savedOrder string
+	ticks      int
 	// wholeFolders keeps the folders of new transfers as one item each.
 	wholeFolders bool
 	ticking      bool
@@ -158,6 +163,7 @@ func New(o Options) *Service {
 		owners:   map[string]Owner{},
 		endWaits: endRetries,
 		shutdown: make(chan struct{}),
+		paused:   loadPaused(o.DB),
 	}
 	if s.now == nil {
 		s.now = time.Now
@@ -425,6 +431,15 @@ func nullable[T ~string | ~[]byte](v T) any {
 }
 
 func (s *Service) insert(ctx context.Context, rw row) (int64, error) {
+	var seq int64
+	err := s.db.Write(ctx, func(tx *sql.Tx) (err error) {
+		seq, err = s.insertRow(ctx, tx, rw)
+		return err
+	})
+	return seq, err
+}
+
+func (s *Service) insertRow(ctx context.Context, tx *sql.Tx, rw row) (seq int64, err error) {
 	sources, err := json.Marshal(rw.sources)
 	if err != nil {
 		return 0, err
@@ -433,9 +448,7 @@ func (s *Service) insert(ctx context.Context, rw row) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	var seq int64
-	err = s.db.Write(ctx, func(tx *sql.Tx) error {
-		return tx.QueryRowContext(ctx, `INSERT INTO transfers (id, seq, created_ms, state,
+	err = tx.QueryRowContext(ctx, `INSERT INTO transfers (id, seq, created_ms, state,
 			operation, sources, destination, is_dry_run, origin_kind, origin_id, origin_name, args,
 			preset, request, stats_group, retry_of)
 			VALUES (?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM transfers), ?, 'queued', ?, ?, ?, ?,
@@ -444,7 +457,6 @@ func (s *Service) insert(ctx context.Context, rw row) (int64, error) {
 			rw.dryRun, rw.origin.Kind, nullable(rw.origin.ID), nullable(rw.origin.Name),
 			nullable(rw.args), nullable(rw.preset), string(request), groupOf(rw.id),
 			nullable(rw.retryOf)).Scan(&seq)
-	})
 	return seq, err
 }
 
@@ -494,7 +506,10 @@ func (s *Service) endRow(ctx context.Context, id string, state State, errText i1
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
-		return err
+		if err != nil {
+			return err
+		}
+		return forgetBoard(ctx, tx, id, final)
 	})
 	return final, err
 }
@@ -633,7 +648,7 @@ func (s *Service) writeEnd(ctx context.Context, tx *sql.Tx, id string, final *St
 				t.Stats = &stats
 			}
 			*e.dropped, *final = t, e.state
-			return nil
+			return forgetBoard(ctx, tx, id, e.state)
 		case !errors.Is(err, sql.ErrNoRows):
 			return err
 		}
@@ -666,7 +681,10 @@ func (s *Service) writeEnd(ctx context.Context, tx *sql.Tx, id string, final *St
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil
 	}
-	return err
+	if err != nil {
+		return err
+	}
+	return forgetBoard(ctx, tx, id, *final)
 }
 
 func summaryOf(stats *accounting.StatsInfo, duration float64) Summary {
@@ -1001,117 +1019,14 @@ func queuedFirst(t Transfer) int {
 
 func (s *Service) Interrupted() int { return int(s.interrupted.Load()) }
 
-func (s *Service) Recover(ctx context.Context, lastLogMS int64) error {
-	if lastLogMS <= 0 {
-		lastLogMS = s.now().UnixMilli()
-	}
-	type resumed struct {
-		id, request, sources string
-		operation            operations.Operation
-		destination, output  sql.NullString
-	}
-	var todo []resumed
-	err := s.db.Write(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, `UPDATE transfers SET state = 'interrupted'
-			WHERE state IN ('queued','running')`)
-		if err != nil {
-			return err
-		}
-		if n, err := res.RowsAffected(); err == nil {
-			s.interrupted.Store(n)
-		}
-		order, err := takeResumeOrder(ctx, tx)
-		if err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE transfers SET ended_ms = MAX(created_ms, ?)
-			WHERE ended_ms IS NULL`, lastLogMS); err != nil {
-			return err
-		}
-		rows, err := tx.QueryContext(ctx, `SELECT id, operation, request, sources, destination, job_output
-			FROM transfers WHERE resume = 1 ORDER BY created_ms, id`)
-		if err != nil {
-			return err
-		}
-		if todo, err = db.Collect(rows, func(r db.Scanner) (resumed, error) {
-			var x resumed
-			err := r.Scan(&x.id, &x.operation, &x.request, &x.sources, &x.destination, &x.output)
-			return x, err
-		}); err != nil {
-			return err
-		}
-		// The ones that ran come first, then the ones that waited, in the order they had.
-		slices.SortStableFunc(todo, func(a, b resumed) int { return cmp.Compare(order[a.id], order[b.id]) })
-		_, err = tx.ExecContext(ctx, `UPDATE transfers SET resume = 0 WHERE resume = 1`)
-		return err
-	})
-	if err != nil {
-		return fmt.Errorf("recovering the transfer ledger: %w", err)
-	}
-	var wg sync.WaitGroup
-	refuse := func(id string, cause error) {
-		if t, ok := s.resumeRefused(ctx, id, cause); ok {
-			s.toast(ctx, notifications.NotificationEventJobFailed, t)
-		}
-	}
-	s.mu.Lock()
-	limited := s.queue.limit > 0 || s.paused
-	s.mu.Unlock()
-	for _, r := range todo {
-		var sources []string
-		whole, err := operations.ParsePlan([]byte(r.request))
-		if err != nil {
-			refuse(r.id, err)
-			continue
-		}
-		plan := resumeOf(whole, []byte(r.output.String))
-		if len(plan.Steps) == 0 {
-			s.log.InfoContext(ctx, "not resuming a transfer: each of its steps had succeeded", "transfer", r.id)
-			continue
-		}
-		_ = json.Unmarshal([]byte(r.sources), &sources)
-		if len(plan.Steps) < len(whole.Steps) {
-			sources = make([]string, len(plan.Steps))
-			for i, st := range plan.Steps {
-				sources[i] = st.Source()
-			}
-		}
-		again := func() {
-			started, err := s.Start(ctx, Spec{
-				Form: operations.Form{Operation: r.operation}, Plan: &plan, Sources: sources,
-				Destination: r.destination.String, RetryOf: r.id, noWait: limited,
-			})
-			switch {
-			case err != nil && started.ID == "":
-				refuse(r.id, err)
-			case err != nil:
-				s.log.WarnContext(ctx, "resuming a transfer", "transfer", r.id, "as", started.ID, "error", err)
-				if t, err := s.get(ctx, started.ID); err == nil && t.State == StateFailed {
-					s.toast(ctx, notifications.NotificationEventJobFailed, t)
-				}
-			default:
-				s.log.InfoContext(ctx, "transfer resumed", "transfer", r.id, "as", started.ID)
-			}
-		}
-		// With a limit, they are started one after another, so that they wait in their order.
-		if limited {
-			again()
-		} else {
-			wg.Go(again)
-		}
-	}
-	wg.Wait()
-	return nil
-}
-
 func (s *Service) resumeRefused(ctx context.Context, id string, cause error) (Transfer, bool) {
 	s.log.WarnContext(ctx, "not resuming a transfer", "transfer", id, "error", cause)
 	var marked bool
 	err := s.db.Write(ctx, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, `UPDATE transfers SET state = 'failed', error = ?
 			WHERE id = ? AND state = 'interrupted'`,
-			// i18n: Why a transfer that was running before an update failed. The value is the reason.
-			i18n.SaveText(i18n.M("Couldn't start again after the update: %v", cause)), id)
+			// i18n: Why a transfer that was open when the app closed failed at the next start. The value is the reason.
+			i18n.SaveText(i18n.M("Couldn't start again: %v", cause)), id)
 		if err != nil {
 			return err
 		}
@@ -1135,15 +1050,27 @@ func (s *Service) resumeRefused(ctx context.Context, id string, cause error) (Tr
 	return t, !t.IsDryRun
 }
 
+// Shutdown stops every transfer. resume is set for an update, and for a logout with "resume" on:
+// what is open then goes on at the next start. Otherwise it comes back restored (see keep.go).
 func (s *Service) Shutdown(ctx context.Context, resume bool) {
 	s.startMu.Lock()
 	s.stopping.Store(true)
 	s.startMu.Unlock()
 	s.shutdownOnce.Do(func() { close(s.shutdown) })
 	s.mu.Lock()
-	order := s.queue.ids()
+	order, _ := s.openOrder()
+	opened := maps.Clone(s.open)
+	paused := s.paused
+	// A waiting transfer that is kept stays open: it has no end to record.
+	stays := map[string]bool{}
+	for _, id := range s.queue.ids() {
+		if p := opened[id]; p != nil && keepable(p) {
+			stays[id] = true
+		}
+	}
 	s.mu.Unlock()
 
+	// Everything is kept before the jobs are stopped, which takes their files out of the boards.
 	err := s.db.Write(ctx, func(tx *sql.Tx) error {
 		type open struct {
 			id        string
@@ -1163,19 +1090,38 @@ func (s *Service) Shutdown(ctx context.Context, resume bool) {
 		if err != nil {
 			return err
 		}
-		if resume && len(order) > 0 {
-			raw, err := json.Marshal(order)
-			if err != nil {
-				return err
-			}
-			if err := db.SetMeta(ctx, tx, resumeOrderKey, string(raw)); err != nil {
-				return err
-			}
+		raw, err := json.Marshal(order)
+		if err != nil {
+			return err
+		}
+		if err := db.SetMeta(ctx, tx, queueOrderKey, string(raw)); err != nil {
+			return err
+		}
+		var newest int64
+		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(seq), 0) FROM transfers`).Scan(&newest); err != nil {
+			return err
 		}
 		for _, o := range all {
 			again := resume && resumable(o.operation, o.origin)
-			if _, err := tx.ExecContext(ctx, `UPDATE transfers SET state = 'interrupted', resume = ?
-				WHERE id = ? AND state IN ('queued','running')`, again, o.id); err != nil {
+			if p := opened[o.id]; p != nil && !p.free {
+				state := p.board.State()
+				// Older builds resume what the column says, and know of no holds.
+				clean := !paused && !state.Whole && !state.Restored && len(state.Held)+len(state.Skipped) == 0
+				kept, err := json.Marshal(keptBoard{BoardState: state, Continue: again && keepable(p), Last: newest})
+				if err != nil {
+					return err
+				}
+				if err := db.SetMeta(ctx, tx, boardKeyPrefix+o.id, string(kept)); err != nil {
+					return err
+				}
+				again = again && (clean || !keepable(p))
+			}
+			query := `UPDATE transfers SET state = 'interrupted', resume = ?
+				WHERE id = ? AND state IN ('queued','running')`
+			if stays[o.id] {
+				query = `UPDATE transfers SET resume = ? WHERE id = ? AND state = 'queued'`
+			}
+			if _, err := tx.ExecContext(ctx, query, again, o.id); err != nil {
 				return err
 			}
 		}
@@ -1188,6 +1134,9 @@ func (s *Service) Shutdown(ctx context.Context, resume bool) {
 	waiting := s.queue.drain()
 	s.mu.Unlock()
 	for _, p := range waiting {
+		if stays[p.rw.id] {
+			continue
+		}
 		s.ends.Add(1)
 		go s.drop(p)
 	}
@@ -1212,26 +1161,6 @@ func (s *Service) Shutdown(ctx context.Context, resume bool) {
 	if !syncx.Wait(ctx, &s.ends, shutdownWait) {
 		s.log.WarnContext(ctx, "transfers still ending after the shutdown's wait")
 	}
-}
-
-// takeResumeOrder reads and forgets the places that the last shutdown saved, from 1.
-func takeResumeOrder(ctx context.Context, tx *sql.Tx) (map[string]int, error) {
-	var raw string
-	err := tx.QueryRowContext(ctx, `DELETE FROM meta WHERE key = ? RETURNING value`, resumeOrderKey).Scan(&raw)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	var ids []string
-	// An unreadable order only loses the order.
-	_ = json.Unmarshal([]byte(raw), &ids)
-	out := make(map[string]int, len(ids))
-	for i, id := range ids {
-		out[id] = i + 1
-	}
-	return out, nil
 }
 
 func Resumable(t Transfer) bool {

@@ -22,8 +22,9 @@ import { type ReactNode, type Ref, useId, useState } from 'react'
 import { onErrorDialog } from '../../../lib/errors'
 import { formatNumber } from '../../../lib/format'
 import { useSettings } from '../../../lib/settings'
-import { openWindow, platform } from '../../../lib/shell'
+import { openWindow, platform, saveText } from '../../../lib/shell'
 import {
+    exportPending,
     openHistory,
     useActiveTransfers,
     useLiveNumbers,
@@ -151,7 +152,11 @@ export default function TransfersPanel({
                 <div className="flex items-center gap-0.5 ml-auto shrink-0">
                     {actions}
                     {!underBar && <PauseButton compact={true} />}
-                    <MoreMenu placement={placement} onPlace={onPlace} />
+                    <MoreMenu
+                        placement={placement}
+                        onPlace={onPlace}
+                        exportable={pending + (queue?.running ?? 0) > 0}
+                    />
                     {onClose && !underBar && (
                         <Button
                             isIconOnly={true}
@@ -210,20 +215,32 @@ export default function TransfersPanel({
     )
 }
 
+/** Saves what is pending to a CSV file that the user picks. */
+async function exportList() {
+    const { text } = await exportPending()
+    await saveText(text, {
+        filters: [{ DisplayName: 'CSV', Pattern: '*.csv' }],
+        defaultPath: `pending-transfers-${new Date().toISOString().slice(0, 10)}.csv`,
+    })
+}
+
 function MoreMenu({
     placement,
     onPlace,
+    exportable,
 }: {
     placement?: Placement
     onPlace?: (placement: Placement) => void
+    exportable: boolean
 }) {
     const { settings } = useSettings()
     const unlimited = settings?.transfers.maxActive === 0
-    if (!onPlace && !unlimited) return null
+    if (!onPlace && !unlimited && !exportable) return null
     const label = t`Transfer list options`
     const run = (key: string) => {
         if (key === 'right' || key === 'bottom') onPlace?.(key)
         else if (key === 'history') openHistory().catch(onErrorDialog(t`Couldn't open the window`))
+        else if (key === 'export') exportList().catch(onErrorDialog(t`Couldn't export the list`))
         else {
             openWindow('/settings?section=transfers').catch(
                 onErrorDialog(t`Couldn't open the window`)
@@ -259,6 +276,9 @@ function MoreMenu({
                     </DropdownSection>
                 ) : null}
                 <DropdownSection aria-label={t`More`}>
+                    {exportable ? (
+                        <DropdownItem key="export">{t`Export list…`}</DropdownItem>
+                    ) : null}
                     {unlimited ? (
                         <DropdownItem
                             key="queue"

@@ -167,15 +167,32 @@ func (p Plan) Run(ctx context.Context, exe string, rec *Record, board *Board) er
 		i := item.Step
 		s := p.Steps[i]
 		stepCtx := stepContext(s)
+		// What was removed from the queue before a restart stays out.
+		if removed := board.Removed(item.ID); len(removed) > 0 {
+			s.Except = slices.Compact(slices.Sorted(slices.Values(slices.Concat(s.Except, removed))))
+			rec.update(i, func(r *StepRecord) { r.Removed, r.Except = len(removed), s.Except })
+		}
 		wg.Go(func() {
 			err := stepCtx.Err()
+			heldBack := false
 			if err == nil {
 				_, err = rclone.Run(stepCtx, rclone.CallOpts{Group: group}, func(ctx context.Context) error {
+					if board.Ran() && alreadyMoved(ctx, s) {
+						return nil
+					}
 					if item.expand {
-						return p.runFolder(ctx, i, item.ID, s, rec, board)
+						err := p.runFolder(ctx, i, item.ID, s, rec, board)
+						if heldBack = errors.Is(err, errHeldBack); heldBack {
+							return nil
+						}
+						return err
 					}
 					return p.runStep(ctx, i, s, rec)
 				})
+			}
+			// It is in the queue again.
+			if heldBack {
+				return
 			}
 			// Record before Settle, which may let Next return for the last time.
 			rec.update(i, func(r *StepRecord) { r.Ended, r.Err = true, err })
@@ -202,6 +219,37 @@ func (p Plan) Run(ctx context.Context, exe string, rec *Record, board *Board) er
 		return rec.Steps()[0].Err
 	}
 	return nil
+}
+
+// errHeldBack is runFolder's answer for a folder that can't be split and has held files.
+var errHeldBack = errors.New("the folder is held")
+
+// alreadyMoved reports whether a move's source is gone and its destination is there, which is how
+// a move that ran just before the app was killed looks.
+func alreadyMoved(ctx context.Context, s Step) bool {
+	if s.Op != OpMove && s.Op != OpMoveFile {
+		return false
+	}
+	src, err := cache.Get(ctx, s.Src)
+	if err != nil {
+		return false
+	}
+	dst, err := cache.Get(ctx, s.Dst)
+	if err != nil {
+		return false
+	}
+	if s.Op == OpMoveFile {
+		if _, err := src.NewObject(ctx, s.SrcRemote); !errors.Is(err, fs.ErrorObjectNotFound) && !errors.Is(err, fs.ErrorDirNotFound) {
+			return false
+		}
+		_, err = dst.NewObject(ctx, s.DstRemote)
+		return err == nil
+	}
+	if _, err := src.List(ctx, ""); !errors.Is(err, fs.ErrorDirNotFound) {
+		return false
+	}
+	_, err = dst.List(ctx, "")
+	return err == nil
 }
 
 func runnableConfig(config Options, exe string) Options {
