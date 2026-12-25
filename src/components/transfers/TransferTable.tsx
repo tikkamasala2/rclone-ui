@@ -953,7 +953,8 @@ function QueueRow({
     const under = hover.length > 0 && UNDER_ACTIONS
     const share = shareOf(item)
     const open = ['waiting', 'listing', 'running'].includes(item.state)
-    const locked = !item.movable && open
+    // A folder that is being listed can't be moved either, but its files can.
+    const locked = !item.movable && open && item.state !== 'listing'
     const why = t`rclone orders these files itself.`
     const wide = columns.some((c) => c.id === 'speed')
 

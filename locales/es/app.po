@@ -3904,6 +3904,10 @@ msgid "For FTP clients."
 msgstr "Para clientes FTP."
 
 #: src/pages/Settings/TransfersGroup.tsx
+msgid "For new copies. Each file can then be paused, removed and reordered. Turning this off uses fewer requests and less memory, and a folder is then one item."
+msgstr "Para copias nuevas. Así cada archivo se puede pausar, quitar y reordenar. Si se desactiva, se usan menos solicitudes y menos memoria, y cada carpeta es entonces un solo elemento."
+
+#: src/pages/Settings/TransfersGroup.tsx
 msgid "For new transfers. A number set in an operation’s own options wins."
 msgstr "Para las transferencias nuevas. El número fijado en las opciones de una operación tiene prioridad."
 
@@ -6625,6 +6629,10 @@ msgstr "Lleva los archivos de una ubicación a otra."
 #: src/components/transfers/TransfersPanel.tsx
 msgid "Queue"
 msgstr "Cola"
+
+#: src/pages/Settings/TransfersGroup.tsx
+msgid "Queue the files in folders one by one"
+msgstr "Poner en cola uno por uno los archivos de las carpetas"
 
 #: src/components/transfers/rows.ts
 #: src/pages/History/TransferDetails.tsx

@@ -1,6 +1,7 @@
 package operations
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 )
@@ -22,7 +23,7 @@ func TestDrivePathsOnWindows(t *testing.T) {
 		{Op: OpCopyFile, Src: ":local:C:/", SrcRemote: "Users/me/a.txt", Dst: ":local:D:/", DstRemote: "in/a.txt"},
 		{Op: OpCopyFile, Src: ":local://srv/share/", SrcRemote: "b.txt", Dst: ":local:D:/", DstRemote: "in/b.txt"},
 	}
-	if len(p.Steps) != len(want) || p.Steps[0] != want[0] || p.Steps[1] != want[1] {
+	if !reflect.DeepEqual(p.Steps, want) {
 		t.Errorf("steps %+v", p.Steps)
 	}
 	commands, err := p.Commands("")

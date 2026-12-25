@@ -2,6 +2,7 @@ package transfers
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 
 	"github.com/rclone/rclone-ui/core/i18n"
@@ -15,6 +16,12 @@ type outcome struct {
 	Errors []string `json:"errors"`
 	// Skipped lists the steps that were removed from the queue, and never ran.
 	Skipped []int `json:"skipped,omitempty"`
+	// Except lists, for each step that was split into files, the files to leave out if the step
+	// runs again. Removed counts the ones that this transfer took out of the queue.
+	Except  map[int][]string `json:"except,omitempty"`
+	Removed int              `json:"removed,omitempty"`
+	// Partial lists the split steps that can only be retried as a whole.
+	Partial []int `json:"partial,omitempty"`
 }
 
 func outcomeOf(rec *operations.Record) outcome {
@@ -24,8 +31,30 @@ func outcomeOf(rec *operations.Record) outcome {
 		if s.Skipped {
 			out.Skipped = append(out.Skipped, i)
 		}
+		if len(s.Except) > 0 {
+			out.except(i, s.Except)
+		}
+		out.Removed += s.Removed
+		if s.Partial {
+			out.Partial = append(out.Partial, i)
+		}
 	}
 	return out
+}
+
+func (o *outcome) except(step int, files []string) {
+	if o.Except == nil {
+		o.Except = map[int][]string{}
+	}
+	o.Except[step] = files
+}
+
+// leaveOut returns step i of the plan, leaving out what the outcome says to leave out.
+func (o *outcome) leaveOut(i int, st operations.Step) operations.Step {
+	if o != nil && len(o.Except[i]) > 0 {
+		st.Except = slices.Compact(slices.Sorted(slices.Values(slices.Concat(st.Except, o.Except[i]))))
+	}
+	return st
 }
 
 func parseOutcome(raw []byte) (outcome, bool) {

@@ -23,7 +23,8 @@ const maxPage = 200
 const transferCols = `id, seq, created_ms, started_ms, ended_ms, state, resume, operation, sources,
 	destination, is_dry_run, origin_kind, origin_id, origin_name, stats_group, retry_of, error,
 	final_stats,
-	CASE WHEN json_valid(job_output) THEN json_array_length(job_output, '$.skipped') END`
+	CASE WHEN json_valid(job_output) THEN COALESCE(json_array_length(job_output, '$.skipped'), 0) +
+		COALESCE(json_extract(job_output, '$.removed'), 0) END`
 
 func scanTransfer(sc db.Scanner) (Transfer, error) {
 	var (

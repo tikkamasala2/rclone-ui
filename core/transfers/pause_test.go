@@ -540,15 +540,16 @@ func TestTotalsOfTwoFolders(t *testing.T) {
 	testutil.Eventually(t, 30*time.Second, "the transfer ended", func() bool {
 		if live, ok := f.s.Live()[st.ID]; ok {
 			seen++
-			if live.TotalFiles < last || live.TotalFiles != 2 || live.SizesKnown {
+			// A folder is one item until its files are listed, and then they are.
+			if live.TotalFiles < last || live.TotalFiles > 12 || live.SizesKnown && live.TotalFiles != 12 {
 				t.Errorf("total files %d after %d, sizes known %v", live.TotalFiles, last, live.SizesKnown)
 			}
 			last = live.TotalFiles
 		}
 		return f.get(st.ID).EndedAt != nil
 	})
-	if seen == 0 {
-		t.Fatal("no progress seen")
+	if seen == 0 || last != 12 {
+		t.Fatalf("progress seen %d times, %d files", seen, last)
 	}
 }
 

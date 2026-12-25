@@ -63,6 +63,7 @@ func Defaults() Settings {
 	return Settings{
 		General:    General{ShowInDock: true},
 		Appearance: Appearance{TrayIcon: TrayIconDefault},
+		Transfers:  Transfers{QueueFiles: true},
 		Proxy:      Proxy{IgnoredHosts: []string{}},
 		Updates:    Updates{Channel: defaultChannel(version.App)},
 		Agents:     Agents{Port: DefaultAgentPort},

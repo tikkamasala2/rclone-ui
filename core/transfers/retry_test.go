@@ -46,7 +46,7 @@ func TestRetryPlanFileInsideAFolder(t *testing.T) {
 	}
 	want := operations.Step{Op: operations.OpCopyFile, Src: ":local:/data/photos/", SrcRemote: "2024/a.jpg",
 		Dst: "gdrive:backup/photos", DstRemote: "2024/a.jpg"}
-	if items[0].step != want {
+	if !reflect.DeepEqual(items[0].step, want) {
 		t.Errorf("step %+v, want %+v", items[0].step, want)
 	}
 	if items[0].Source != ":local:/data/photos/2024/a.jpg" || items[0].Key != [2]string{":local:/data/photos", "2024/a.jpg"} {
@@ -98,13 +98,13 @@ func TestRetryPlanStepFailedAsAWhole(t *testing.T) {
 	if got := plannedOf(items); !reflect.DeepEqual(got, want) {
 		t.Fatalf("plan %+v, want %+v", got, want)
 	}
-	if items[0].step != copyfile || items[0].Key != [2]string{"gdrive:", "docs/missing.txt"} || items[0].Source != "gdrive:docs/missing.txt" {
+	if !reflect.DeepEqual(items[0].step, copyfile) || items[0].Key != [2]string{"gdrive:", "docs/missing.txt"} || items[0].Source != "gdrive:docs/missing.txt" {
 		t.Errorf("step item %+v", items[0])
 	}
 	if items[1].Key != [2]string{"/data/never/", ""} || *items[1].Step != 2 {
 		t.Errorf("folder item key %v input %v", items[1].Key, items[1].Step)
 	}
-	if items[2].step != download || items[2].Key != [2]string{":local:/dl", "x.zip"} {
+	if !reflect.DeepEqual(items[2].step, download) || items[2].Key != [2]string{":local:/dl", "x.zip"} {
 		t.Errorf("download item %+v", items[2])
 	}
 }
@@ -145,7 +145,7 @@ func TestRetryPlanSync(t *testing.T) {
 	items := retryPlan(src)
 	want := operations.Step{Op: operations.OpCopyFile, Src: "/data/site", SrcRemote: "index.html",
 		Dst: "s3:bucket/site", DstRemote: "index.html"}
-	if len(items) != 1 || items[0].step != want || items[0].Step != nil {
+	if len(items) != 1 || !reflect.DeepEqual(items[0].step, want) || items[0].Step != nil {
 		t.Fatalf("items %+v", items)
 	}
 	if p := retryOf(items, src.plan); p.Whole() || !reflect.DeepEqual(p.Config, retryConfig) {

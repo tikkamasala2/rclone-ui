@@ -198,6 +198,7 @@ func (c *Core) start(ctx context.Context) error {
 func (c *Core) applyTransferSettings(st settings.Settings) {
 	catalog.SetTransfers(st.Transfers.FilesAtOnce)
 	c.transfers.SetLimit(st.Transfers.MaxActive)
+	c.transfers.SetQueueFiles(st.Transfers.QueueFiles)
 }
 
 func (c *Core) background() {

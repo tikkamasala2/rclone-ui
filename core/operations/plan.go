@@ -48,6 +48,9 @@ type Step struct {
 	DeleteEmptySrcDirs bool   `json:"deleteEmptySrcDirs,omitempty"`
 	Rename             bool   `json:"rename,omitempty"`
 	RemoveSrc          bool   `json:"removeSrc,omitempty"`
+	// Except lists files of a copied or moved folder, by their path in it, that are left out:
+	// they were removed from the queue of the transfer that this step comes from.
+	Except []string `json:"except,omitempty"`
 }
 
 const (

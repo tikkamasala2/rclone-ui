@@ -219,14 +219,15 @@ func retryPlan(src retrySource) []RetryItem {
 		}
 	}
 	for i, st := range steps {
-		if files := filesOf[i]; files != nil && (!missed || errorOf(i) == "") {
+		partial := src.out != nil && slices.Contains(src.out.Partial, i)
+		if files := filesOf[i]; files != nil && (!missed || errorOf(i) == "") && !partial {
 			for _, f := range files {
 				items = append(items, fileItem(&i, f, fileOps[st.Op], st))
 			}
 			continue
 		}
 		if e := errorOf(i); e != "" {
-			items = append(items, stepItem(i, st, e))
+			items = append(items, stepItem(i, src.out.leaveOut(i, st), e))
 		}
 	}
 	return items
@@ -267,7 +268,7 @@ func resumeOf(p operations.Plan, output []byte) operations.Plan {
 	left.Steps = nil
 	for i, st := range p.Steps {
 		if out.Errors[i] != "" {
-			left.Steps = append(left.Steps, st)
+			left.Steps = append(left.Steps, out.leaveOut(i, st))
 		}
 	}
 	return left

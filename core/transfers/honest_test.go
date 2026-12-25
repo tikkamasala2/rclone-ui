@@ -16,7 +16,8 @@ func (f *fixture) slowFolder() Started {
 	f.t.Helper()
 	src := filepath.Join(f.t.TempDir(), "trip")
 	writeFile(f.t, filepath.Join(src, "a"), 2<<20)
-	p := planOf(operations.Step{Op: operations.OpCopy, Src: src, Dst: memory()})
+	// A moved folder runs whole, and so does a copied one with the setting off.
+	p := planOf(operations.Step{Op: operations.OpMove, Src: src, Dst: memory()})
 	p.Config = operations.Options{"bwlimit_file": "10K"}
 	st := f.plan(p)
 	f.running(st.ID)

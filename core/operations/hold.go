@@ -11,12 +11,21 @@ func (b *Board) Holdable() bool {
 }
 
 func (b *Board) holdable() bool {
-	return b.movable && slices.ContainsFunc(b.pending, func(i int) bool { return b.items[i].State != ItemHeld })
+	if !b.movable {
+		return false
+	}
+	// A step that runs and hasn't said yet whether it is split may turn out to be a folder that
+	// is copied as one.
+	if slices.ContainsFunc(b.pending, func(it *boardItem) bool { return !it.claimed() && it.State == ItemWaiting }) {
+		return true
+	}
+	// What a listing finds is held with the rest.
+	return !b.whole && slices.ContainsFunc(b.folders, func(f *boardFolder) bool { return f.listing })
 }
 
 // RunningFolder reports whether a folder is being copied as one, which no pause can stop.
 func (b *Board) RunningFolder() bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return slices.ContainsFunc(b.running, func(i int) bool { return b.items[i].Folder })
+	return slices.ContainsFunc(b.running, func(it *boardItem) bool { return it.Folder && !it.deciding })
 }

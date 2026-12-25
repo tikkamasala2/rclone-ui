@@ -3904,6 +3904,10 @@ msgid "For FTP clients."
 msgstr "适用于 FTP 客户端。"
 
 #: src/pages/Settings/TransfersGroup.tsx
+msgid "For new copies. Each file can then be paused, removed and reordered. Turning this off uses fewer requests and less memory, and a folder is then one item."
+msgstr "适用于新的复制任务。每个文件都可以单独暂停、移除和重新排序。关闭后请求和内存占用更少，每个文件夹只算作一个项目。"
+
+#: src/pages/Settings/TransfersGroup.tsx
 msgid "For new transfers. A number set in an operation’s own options wins."
 msgstr "适用于新的传输。操作自身选项中设置的数值优先。"
 
@@ -6625,6 +6629,10 @@ msgstr "把文件从一个位置放到另一个位置。"
 #: src/components/transfers/TransfersPanel.tsx
 msgid "Queue"
 msgstr "队列"
+
+#: src/pages/Settings/TransfersGroup.tsx
+msgid "Queue the files in folders one by one"
+msgstr "将文件夹中的文件逐个排队"
 
 #: src/components/transfers/rows.ts
 #: src/pages/History/TransferDetails.tsx

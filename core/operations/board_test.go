@@ -61,7 +61,8 @@ func take(t *testing.T, b *Board) []string {
 func (b *Board) claimableNow() bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return b.claimable() >= 0
+	it, _ := b.claimable()
+	return it != nil
 }
 
 func TestBoardSlots(t *testing.T) {

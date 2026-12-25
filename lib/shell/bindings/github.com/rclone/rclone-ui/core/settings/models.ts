@@ -156,6 +156,7 @@ export class Patch {
     "bwLimit"?: string | null;
     "maxActive"?: number | null;
     "filesAtOnce"?: number | null;
+    "queueFiles"?: boolean | null;
     "channel"?: string | null;
     "skippedVersion"?: string | null;
     "agentsEnabled"?: boolean | null;
@@ -363,6 +364,13 @@ export class Transfers {
      */
     "filesAtOnce": number;
 
+    /**
+     * QueueFiles lists the files of each copied folder, so that each waits in the queue on its
+     * own. Off, a folder is one item, and takes fewer requests and less memory. A change applies
+     * to new transfers.
+     */
+    "queueFiles": boolean;
+
     /** Creates a new Transfers instance. */
     constructor($$source: Partial<Transfers> = {}) {
         if (!("bwLimit" in $$source)) {
@@ -373,6 +381,9 @@ export class Transfers {
         }
         if (!("filesAtOnce" in $$source)) {
             this["filesAtOnce"] = 0;
+        }
+        if (!("queueFiles" in $$source)) {
+            this["queueFiles"] = false;
         }
 
         Object.assign(this, $$source);

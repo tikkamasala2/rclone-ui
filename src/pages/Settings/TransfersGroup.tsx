@@ -5,7 +5,7 @@ import { onErrorDialog } from '../../../lib/errors'
 import { formatNumber } from '../../../lib/format'
 import { usePref, usePrefsLoaded } from '../../../lib/prefs'
 import { type Patch, saveSettings, useSettings } from '../../../lib/settings'
-import { SettingRow, SettingsGroup } from './SettingsGroup'
+import { SettingRow, SettingsGroup, SwitchRow } from './SettingsGroup'
 import { SECTIONS } from './sections'
 
 const AT_ONCE = [1, 2, 3, 4, 5, 8, 10]
@@ -34,6 +34,13 @@ export default function TransfersGroup() {
                     comment: 'The app’s own number of files that a transfer handles at once.',
                 })}
                 patch={(filesAtOnce) => ({ filesAtOnce })}
+            />
+            <SwitchRow
+                title={t`Queue the files in folders one by one`}
+                description={t`For new copies. Each file can then be paused, removed and reordered. Turning this off uses fewer requests and less memory, and a folder is then one item.`}
+                isSelected={settings?.transfers.queueFiles ?? true}
+                isDisabled={settings === undefined}
+                onValueChange={(queueFiles) => saveSettings({ queueFiles })}
             />
             <PlacementRow />
         </SettingsGroup>

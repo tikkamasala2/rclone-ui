@@ -41,6 +41,13 @@ type StepRecord struct {
 	// Skipped is set on a step that was taken out of the queue, and never ran.
 	Skipped bool
 	Err     error
+	// Removed counts the files of a split folder that were taken out of the queue. Except lists
+	// them, with the ones that the step already left out.
+	Removed int
+	Except  []string
+	// Partial is set on a split folder that didn't attempt or record every file, so that only
+	// the whole folder can be retried.
+	Partial bool
 }
 
 // Failures are recorded here because rclone keeps only the last maxCompleted snapshots of a
@@ -50,6 +57,8 @@ type Failure struct {
 	SrcFs, Name, DstFs, Err string
 	Size                    int64
 	At                      time.Time
+	// Step is the plan step of a file of a split folder.
+	Step *int
 }
 
 func NewRecord(p Plan) *Record { return &Record{steps: make([]StepRecord, len(p.Steps))} }
@@ -80,15 +89,21 @@ func (r *Record) syncLogger(i int) rcops.LoggerFn {
 			SrcFs: fs.ConfigString(o.Fs()),
 			Name:  o.Remote(), Err: err.Error(), Size: o.Size(), At: time.Now(),
 		}
-		r.mu.Lock()
-		defer r.mu.Unlock()
-		r.failures++
-		if len(r.failed) == MaxFailures {
-			return
-		}
-		f.DstFs = r.steps[i].DstFs
-		r.failed = append(r.failed, f)
+		r.fail(i, f)
 	}
+}
+
+// fail records a failed file of step i. It reports false when the record is full.
+func (r *Record) fail(i int, f Failure) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.failures++
+	if len(r.failed) == MaxFailures {
+		return false
+	}
+	f.DstFs = r.steps[i].DstFs
+	r.failed = append(r.failed, f)
+	return true
 }
 
 func (r *Record) update(i int, fn func(*StepRecord)) {
@@ -129,6 +144,7 @@ func (p Plan) Run(ctx context.Context, exe string, rec *Record, board *Board) er
 	// Each step runs as its own job in the plan's stats group, because rclone only turns a fatal
 	// error into a recoverable one on a goroutine that its job runner manages.
 	group, _ := accounting.StatsGroupFromContext(ctx)
+	files := newWorkers(ctx, group)
 	board.setLimit(max(concurrency, 1))
 	stepContext := func(s Step) context.Context {
 		if s.Folder() {
@@ -142,6 +158,10 @@ func (p Plan) Run(ctx context.Context, exe string, rec *Record, board *Board) er
 		if !ok {
 			break
 		}
+		if w := item.file; w != nil {
+			files.do(w, item.ID)
+			continue
+		}
 		i := item.Step
 		s := p.Steps[i]
 		stepCtx := stepContext(s)
@@ -149,6 +169,9 @@ func (p Plan) Run(ctx context.Context, exe string, rec *Record, board *Board) er
 			err := stepCtx.Err()
 			if err == nil {
 				_, err = rclone.Run(stepCtx, rclone.CallOpts{Group: group}, func(ctx context.Context) error {
+					if item.expand {
+						return p.runFolder(ctx, i, item.ID, s, rec, board)
+					}
 					return p.runStep(ctx, i, s, rec)
 				})
 			}
@@ -158,9 +181,9 @@ func (p Plan) Run(ctx context.Context, exe string, rec *Record, board *Board) er
 		})
 	}
 	wg.Wait()
+	files.close()
 	// What is left was skipped, was stopped before its turn, or was done before a restart.
-	left, _ := board.List(Filter{States: []ItemState{ItemWaiting, ItemHeld, ItemSkipped, ItemDone}}, 0, 0)
-	for _, item := range left {
+	for _, item := range board.unrun() {
 		rec.update(item.Step, func(r *StepRecord) {
 			switch {
 			case r.Ended:
@@ -308,47 +331,63 @@ func leaveOutSystemFolders(ctx context.Context, fses ...fs.Fs) (context.Context,
 	return filter.ReplaceConfig(ctx, fi), nil
 }
 
-func (p Plan) runStep(ctx context.Context, i int, s Step, rec *Record) error {
+// openStep opens the step's remotes, and returns the context that the step runs in.
+func (p Plan) openStep(ctx context.Context, i int, s Step, rec *Record) (context.Context, fs.Fs, fs.Fs, error) {
 	if s.Op == OpDelete {
 		if err := refuseLinkedFolder(ctx, s.Src); err != nil {
-			return err
+			return ctx, nil, nil, err
 		}
 	}
 	var src, dst fs.Fs
 	if s.Src != "" {
 		f, err := open(ctx, s.Src, func(name string) { rec.update(i, func(r *StepRecord) { r.SrcFs = name }) })
 		if err != nil {
-			return err
+			return ctx, nil, nil, err
 		}
 		src = f
 	}
 	if s.Dst != "" {
 		f, err := open(ctx, s.Dst, func(name string) { rec.update(i, func(r *StepRecord) { r.DstFs = name }) })
 		if err != nil {
-			return err
+			return ctx, nil, nil, err
 		}
 		dst = f
 	}
 	if s.Folder() {
-		var err error
-		if ctx, err = leaveOutSystemFolders(ctx, src, dst); err != nil {
-			return err
+		filtered, err := leaveOutSystemFolders(ctx, src, dst)
+		if err != nil {
+			return ctx, nil, nil, err
 		}
+		ctx = filtered
+	}
+	return ctx, src, dst, nil
+}
+
+// transferDir copies or moves a folder as one.
+func (p Plan) transferDir(ctx context.Context, s Step, src, dst fs.Fs) error {
+	if s.Op == OpCopy {
+		return rcsync.CopyDir(ctx, dst, src, s.CreateEmptySrcDirs)
+	}
+	// operations.DirMove is not used, because its fallback runs the moves on a context of
+	// its own, outside the job's stats group, and they keep going after a stop.
+	if caseOnlyDirs(src, dst) {
+		return moveDirCaseOnly(ctx, s, src, dst)
+	}
+	if err := rcsync.MoveDir(ctx, dst, src, s.DeleteEmptySrcDirs, s.CreateEmptySrcDirs); err != nil || !(s.Rename || s.RemoveSrc) {
+		return err
+	}
+	removeEmptied(ctx, src)
+	return nil
+}
+
+func (p Plan) runStep(ctx context.Context, i int, s Step, rec *Record) error {
+	ctx, src, dst, err := p.openStep(ctx, i, s, rec)
+	if err != nil {
+		return err
 	}
 	switch s.Op {
-	case OpCopy:
-		return rcsync.CopyDir(ctx, dst, src, s.CreateEmptySrcDirs)
-	case OpMove:
-		// operations.DirMove is not used, because its fallback runs the moves on a context of
-		// its own, outside the job's stats group, and they keep going after a stop.
-		if caseOnlyDirs(src, dst) {
-			return moveDirCaseOnly(ctx, s, src, dst)
-		}
-		if err := rcsync.MoveDir(ctx, dst, src, s.DeleteEmptySrcDirs, s.CreateEmptySrcDirs); err != nil || !(s.Rename || s.RemoveSrc) {
-			return err
-		}
-		removeEmptied(ctx, src)
-		return nil
+	case OpCopy, OpMove:
+		return p.transferDir(ctx, s, excepted(s, src), dst)
 	case OpSync:
 		err := rcsync.Sync(rcops.WithLogger(ctx, rec.syncLogger(i)), dst, src, s.CreateEmptySrcDirs)
 		// rclone only logs the errors that made it skip the deletes. The last one is added as text

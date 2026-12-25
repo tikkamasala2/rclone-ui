@@ -91,11 +91,13 @@ type Service struct {
 	queue   queue[*pending]
 	running map[string]*running
 	// open has every recorded transfer that hasn't ended, with its board.
-	open    map[string]*pending
-	paused  bool
-	ticking bool
-	onEnded func(Transfer)
-	owners  map[string]Owner
+	open   map[string]*pending
+	paused bool
+	// wholeFolders keeps the folders of new transfers as one item each.
+	wholeFolders bool
+	ticking      bool
+	onEnded      func(Transfer)
+	owners       map[string]Owner
 
 	ends sync.WaitGroup
 
@@ -268,6 +270,9 @@ func (s *Service) Start(ctx context.Context, r Spec) (Started, error) {
 
 	// The board takes the pause under the lock that SetPaused holds, so none slips past it.
 	s.mu.Lock()
+	if s.wholeFolders {
+		p.board.KeepFolders()
+	}
 	p.board.SetPaused(s.paused)
 	s.open[rw.id] = p
 	now := p.free || s.queue.enter(rw.id, p, over)
@@ -1188,10 +1193,19 @@ func (s *Service) Shutdown(ctx context.Context, resume bool) {
 	}
 	s.mu.Lock()
 	toStop := make([]*jobs.Job, 0, len(s.running))
-	for _, rn := range s.running {
+	var removed []*pending
+	for id, rn := range s.running {
 		toStop = append(toStop, rn.job)
+		if p := s.open[id]; p != nil && resume {
+			removed = append(removed, p)
+		}
 	}
 	s.mu.Unlock()
+	// The end of a job that outlives the wait below is never written. What was removed from
+	// its queue is written now, so that the resume after an update leaves it out.
+	for _, p := range removed {
+		s.keepSkips(p)
+	}
 	for _, job := range toStop {
 		job.Stop()
 	}

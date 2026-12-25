@@ -56,6 +56,10 @@ type Transfers struct {
 	// FilesAtOnce is how many files each new transfer handles at once, rclone's --transfers,
 	// unless the transfer's own options say. 0 means the app's default.
 	FilesAtOnce int `json:"filesAtOnce"`
+	// QueueFiles lists the files of each copied folder, so that each waits in the queue on its
+	// own. Off, a folder is one item, and takes fewer requests and less memory. A change applies
+	// to new transfers.
+	QueueFiles bool `json:"queueFiles"`
 }
 
 type General struct {
@@ -126,6 +130,7 @@ type Patch struct {
 	BwLimit           *string   `json:"bwLimit,omitempty"`
 	MaxActive         *int      `json:"maxActive,omitempty"`
 	FilesAtOnce       *int      `json:"filesAtOnce,omitempty"`
+	QueueFiles        *bool     `json:"queueFiles,omitempty"`
 	Channel           *string   `json:"channel,omitempty"`
 	SkippedVersion    *string   `json:"skippedVersion,omitempty"`
 	AgentsEnabled     *bool     `json:"agentsEnabled,omitempty"`
@@ -147,6 +152,7 @@ func (p Patch) apply(s *Settings) {
 	set(&s.Transfers.BwLimit, p.BwLimit)
 	set(&s.Transfers.MaxActive, p.MaxActive)
 	set(&s.Transfers.FilesAtOnce, p.FilesAtOnce)
+	set(&s.Transfers.QueueFiles, p.QueueFiles)
 	set(&s.Updates.Channel, p.Channel)
 	set(&s.Updates.SkippedVersion, p.SkippedVersion)
 	set(&s.Agents.Enabled, p.AgentsEnabled)

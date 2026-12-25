@@ -52,6 +52,7 @@ func rowOf(snap accounting.TransferSnapshot, stepOf func(accounting.TransferSnap
 
 func loggedRow(f operations.Failure) fileRow {
 	return fileRow{
+		input:   f.Step,
 		outcome: OutcomeFailed, srcFs: f.SrcFs, name: f.Name, what: "transferring", dstFs: f.DstFs,
 		size: f.Size, err: f.Err, completedMS: f.At.UnixMilli(),
 	}

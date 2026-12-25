@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 	"sync/atomic"
 
 	"github.com/rclone/rclone/fs/accounting"
@@ -51,6 +52,14 @@ func unlimited(p operations.Plan) bool {
 // start at once. A lower limit stops nothing.
 func (s *Service) SetLimit(n int) {
 	s.promote(func() []*pending { return s.queue.setLimit(n) })
+}
+
+// SetQueueFiles sets whether the files of a copied folder wait in the queue one by one, for the
+// transfers that are started from now on.
+func (s *Service) SetQueueFiles(on bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.wholeFolders = !on
 }
 
 // launch starts p's rclone job, with p's slot already taken. The caller holds startMu for
@@ -251,6 +260,18 @@ func (s *Service) keepSkips(p *pending) {
 		} else {
 			out.Errors[i] = left
 		}
+	}
+	// The files of a split folder are named by their step's number and their path.
+	files := map[int][]string{}
+	for _, id := range skipped {
+		step, remote, isFile := strings.Cut(id, "/")
+		if i, err := strconv.Atoi(step); isFile && err == nil {
+			files[i] = append(files[i], remote)
+			out.Removed++
+		}
+	}
+	for i, f := range files {
+		out.except(i, f)
 	}
 	raw, err := json.Marshal(out)
 	if err == nil {
