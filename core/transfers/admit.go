@@ -3,8 +3,10 @@ package transfers
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 	"sync/atomic"
 
 	"github.com/rclone/rclone/fs/accounting"
@@ -26,8 +28,10 @@ type pending struct {
 	ready func(context.Context) error
 	// waited is set once the transfer had to wait for its turn.
 	waited bool
-	// free runs outside the limit: it never waits, and takes no slot.
+	// free runs outside the limit: it never waits, and takes no slot. Nor does the pause stop it.
 	free bool
+	// board holds the items that the transfer has to do.
+	board *operations.Board
 }
 
 // unlimited reports whether p only deletes, renames or cleans up, whoever asked for it. None of
@@ -80,7 +84,7 @@ func (s *Service) launch(p *pending) (*running, error) {
 			err = ready(ctx)
 		}
 		if err == nil {
-			err = plan.Run(ctx, s.exe, rec, nil)
+			err = plan.Run(ctx, s.exe, rec, p.board)
 		}
 		ranOut.Store(ctx.Err() == nil)
 		return err
@@ -94,7 +98,8 @@ func (s *Service) launch(p *pending) (*running, error) {
 		owner: p.owner, watcher: p.owner != nil && rw.origin.Kind == OriginWatcher,
 		ended: make(chan struct{}), launched: make(chan struct{}),
 		quiet: p.quiet && !p.waited, free: p.free, cleared: cleared,
-		prev: map[fileKey]int64{},
+		prev:  map[fileKey]int64{},
+		board: p.board, startedMS: s.now().UnixMilli(),
 	}
 	s.mu.Lock()
 	s.running[rw.id] = rn
@@ -203,10 +208,12 @@ func (s *Service) unqueue(id string) bool {
 func (s *Service) drop(p *pending) {
 	defer s.ends.Done()
 	ctx, id := p.ctx, p.rw.id
+	defer s.forget(id)
 	fallback := StateStopped
 	if s.stopping.Load() {
 		fallback = StateInterrupted
 	}
+	s.keepSkips(p)
 	var final State
 	err := s.retryEnd(ctx, func() error {
 		var err error
@@ -224,6 +231,38 @@ func (s *Service) drop(p *pending) {
 	}
 	s.said(ctx, id, final, 0, false)
 	s.retain(ctx)
+}
+
+// keepSkips records the items that were removed from a transfer that never ran, so that a resume
+// after an update leaves them out.
+func (s *Service) keepSkips(p *pending) {
+	skipped := p.board.State().Skipped
+	if len(skipped) == 0 {
+		return
+	}
+	left := ""
+	if s.stopping.Load() {
+		left = i18n.Save(context.Canceled)
+	}
+	out := outcome{V: outcomeVersion, Errors: make([]string, len(p.rw.plan.Steps))}
+	for i := range out.Errors {
+		if slices.Contains(skipped, strconv.Itoa(i)) {
+			out.Skipped = append(out.Skipped, i)
+		} else {
+			out.Errors[i] = left
+		}
+	}
+	raw, err := json.Marshal(out)
+	if err == nil {
+		err = s.db.Write(p.ctx, func(tx *sql.Tx) error {
+			_, err := tx.ExecContext(p.ctx, `UPDATE transfers SET job_output = ?
+				WHERE id = ? AND ended_ms IS NULL`, string(raw), p.rw.id)
+			return err
+		})
+	}
+	if err != nil {
+		s.log.ErrorContext(p.ctx, "recording a waiting transfer's removed items", "error", err)
+	}
 }
 
 // StopWaiting stops a transfer only while it waits for its turn: a running one goes on. It
@@ -285,7 +324,8 @@ func (s *Service) Move(id string, to QueueMove) error {
 	return nil
 }
 
-// StartNow starts a waiting transfer at once, beyond the limit. Until the running ones are
+// StartNow starts a waiting transfer at once, beyond the limit, even when it is held or the
+// queue is paused. Until the running ones are
 // below the limit again, no other one gets a turn. A failure to start is recorded on the
 // transfer, as it is for one whose turn came.
 func (s *Service) StartNow(id string) error {
@@ -295,6 +335,7 @@ func (s *Service) StartNow(id string) error {
 		if !ok {
 			return nil
 		}
+		letGo(p.board)
 		found = true
 		return []*pending{p}
 	})

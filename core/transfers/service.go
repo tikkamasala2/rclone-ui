@@ -90,6 +90,9 @@ type Service struct {
 	mu      sync.Mutex
 	queue   queue[*pending]
 	running map[string]*running
+	// open has every recorded transfer that hasn't ended, with its board.
+	open    map[string]*pending
+	paused  bool
 	ticking bool
 	onEnded func(Transfer)
 	owners  map[string]Owner
@@ -123,6 +126,14 @@ type running struct {
 
 	prev map[fileKey]int64
 	live *bus.TransferProgress
+
+	board     *operations.Board
+	startedMS int64
+	// parked is set while the transfer is idle and has given its slot back, and left once it has
+	// ended and takes none. Both are guarded by Service.mu.
+	parked, left bool
+	// counted is what transfers.pending last reported.
+	counted operations.Counts
 }
 
 type fileKey struct{ srcFs, name, what string }
@@ -139,6 +150,7 @@ func New(o Options) *Service {
 		db: o.DB, bus: o.Bus, notifier: o.Notifier, run: o.Run, now: o.Now, exe: o.Executable, onEnded: o.Ended,
 		log:      logs.Logger(logs.CompTransfers, ""),
 		running:  map[string]*running{},
+		open:     map[string]*pending{},
 		owners:   map[string]Owner{},
 		endWaits: endRetries,
 		shutdown: make(chan struct{}),
@@ -149,6 +161,8 @@ func New(o Options) *Service {
 	if s.exe == "" {
 		s.exe, _ = os.Executable()
 	}
+	// Board.Idle is true of a board that hasn't run when it would have nothing to do now.
+	s.queue.blocked = func(p *pending) bool { return p.board.Idle() }
 	return s
 }
 
@@ -204,7 +218,7 @@ func (s *Service) Start(ctx context.Context, r Spec) (Started, error) {
 	// Start still answers with that error, which the pages act on. This lists no files, but it
 	// opens both remotes, so it happens before the lock that a shutdown waits for.
 	s.mu.Lock()
-	limited := s.queue.limit > 0
+	limited := s.queue.limit > 0 || s.paused
 	s.mu.Unlock()
 	over := limited && rw.plan.NeedsBaseline(ctx)
 	s.startMu.RLock()
@@ -244,16 +258,19 @@ func (s *Service) Start(ctx context.Context, r Spec) (Started, error) {
 		ctx: ctx, rw: rw, seq: seq, owner: owner, ready: r.Ready,
 		quiet: r.Form.Operation == operations.OperationRename || r.Form.Operation == operations.OperationDeleteFolder ||
 			r.Form.Operation == operations.OperationDeleteEntries,
-		free: unlimited(rw.plan),
+		free: unlimited(rw.plan), board: operations.NewBoard(rw.plan),
+	}
+	if over {
+		p.board.Start([]string{"0"})
 	}
 
-	now := p.free
-	if !now {
-		s.mu.Lock()
-		now = s.queue.enter(rw.id, p, over)
-		p.waited = !now
-		s.mu.Unlock()
-	}
+	// The board takes the pause under the lock that SetPaused holds, so none slips past it.
+	s.mu.Lock()
+	p.board.SetPaused(s.paused)
+	s.open[rw.id] = p
+	now := p.free || s.queue.enter(rw.id, p, over)
+	p.waited = !now
+	s.mu.Unlock()
 	if !now {
 		s.wait(p)
 		return started, nil
@@ -381,6 +398,12 @@ func (s *Service) inherited(ctx context.Context, id string) (row, error) {
 	return of, nil
 }
 
+func (s *Service) forget(id string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.open, id)
+}
+
 func groupOf(id string) string { return "transfer/" + id }
 
 func newID(now time.Time) string {
@@ -429,6 +452,7 @@ func (s *Service) markRunning(ctx context.Context, id string, startedMS int64) (
 }
 
 func (s *Service) refused(ctx context.Context, rw row, seq int64, cause error) {
+	s.forget(rw.id)
 	group := groupOf(rw.id)
 	ended, errText := stateOf(textOf(cause), outcome{})
 	var state State
@@ -496,7 +520,13 @@ func (s *Service) finish(rn *running) {
 	defer s.ends.Done()
 	// Deferred after Done, so it runs before it: the next transfer is counted in ends first.
 	if !rn.free {
-		defer s.release()
+		defer s.promote(func() []*pending {
+			rn.left = true
+			if rn.parked {
+				return s.queue.admit()
+			}
+			return s.queue.leave()
+		})
 	}
 	ctx := logs.With(context.Background(), logs.Transfer(rn.id), logs.StatsGroup(rn.group),
 		logs.Operation(string(rn.operation)), logs.Job(rn.job.ID))
@@ -544,6 +574,7 @@ func (s *Service) finish(rn *running) {
 	}
 	s.mu.Lock()
 	delete(s.running, rn.id)
+	delete(s.open, rn.id)
 	s.mu.Unlock()
 	rclone.DeleteGroup(ctx, rn.group)
 
@@ -1017,7 +1048,7 @@ func (s *Service) Recover(ctx context.Context, lastLogMS int64) error {
 		}
 	}
 	s.mu.Lock()
-	limited := s.queue.limit > 0
+	limited := s.queue.limit > 0 || s.paused
 	s.mu.Unlock()
 	for _, r := range todo {
 		var sources []string

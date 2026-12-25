@@ -112,6 +112,9 @@ type Transfer struct {
 	// QueuePosition is a waiting transfer's place in the queue, from 1: 1 gets the next turn.
 	// It is 0 for every other transfer.
 	QueuePosition int `json:"queuePosition,omitempty"`
+	// Skipped counts the items that were removed from the queue before they ran. It is known
+	// once the transfer has ended.
+	Skipped int `json:"skipped,omitempty"`
 
 	RetryOf string `json:"-"`
 	Resume  bool   `json:"-"`

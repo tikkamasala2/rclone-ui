@@ -465,6 +465,21 @@ export class Groups {
     }
 }
 
+export enum ItemState {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    ItemWaiting = "waiting",
+    ItemHeld = "held",
+    ItemListing = "listing",
+    ItemRunning = "running",
+    ItemDone = "done",
+    ItemFailed = "failed",
+    ItemSkipped = "skipped",
+};
+
 /**
  * Landing is where one source of a copy or a move ends up in the destination.
  */

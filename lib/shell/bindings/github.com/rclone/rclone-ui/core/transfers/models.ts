@@ -31,6 +31,35 @@ export enum Action {
 };
 
 /**
+ * Changed counts the refs that an action changed, and the ones that were too late: started,
+ * ended, or in an order that can't change.
+ */
+export class Changed {
+    "changed": number;
+    "gone": number;
+
+    /** Creates a new Changed instance. */
+    constructor($$source: Partial<Changed> = {}) {
+        if (!("changed" in $$source)) {
+            this["changed"] = 0;
+        }
+        if (!("gone" in $$source)) {
+            this["gone"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Changed instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Changed {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Changed($$parsedSource as Partial<Changed>);
+    }
+}
+
+/**
  * Detail is the transfer as its own page shows it. Besides the row, it holds the transfer it
  * retries, the retries made of it, its preset, the errors that are not tied to a file, and how
  * many of its failures can be retried.
@@ -557,6 +586,34 @@ export class HistoryQuery {
 }
 
 /**
+ * ItemRef names an item of a transfer. An Item of "" is the whole transfer.
+ */
+export class ItemRef {
+    "transfer": string;
+    "item": string;
+
+    /** Creates a new ItemRef instance. */
+    constructor($$source: Partial<ItemRef> = {}) {
+        if (!("transfer" in $$source)) {
+            this["transfer"] = "";
+        }
+        if (!("item" in $$source)) {
+            this["item"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ItemRef instance from a string or object.
+     */
+    static createFrom($$source: any = {}): ItemRef {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new ItemRef($$parsedSource as Partial<ItemRef>);
+    }
+}
+
+/**
  * Origin records where a transfer was started from. A retry has the origin of the transfer it
  * retries.
  */
@@ -644,6 +701,229 @@ export enum Outcome {
     OutcomeChecked = "checked",
 };
 
+export class PendingGroup {
+    "transfer": string;
+    "seq": number;
+    "operation": operations$0.Operation;
+    "action": Action;
+    "destination": string;
+    "waiting": number;
+    "held": number;
+    "running": number;
+
+    /**
+     * the failed ones too
+     */
+    "done": number;
+    "total": number;
+
+    /**
+     * QueuePosition is as in Transfer: 0 for a transfer that doesn't wait.
+     */
+    "queuePosition": number;
+    "wholeHeld": boolean;
+    "restored": boolean;
+
+    /** Creates a new PendingGroup instance. */
+    constructor($$source: Partial<PendingGroup> = {}) {
+        if (!("transfer" in $$source)) {
+            this["transfer"] = "";
+        }
+        if (!("seq" in $$source)) {
+            this["seq"] = 0;
+        }
+        if (!("operation" in $$source)) {
+            this["operation"] = operations$0.Operation.$zero;
+        }
+        if (!("action" in $$source)) {
+            this["action"] = Action.$zero;
+        }
+        if (!("destination" in $$source)) {
+            this["destination"] = "";
+        }
+        if (!("waiting" in $$source)) {
+            this["waiting"] = 0;
+        }
+        if (!("held" in $$source)) {
+            this["held"] = 0;
+        }
+        if (!("running" in $$source)) {
+            this["running"] = 0;
+        }
+        if (!("done" in $$source)) {
+            this["done"] = 0;
+        }
+        if (!("total" in $$source)) {
+            this["total"] = 0;
+        }
+        if (!("queuePosition" in $$source)) {
+            this["queuePosition"] = 0;
+        }
+        if (!("wholeHeld" in $$source)) {
+            this["wholeHeld"] = false;
+        }
+        if (!("restored" in $$source)) {
+            this["restored"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PendingGroup instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PendingGroup {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PendingGroup($$parsedSource as Partial<PendingGroup>);
+    }
+}
+
+export class PendingItem {
+    "transfer": string;
+    "item": string;
+    "seq": number;
+    "action": Action;
+    "name": string;
+    "source": string;
+    "destination": string;
+    "folder": boolean;
+
+    /**
+     * -1 when unknown
+     */
+    "size": number;
+    "state": operations$0.ItemState;
+    "movable": boolean;
+
+    /** Creates a new PendingItem instance. */
+    constructor($$source: Partial<PendingItem> = {}) {
+        if (!("transfer" in $$source)) {
+            this["transfer"] = "";
+        }
+        if (!("item" in $$source)) {
+            this["item"] = "";
+        }
+        if (!("seq" in $$source)) {
+            this["seq"] = 0;
+        }
+        if (!("action" in $$source)) {
+            this["action"] = Action.$zero;
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("source" in $$source)) {
+            this["source"] = "";
+        }
+        if (!("destination" in $$source)) {
+            this["destination"] = "";
+        }
+        if (!("folder" in $$source)) {
+            this["folder"] = false;
+        }
+        if (!("size" in $$source)) {
+            this["size"] = 0;
+        }
+        if (!("state" in $$source)) {
+            this["state"] = operations$0.ItemState.$zero;
+        }
+        if (!("movable" in $$source)) {
+            this["movable"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PendingItem instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PendingItem {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PendingItem($$parsedSource as Partial<PendingItem>);
+    }
+}
+
+export class PendingPage {
+    "items": PendingItem[];
+    "total": number;
+
+    /**
+     * Groups describes each transfer that has items, whatever the page.
+     */
+    "groups": PendingGroup[];
+
+    /** Creates a new PendingPage instance. */
+    constructor($$source: Partial<PendingPage> = {}) {
+        if (!("items" in $$source)) {
+            this["items"] = [];
+        }
+        if (!("total" in $$source)) {
+            this["total"] = 0;
+        }
+        if (!("groups" in $$source)) {
+            this["groups"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PendingPage instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PendingPage {
+        const $$createField0_0 = $$createType17;
+        const $$createField2_0 = $$createType19;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("items" in $$parsedSource) {
+            $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
+        }
+        if ("groups" in $$parsedSource) {
+            $$parsedSource["groups"] = $$createField2_0($$parsedSource["groups"]);
+        }
+        return new PendingPage($$parsedSource as Partial<PendingPage>);
+    }
+}
+
+/**
+ * PendingQuery picks a page of pending items. Transfer and Search narrow them, and "" keeps all.
+ */
+export class PendingQuery {
+    "transfer": string;
+    "search": string;
+    "offset": number;
+
+    /**
+     * at most 200
+     */
+    "limit": number;
+
+    /** Creates a new PendingQuery instance. */
+    constructor($$source: Partial<PendingQuery> = {}) {
+        if (!("transfer" in $$source)) {
+            this["transfer"] = "";
+        }
+        if (!("search" in $$source)) {
+            this["search"] = "";
+        }
+        if (!("offset" in $$source)) {
+            this["offset"] = 0;
+        }
+        if (!("limit" in $$source)) {
+            this["limit"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PendingQuery instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PendingQuery {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PendingQuery($$parsedSource as Partial<PendingQuery>);
+    }
+}
+
 /**
  * QueueMove says where to move a waiting transfer among the waiting ones.
  */
@@ -658,6 +938,70 @@ export enum QueueMove {
     MoveDown = "down",
     MoveBottom = "bottom",
 };
+
+/**
+ * QueueState counts the items of every open transfer.
+ */
+export class QueueState {
+    "paused": boolean;
+    "running": number;
+    "waiting": number;
+    "held": number;
+    "waitingBytes": number;
+    "sizesKnown": boolean;
+
+    /**
+     * Transfers counts the open transfers.
+     */
+    "transfers": number;
+
+    /**
+     * Unpausable lists the running syncs and bisyncs, which the pause can't stop.
+     */
+    "unpausable": Ref[];
+
+    /** Creates a new QueueState instance. */
+    constructor($$source: Partial<QueueState> = {}) {
+        if (!("paused" in $$source)) {
+            this["paused"] = false;
+        }
+        if (!("running" in $$source)) {
+            this["running"] = 0;
+        }
+        if (!("waiting" in $$source)) {
+            this["waiting"] = 0;
+        }
+        if (!("held" in $$source)) {
+            this["held"] = 0;
+        }
+        if (!("waitingBytes" in $$source)) {
+            this["waitingBytes"] = 0;
+        }
+        if (!("sizesKnown" in $$source)) {
+            this["sizesKnown"] = false;
+        }
+        if (!("transfers" in $$source)) {
+            this["transfers"] = 0;
+        }
+        if (!("unpausable" in $$source)) {
+            this["unpausable"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new QueueState instance from a string or object.
+     */
+    static createFrom($$source: any = {}): QueueState {
+        const $$createField7_0 = $$createType3;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("unpausable" in $$parsedSource) {
+            $$parsedSource["unpausable"] = $$createField7_0($$parsedSource["unpausable"]);
+        }
+        return new QueueState($$parsedSource as Partial<QueueState>);
+    }
+}
 
 /**
  * Ref refers to another transfer by its id and number.
@@ -788,7 +1132,7 @@ export class Retryable {
      * Creates a new Retryable instance from a string or object.
      */
     static createFrom($$source: any = {}): Retryable {
-        const $$createField0_0 = $$createType17;
+        const $$createField0_0 = $$createType21;
         const $$createField1_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("items" in $$parsedSource) {
@@ -1030,6 +1374,12 @@ export class Transfer {
      */
     "queuePosition"?: number;
 
+    /**
+     * Skipped counts the items that were removed from the queue before they ran. It is known
+     * once the transfer has ended.
+     */
+    "skipped"?: number;
+
     /** Creates a new Transfer instance. */
     constructor($$source: Partial<Transfer> = {}) {
         if (!("id" in $$source)) {
@@ -1082,10 +1432,10 @@ export class Transfer {
      * Creates a new Transfer instance from a string or object.
      */
     static createFrom($$source: any = {}): Transfer {
-        const $$createField7_0 = $$createType18;
+        const $$createField7_0 = $$createType22;
         const $$createField10_0 = $$createType11;
-        const $$createField12_0 = $$createType20;
-        const $$createField13_0 = $$createType22;
+        const $$createField12_0 = $$createType24;
+        const $$createField13_0 = $$createType26;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("sources" in $$parsedSource) {
             $$parsedSource["sources"] = $$createField7_0($$parsedSource["sources"]);
@@ -1120,10 +1470,14 @@ const $$createType12 = HistoryItem.createFrom;
 const $$createType13 = $Create.Array($$createType12);
 const $$createType14 = $Create.Map($Create.Any, $Create.Any);
 const $$createType15 = $Create.Array($Create.Any);
-const $$createType16 = RetryItem.createFrom;
+const $$createType16 = PendingItem.createFrom;
 const $$createType17 = $Create.Array($$createType16);
-const $$createType18 = $Create.Array($Create.Any);
-const $$createType19 = Summary.createFrom;
-const $$createType20 = $Create.Nullable($$createType19);
-const $$createType21 = bus$0.TransferProgress.createFrom;
-const $$createType22 = $Create.Nullable($$createType21);
+const $$createType18 = PendingGroup.createFrom;
+const $$createType19 = $Create.Array($$createType18);
+const $$createType20 = RetryItem.createFrom;
+const $$createType21 = $Create.Array($$createType20);
+const $$createType22 = $Create.Array($Create.Any);
+const $$createType23 = Summary.createFrom;
+const $$createType24 = $Create.Nullable($$createType23);
+const $$createType25 = bus$0.TransferProgress.createFrom;
+const $$createType26 = $Create.Nullable($$createType25);

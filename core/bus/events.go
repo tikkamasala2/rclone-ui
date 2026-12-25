@@ -5,8 +5,10 @@ const (
 	// what it shows. Core.Subscribe sends it. It is never published.
 	Resync = "core.resync"
 
-	TransfersChanged     = "transfers.changed"
-	TransfersProgress    = "transfers.progress"
+	TransfersChanged  = "transfers.changed"
+	TransfersProgress = "transfers.progress"
+	// TransfersPending names transfers whose pending items changed (TransfersPendingData).
+	TransfersPending     = "transfers.pending"
 	RemotesChanged       = "remotes.changed"
 	RemotesHealth        = "remotes.health"
 	RemotesSession       = "remotes.session"
@@ -53,6 +55,10 @@ type TransfersChangedData struct {
 	Destination string   `json:"destination,omitempty"`
 }
 
+type TransfersPendingData struct {
+	IDs []string `json:"ids"`
+}
+
 // TransfersProgressData holds the progress of every running transfer, by transfer id. It is sent
 // every second while any transfer runs.
 type TransfersProgressData struct {
@@ -76,6 +82,15 @@ type TransferProgress struct {
 	Checking     []CheckingFile     `json:"checking"`
 	Transferred  []TransferredFile  `json:"transferred"` // the last 50
 	Watcher      bool               `json:"watcher,omitempty"`
+	// The items of the transfer: its dropped files and folders.
+	Waiting int `json:"waiting"`
+	Held    int `json:"held"`
+	Skipped int `json:"skipped"`
+	Listing int `json:"listing"`
+	// Paused is set while the transfer starts nothing more, because of the pause or a hold.
+	Paused bool `json:"paused"`
+	// SizesKnown is false while TotalBytes and Pct can't count everything. Pct then counts items.
+	SizesKnown bool `json:"sizesKnown"`
 }
 
 type TransferringFile struct {

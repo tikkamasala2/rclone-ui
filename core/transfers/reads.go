@@ -22,7 +22,8 @@ const maxPage = 200
 
 const transferCols = `id, seq, created_ms, started_ms, ended_ms, state, resume, operation, sources,
 	destination, is_dry_run, origin_kind, origin_id, origin_name, stats_group, retry_of, error,
-	final_stats`
+	final_stats,
+	CASE WHEN json_valid(job_output) THEN json_array_length(job_output, '$.skipped') END`
 
 func scanTransfer(sc db.Scanner) (Transfer, error) {
 	var (
@@ -31,10 +32,11 @@ func scanTransfer(sc db.Scanner) (Transfer, error) {
 		sources                              string
 		destination, retryOf, errText, final sql.NullString
 		originID, originName                 sql.NullString
+		skipped                              sql.NullInt64
 	)
 	err := sc.Scan(&t.ID, &t.Seq, &t.CreatedAt, &started, &ended, &t.State, &t.Resume,
 		&t.Operation, &sources, &destination, &t.IsDryRun, &t.Origin.Kind, &originID, &originName,
-		&t.Group, &retryOf, &errText, &final)
+		&t.Group, &retryOf, &errText, &final, &skipped)
 	if err != nil {
 		return Transfer{}, err
 	}
@@ -44,6 +46,7 @@ func scanTransfer(sc db.Scanner) (Transfer, error) {
 	if ended.Valid {
 		t.EndedAt = &ended.Int64
 	}
+	t.Skipped = int(skipped.Int64)
 	t.Destination, t.RetryOf, t.saved = destination.String, retryOf.String, errText.String
 	t.Error = i18n.Saved(t.saved).String()
 	t.Origin.ID, t.Origin.Name = originID.String, originName.String

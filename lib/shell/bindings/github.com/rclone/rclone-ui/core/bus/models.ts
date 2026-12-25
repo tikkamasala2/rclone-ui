@@ -260,6 +260,24 @@ export class TransferProgress {
     "transferred": TransferredFile[];
     "watcher"?: boolean;
 
+    /**
+     * The items of the transfer: its dropped files and folders.
+     */
+    "waiting": number;
+    "held": number;
+    "skipped": number;
+    "listing": number;
+
+    /**
+     * Paused is set while the transfer starts nothing more, because of the pause or a hold.
+     */
+    "paused": boolean;
+
+    /**
+     * SizesKnown is false while TotalBytes and Pct can't count everything. Pct then counts items.
+     */
+    "sizesKnown": boolean;
+
     /** Creates a new TransferProgress instance. */
     constructor($$source: Partial<TransferProgress> = {}) {
         if (!("seq" in $$source)) {
@@ -306,6 +324,24 @@ export class TransferProgress {
         }
         if (!("transferred" in $$source)) {
             this["transferred"] = [];
+        }
+        if (!("waiting" in $$source)) {
+            this["waiting"] = 0;
+        }
+        if (!("held" in $$source)) {
+            this["held"] = 0;
+        }
+        if (!("skipped" in $$source)) {
+            this["skipped"] = 0;
+        }
+        if (!("listing" in $$source)) {
+            this["listing"] = 0;
+        }
+        if (!("paused" in $$source)) {
+            this["paused"] = false;
+        }
+        if (!("sizesKnown" in $$source)) {
+            this["sizesKnown"] = false;
         }
 
         Object.assign(this, $$source);
@@ -434,6 +470,31 @@ export class TransfersChangedData {
             $$parsedSource["sources"] = $$createField3_0($$parsedSource["sources"]);
         }
         return new TransfersChangedData($$parsedSource as Partial<TransfersChangedData>);
+    }
+}
+
+export class TransfersPendingData {
+    "ids": string[];
+
+    /** Creates a new TransfersPendingData instance. */
+    constructor($$source: Partial<TransfersPendingData> = {}) {
+        if (!("ids" in $$source)) {
+            this["ids"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TransfersPendingData instance from a string or object.
+     */
+    static createFrom($$source: any = {}): TransfersPendingData {
+        const $$createField0_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("ids" in $$parsedSource) {
+            $$parsedSource["ids"] = $$createField0_0($$parsedSource["ids"]);
+        }
+        return new TransfersPendingData($$parsedSource as Partial<TransfersPendingData>);
     }
 }
 

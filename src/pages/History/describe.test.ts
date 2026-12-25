@@ -79,6 +79,12 @@ function live(over: Partial<TransferProgress> = {}): TransferProgress {
         transferring: [],
         checking: [],
         transferred: [],
+        waiting: 0,
+        held: 0,
+        skipped: 0,
+        listing: 0,
+        paused: false,
+        sizesKnown: true,
         ...over,
     }
 }

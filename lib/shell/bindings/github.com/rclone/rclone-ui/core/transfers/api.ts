@@ -68,6 +68,15 @@ export function History(q: $models.HistoryQuery): $CancellablePromise<$models.Hi
 }
 
 /**
+ * Hold pauses items, or resumes them.
+ */
+export function Hold(refs: $models.ItemRef[], on: boolean): $CancellablePromise<$models.Changed> {
+    return $Call.ByID(2216156496, refs, on).then(($result: any) => {
+        return $$createType4($result);
+    });
+}
+
+/**
  * IDOf returns the id of the transfer whose number is seq, the "#12" that the pages show.
  */
 export function IDOf(seq: number): $CancellablePromise<string> {
@@ -81,7 +90,7 @@ export function IDOf(seq: number): $CancellablePromise<string> {
  */
 export function Landings(operation: operations$0.Operation, args: operations$0.CopyArgs): $CancellablePromise<operations$0.Landing[]> {
     return $Call.ByID(1551401797, operation, args).then(($result: any) => {
-        return $$createType5($result);
+        return $$createType6($result);
     });
 }
 
@@ -90,7 +99,7 @@ export function Landings(operation: operations$0.Operation, args: operations$0.C
  */
 export function ListActive(): $CancellablePromise<$models.Transfer[]> {
     return $Call.ByID(2524301707).then(($result: any) => {
-        return $$createType7($result);
+        return $$createType8($result);
     });
 }
 
@@ -101,7 +110,7 @@ export function ListActive(): $CancellablePromise<$models.Transfer[]> {
  */
 export function ListEnded(q: $models.EndedQuery): $CancellablePromise<$models.EndedPage> {
     return $Call.ByID(567092047, q).then(($result: any) => {
-        return $$createType8($result);
+        return $$createType9($result);
     });
 }
 
@@ -111,7 +120,7 @@ export function ListEnded(q: $models.EndedQuery): $CancellablePromise<$models.En
  */
 export function Live(): $CancellablePromise<{ [_ in string]?: bus$0.TransferProgress }> {
     return $Call.ByID(1960506327).then(($result: any) => {
-        return $$createType10($result);
+        return $$createType11($result);
     });
 }
 
@@ -124,12 +133,39 @@ export function Move(id: string, to: $models.QueueMove): $CancellablePromise<voi
 }
 
 /**
+ * Pending returns a page of what the open transfers still have to do.
+ */
+export function Pending(q: $models.PendingQuery): $CancellablePromise<$models.PendingPage> {
+    return $Call.ByID(1917371652, q).then(($result: any) => {
+        return $$createType12($result);
+    });
+}
+
+/**
+ * Prioritize moves items within their transfer, and whole transfers within the queue.
+ */
+export function Prioritize(refs: $models.ItemRef[], to: $models.QueueMove): $CancellablePromise<$models.Changed> {
+    return $Call.ByID(4007009708, refs, to).then(($result: any) => {
+        return $$createType4($result);
+    });
+}
+
+/**
+ * Queue returns the counts of the whole queue.
+ */
+export function Queue(): $CancellablePromise<$models.QueueState> {
+    return $Call.ByID(1253297232).then(($result: any) => {
+        return $$createType13($result);
+    });
+}
+
+/**
  * Retry starts a new transfer that retries some of an ended transfer's failures, with the same
  * settings as the original. Each key is a RetryItem's Key. With no keys, it retries all of them.
  */
 export function Retry(id: string, keys: string[][]): $CancellablePromise<$models.Started> {
     return $Call.ByID(542062625, id, keys).then(($result: any) => {
-        return $$createType11($result);
+        return $$createType14($result);
     });
 }
 
@@ -139,7 +175,24 @@ export function Retry(id: string, keys: string[][]): $CancellablePromise<$models
  */
 export function Retryable(id: string): $CancellablePromise<$models.Retryable> {
     return $Call.ByID(2785612641, id).then(($result: any) => {
-        return $$createType12($result);
+        return $$createType15($result);
+    });
+}
+
+/**
+ * SetPaused pauses or resumes the whole queue. Files in progress finish. Deletes, renames and
+ * cleanups still run.
+ */
+export function SetPaused(on: boolean): $CancellablePromise<void> {
+    return $Call.ByID(3365118933, on);
+}
+
+/**
+ * Skip removes items from the queue. A ref to a whole transfer stops it.
+ */
+export function Skip(refs: $models.ItemRef[]): $CancellablePromise<$models.Changed> {
+    return $Call.ByID(2171744458, refs).then(($result: any) => {
+        return $$createType4($result);
     });
 }
 
@@ -150,7 +203,16 @@ export function Retryable(id: string): $CancellablePromise<$models.Retryable> {
  */
 export function Start(f: operations$0.Form, o: $models.StartOptions): $CancellablePromise<$models.Started> {
     return $Call.ByID(986893399, f, o).then(($result: any) => {
-        return $$createType11($result);
+        return $$createType14($result);
+    });
+}
+
+/**
+ * StartItems starts items at once, even when they are paused or held, and beyond the limits.
+ */
+export function StartItems(refs: $models.ItemRef[]): $CancellablePromise<$models.Changed> {
+    return $Call.ByID(634507385, refs).then(($result: any) => {
+        return $$createType4($result);
     });
 }
 
@@ -168,7 +230,7 @@ export function StartNow(id: string): $CancellablePromise<void> {
  */
 export function StartTemplate(id: string, tag: operations$0.Operation): $CancellablePromise<$models.Started> {
     return $Call.ByID(999538325, id, tag).then(($result: any) => {
-        return $$createType11($result);
+        return $$createType14($result);
     });
 }
 
@@ -193,7 +255,7 @@ export function StopAll(): $CancellablePromise<number> {
  */
 export function Tracked(ids: string[]): $CancellablePromise<$models.TrackedTransfer[]> {
     return $Call.ByID(1581646165, ids).then(($result: any) => {
-        return $$createType14($result);
+        return $$createType17($result);
     });
 }
 
@@ -202,14 +264,17 @@ const $$createType0 = operations$0.Script.createFrom;
 const $$createType1 = $models.FilesPage.createFrom;
 const $$createType2 = $models.Detail.createFrom;
 const $$createType3 = $models.HistoryPage.createFrom;
-const $$createType4 = operations$0.Landing.createFrom;
-const $$createType5 = $Create.Array($$createType4);
-const $$createType6 = $models.Transfer.createFrom;
-const $$createType7 = $Create.Array($$createType6);
-const $$createType8 = $models.EndedPage.createFrom;
-const $$createType9 = bus$0.TransferProgress.createFrom;
-const $$createType10 = $Create.Map($Create.Any, $$createType9);
-const $$createType11 = $models.Started.createFrom;
-const $$createType12 = $models.Retryable.createFrom;
-const $$createType13 = $models.TrackedTransfer.createFrom;
-const $$createType14 = $Create.Array($$createType13);
+const $$createType4 = $models.Changed.createFrom;
+const $$createType5 = operations$0.Landing.createFrom;
+const $$createType6 = $Create.Array($$createType5);
+const $$createType7 = $models.Transfer.createFrom;
+const $$createType8 = $Create.Array($$createType7);
+const $$createType9 = $models.EndedPage.createFrom;
+const $$createType10 = bus$0.TransferProgress.createFrom;
+const $$createType11 = $Create.Map($Create.Any, $$createType10);
+const $$createType12 = $models.PendingPage.createFrom;
+const $$createType13 = $models.QueueState.createFrom;
+const $$createType14 = $models.Started.createFrom;
+const $$createType15 = $models.Retryable.createFrom;
+const $$createType16 = $models.TrackedTransfer.createFrom;
+const $$createType17 = $Create.Array($$createType16);

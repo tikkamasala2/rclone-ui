@@ -523,3 +523,34 @@ func TestBoardConcurrent(t *testing.T) {
 		t.Errorf("%+v", c)
 	}
 }
+
+func TestBoardHoldsAWaitingPlanWhole(t *testing.T) {
+	b := NewBoard(Plan{Steps: []Step{{Op: OpSync, Src: "/a", Dst: "/b"}}})
+	if !b.HoldWaiting(true) || !b.Idle() || !b.State().Whole {
+		t.Fatal("a waiting sync wasn't held")
+	}
+	restored := NewBoard(Plan{Steps: []Step{{Op: OpSync, Src: "/a", Dst: "/b"}}})
+	restored.Restore(b.State())
+	if !restored.Idle() || !restored.HoldWaiting(false) || restored.Idle() {
+		t.Fatal("the hold wasn't restored, or not let go")
+	}
+	if _, ok := restored.Next(context.Background()); !ok || restored.HoldWaiting(true) {
+		t.Fatal("a started plan was held whole")
+	}
+}
+
+func TestBoardIgnoresThePauseUntilTheNext(t *testing.T) {
+	b := NewBoard(Plan{Steps: []Step{{Op: OpCopy, Src: "/a", Dst: "/b"}}})
+	b.SetPaused(true)
+	b.IgnorePause()
+	if b.Idle() || b.Pauses() {
+		t.Fatal("still paused")
+	}
+	b.SetPaused(true)
+	if !b.Idle() || !b.Pauses() {
+		t.Fatal("not paused again")
+	}
+	if d := NewBoard(Plan{Steps: []Step{{Op: OpPurge, Src: "/a"}}}); d.Pauses() {
+		t.Fatal("the pause doesn't stop a purge")
+	}
+}

@@ -107,6 +107,68 @@ export async function startTransferNow(id: string): Promise<void> {
     await api.StartNow(id)
 }
 
+/** An item of a transfer. An `item` of '' is the whole transfer. */
+export type ItemRef = { transfer: string; item: string }
+
+/** Pauses or resumes the whole queue. Files in progress finish. */
+export async function setTransfersPaused(on: boolean): Promise<void> {
+    await api.SetPaused(on)
+}
+
+/** Pauses items, or resumes them. */
+export async function holdItems(refs: ItemRef[], on: boolean): Promise<Transfers.Changed> {
+    return api.Hold(refs, on)
+}
+
+/** Removes items from the queue. A whole transfer is stopped. */
+export async function skipItems(refs: ItemRef[]): Promise<Transfers.Changed> {
+    return api.Skip(refs)
+}
+
+/** Moves items within their transfer, and whole transfers within the queue. */
+export async function prioritizeItems(
+    refs: ItemRef[],
+    to: QueueMoveTo
+): Promise<Transfers.Changed> {
+    return api.Prioritize(refs, to as Transfers.QueueMove)
+}
+
+/** Starts items at once, even when paused, and beyond the limits. */
+export async function startItemsNow(refs: ItemRef[]): Promise<Transfers.Changed> {
+    return api.StartItems(refs)
+}
+
+export function useQueueState() {
+    const query = useQuery({
+        queryKey: coreKey('transfers', 'Queue'),
+        queryFn: () => api.Queue(),
+    })
+    return { queue: query.data, query }
+}
+
+const PENDING_PAGE = 200
+
+/** What the open transfers still have to do, loaded a page at a time. */
+export function usePending({ transfer = '', search = '' } = {}) {
+    const query = useInfiniteQuery({
+        queryKey: coreKey('transfers', 'Pending', { transfer, search }),
+        initialPageParam: 0,
+        queryFn: ({ pageParam }) =>
+            api.Pending({ transfer, search, offset: pageParam, limit: PENDING_PAGE }),
+        getNextPageParam: (last, _, offset) => {
+            const next = offset + last.items.length
+            return last.items.length > 0 && next < last.total ? next : undefined
+        },
+    })
+    const items = useMemo<Transfers.PendingItem[]>(
+        () => query.data?.pages.flatMap((p) => p.items) ?? NONE,
+        [query.data]
+    )
+    const groups: Transfers.PendingGroup[] = query.data?.pages[0]?.groups ?? NONE
+    const total = query.data?.pages[0]?.total ?? 0
+    return { items, groups, total, query }
+}
+
 /** Stops every queued and running transfer, and resolves with how many it stopped. */
 export async function stopAllTransfers(): Promise<number> {
     return api.StopAll()

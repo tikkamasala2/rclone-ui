@@ -13,12 +13,17 @@ const outcomeVersion = 1
 type outcome struct {
 	V      int      `json:"v"`
 	Errors []string `json:"errors"`
+	// Skipped lists the steps that were removed from the queue, and never ran.
+	Skipped []int `json:"skipped,omitempty"`
 }
 
 func outcomeOf(rec *operations.Record) outcome {
 	out := outcome{V: outcomeVersion, Errors: []string{}}
-	for _, s := range rec.Steps() {
+	for i, s := range rec.Steps() {
 		out.Errors = append(out.Errors, i18n.Save(s.Err))
+		if s.Skipped {
+			out.Skipped = append(out.Skipped, i)
+		}
 	}
 	return out
 }
@@ -82,6 +87,10 @@ func stateOf(jobErr i18n.Text, out outcome) (State, i18n.Text) {
 	}
 	if !jobErr.IsZero() {
 		return StateFailed, jobErr
+	}
+	// Every step was removed from the queue, so nothing was done.
+	if len(out.Skipped) > 0 && len(out.Skipped) == len(out.Errors) {
+		return StateStopped, i18n.Text{}
 	}
 	return StateCompleted, i18n.Text{}
 }

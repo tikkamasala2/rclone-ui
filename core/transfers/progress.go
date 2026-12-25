@@ -11,6 +11,7 @@ import (
 	"github.com/rclone/rclone/fs/accounting"
 
 	"github.com/rclone/rclone-ui/core/bus"
+	"github.com/rclone/rclone-ui/core/operations"
 	"github.com/rclone/rclone-ui/core/rclone"
 )
 
@@ -46,6 +47,8 @@ func (s *Service) tickLoop(ctx context.Context) {
 }
 
 func (s *Service) tick(ctx context.Context) bool {
+	// A transfer can become idle without anyone asking for it, when only held items are left.
+	s.promote(s.reconcile)
 	s.mu.Lock()
 	if len(s.running) == 0 {
 		s.ticking = false
@@ -56,6 +59,7 @@ func (s *Service) tick(ctx context.Context) bool {
 	for _, rn := range s.running {
 		all = append(all, rn)
 	}
+	paused := s.paused
 	s.mu.Unlock()
 
 	type merge struct {
@@ -63,12 +67,19 @@ func (s *Service) tick(ctx context.Context) bool {
 		rows []fileRow
 	}
 	var merges []merge
+	var pendingIDs []string
 	items := make(map[string]bus.TransferProgress, len(all))
 	for _, rn := range all {
 		done := rn.stats.Transferred()
 		capCompleted(rn.stats)
 		stepOf := stepMatcher(rn.plan, rn.rec.Steps())
-		items[rn.id] = progressOf(rn.seq, rn.stats, done)
+		p := progressOf(rn.seq, rn.stats, done)
+		ofBoard(&p, rn.plan, rn.board, paused)
+		if c := rn.board.Counts(); c != rn.counted {
+			rn.counted = c
+			pendingIDs = append(pendingIDs, rn.id)
+		}
+		items[rn.id] = p
 		if rn.watcher {
 			p := items[rn.id]
 			p.Watcher = true
@@ -133,6 +144,7 @@ func (s *Service) tick(ctx context.Context) bool {
 		live[rn.id] = p
 	}
 	s.bus.Publish(bus.TransfersProgress, bus.TransfersProgressData{Items: live})
+	s.saidPending(pendingIDs)
 	return true
 }
 
@@ -178,6 +190,41 @@ func progressOf(seq int64, stats *accounting.StatsInfo, done []accounting.Transf
 		p.Transferred = append(p.Transferred, f)
 	}
 	return p
+}
+
+// ofBoard adds what the board knows to a transfer's progress. A plan of several steps takes its
+// totals from the board, because each folder step overwrites the one queue count that rclone
+// keeps for the transfer. Its files are then its items.
+func ofBoard(p *bus.TransferProgress, plan operations.Plan, board *operations.Board, paused bool) {
+	c := board.Counts()
+	p.Waiting, p.Held, p.Skipped, p.Listing = c.Waiting, c.Held, c.Skipped, c.Listing
+	p.Paused = board.Idle() || paused && board.Pauses() && !plan.Whole()
+	p.SizesKnown = true
+	if !plan.Whole() && len(plan.Steps) > 1 {
+		running, _ := board.List(operations.Filter{States: []operations.ItemState{operations.ItemRunning}}, 0, 0)
+		p.SizesKnown = c.SizesKnown && !slices.ContainsFunc(running, func(it operations.Item) bool { return it.Folder })
+		settled := c.Done + c.Failed
+		p.Files = int64(settled)
+		p.TotalFiles = int64(settled + c.Running + c.Waiting + c.Held + c.Listing)
+		total := p.Bytes + c.WaitingBytes
+		for _, t := range p.Transferring {
+			total += max(t.Size-t.Bytes, 0)
+		}
+		p.TotalBytes, p.Pct, p.ETASeconds = total, 0, nil
+		switch {
+		case p.SizesKnown && total > 0:
+			p.Pct = int(min(100, p.Bytes*100/total))
+			if p.Speed > 0 {
+				eta := int64(math.Round(float64(total-p.Bytes) / p.Speed))
+				p.ETASeconds = &eta
+			}
+		case p.TotalFiles > 0:
+			p.Pct = int(p.Files * 100 / p.TotalFiles)
+		}
+	}
+	if p.Paused {
+		p.ETASeconds = nil
+	}
 }
 
 // capCompleted sets the most finished files that stats keeps back to maxCompleted, and lets go of

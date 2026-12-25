@@ -144,6 +144,11 @@ export const TemplatesChanged = "templates.changed";
 export const TransfersChanged = "transfers.changed";
 
 /**
+ * Name of the custom event "transfers.pending".
+ */
+export const TransfersPending = "transfers.pending";
+
+/**
  * Name of the custom event "transfers.progress".
  */
 export const TransfersProgress = "transfers.progress";

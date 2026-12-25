@@ -60,7 +60,7 @@ func TestNoProgressAfterTheEnd(t *testing.T) {
 	tr := stats.NewTransferRemoteSize("late.bin", 1, nil, nil)
 	tr.Done(ctx, nil)
 	plan := planOf(operations.Step{Op: operations.OpDelete, Src: "/a"})
-	rn := &running{id: id, seq: 3000, plan: *plan, rec: operations.NewRecord(*plan), stats: stats}
+	rn := &running{id: id, seq: 3000, plan: *plan, rec: operations.NewRecord(*plan), stats: stats, board: operations.NewBoard(*plan)}
 	f.s.mu.Lock()
 	f.s.running[id] = rn
 	f.s.mu.Unlock()

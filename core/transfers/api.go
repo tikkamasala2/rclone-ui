@@ -230,6 +230,42 @@ func (a *API) StartNow(ctx context.Context, id string) error {
 	return a.s.Do(ctx, func(s *Service) error { return s.StartNow(id) })
 }
 
+// SetPaused pauses or resumes the whole queue. Files in progress finish. Deletes, renames and
+// cleanups still run.
+func (a *API) SetPaused(ctx context.Context, on bool) error {
+	return a.s.Do(ctx, func(s *Service) error { return s.SetPaused(on) })
+}
+
+// Queue returns the counts of the whole queue.
+func (a *API) Queue(ctx context.Context) (QueueState, error) {
+	return late.Call(ctx, a.s, func(s *Service) (QueueState, error) { return s.Queue(), nil })
+}
+
+// Pending returns a page of what the open transfers still have to do.
+func (a *API) Pending(ctx context.Context, q PendingQuery) (PendingPage, error) {
+	return late.Call(ctx, a.s, func(s *Service) (PendingPage, error) { return s.Pending(q), nil })
+}
+
+// Hold pauses items, or resumes them.
+func (a *API) Hold(ctx context.Context, refs []ItemRef, on bool) (Changed, error) {
+	return late.Call(ctx, a.s, func(s *Service) (Changed, error) { return s.Hold(refs, on) })
+}
+
+// Skip removes items from the queue. A ref to a whole transfer stops it.
+func (a *API) Skip(ctx context.Context, refs []ItemRef) (Changed, error) {
+	return late.Call(ctx, a.s, func(s *Service) (Changed, error) { return s.Skip(ctx, refs) })
+}
+
+// Prioritize moves items within their transfer, and whole transfers within the queue.
+func (a *API) Prioritize(ctx context.Context, refs []ItemRef, to QueueMove) (Changed, error) {
+	return late.Call(ctx, a.s, func(s *Service) (Changed, error) { return s.Prioritize(refs, to) })
+}
+
+// StartItems starts items at once, even when they are paused or held, and beyond the limits.
+func (a *API) StartItems(ctx context.Context, refs []ItemRef) (Changed, error) {
+	return late.Call(ctx, a.s, func(s *Service) (Changed, error) { return s.StartItems(refs) })
+}
+
 // Retryable returns the parts of an ended transfer that can be retried, with the errors in the
 // app's language.
 func (a *API) Retryable(ctx context.Context, id string) (Retryable, error) {

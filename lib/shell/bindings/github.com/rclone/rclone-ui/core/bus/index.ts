@@ -14,6 +14,7 @@ export {
     TransferredFile,
     TransferringFile,
     TransfersChangedData,
+    TransfersPendingData,
     TransfersProgressData,
     TunnelChangedData
 } from "./models.js";

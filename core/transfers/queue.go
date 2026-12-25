@@ -13,6 +13,8 @@ type queue[T any] struct {
 	busy    int
 	holds   int
 	waiting []waiter[T]
+	// blocked, when set, reports a waiting item that may not start now. The ones behind it go on.
+	blocked func(T) bool
 }
 
 type waiter[T any] struct {
@@ -22,10 +24,15 @@ type waiter[T any] struct {
 
 func (q *queue[T]) room() bool { return q.limit <= 0 || q.busy < q.limit }
 
-// enter adds v. It reports true when v is admitted at once: there is room and nothing waits
-// before it, or over asks for a slot beyond the limit. Otherwise v waits.
+// next returns the place of the first waiting item that may start, or -1.
+func (q *queue[T]) next() int {
+	return slices.IndexFunc(q.waiting, func(w waiter[T]) bool { return q.blocked == nil || !q.blocked(w.v) })
+}
+
+// enter adds v. It reports true when v is admitted at once: there is room, v may start and
+// nothing that may start waits before it, or over asks for a slot beyond the limit. Otherwise v waits.
 func (q *queue[T]) enter(id string, v T, over bool) bool {
-	if over || len(q.waiting) == 0 && q.room() {
+	if over || q.room() && (q.blocked == nil || !q.blocked(v)) && q.next() < 0 {
 		q.busy++
 		return true
 	}
@@ -88,6 +95,43 @@ func (q *queue[T]) move(id string, to QueueMove) (v T, moved, ok bool) {
 	return w.v, at != i, true
 }
 
+// has reports whether id waits.
+func (q *queue[T]) has(id string) bool {
+	return slices.ContainsFunc(q.waiting, func(w waiter[T]) bool { return w.id == id })
+}
+
+// moveAll changes the place of the waiting items in ids, which keep their order among
+// themselves. It reports whether any place changed.
+func (q *queue[T]) moveAll(ids map[string]bool, to QueueMove) (moved bool) {
+	before := q.ids()
+	w := q.waiting
+	switch to {
+	case MoveTop, MoveBottom:
+		slices.SortStableFunc(w, func(a, b waiter[T]) int {
+			first := func(x waiter[T]) int {
+				if ids[x.id] == (to == MoveTop) {
+					return 0
+				}
+				return 1
+			}
+			return first(a) - first(b)
+		})
+	case MoveUp:
+		for at := 1; at < len(w); at++ {
+			if ids[w[at].id] && !ids[w[at-1].id] {
+				w[at-1], w[at] = w[at], w[at-1]
+			}
+		}
+	case MoveDown:
+		for at := len(w) - 2; at >= 0; at-- {
+			if ids[w[at].id] && !ids[w[at+1].id] {
+				w[at], w[at+1] = w[at+1], w[at]
+			}
+		}
+	}
+	return !slices.Equal(before, q.ids())
+}
+
 // force admits a waiting item beyond the limit. It reports false when id doesn't wait, or while
 // the queue is held.
 func (q *queue[T]) force(id string) (v T, ok bool) {
@@ -130,9 +174,13 @@ func (q *queue[T]) drain() []T {
 
 func (q *queue[T]) admit() []T {
 	var out []T
-	for q.holds == 0 && len(q.waiting) > 0 && q.room() {
-		out = append(out, q.waiting[0].v)
-		q.waiting = slices.Delete(q.waiting, 0, 1)
+	for q.holds == 0 && q.room() {
+		i := q.next()
+		if i < 0 {
+			break
+		}
+		out = append(out, q.waiting[i].v)
+		q.waiting = slices.Delete(q.waiting, i, i+1)
 		q.busy++
 	}
 	return out

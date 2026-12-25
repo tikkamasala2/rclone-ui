@@ -95,6 +95,10 @@ type Board struct {
 	// restored is only carried from Restore to State.
 	restored bool
 	movable  bool
+	// taken is set once Next has handed out an item.
+	taken bool
+	// exempt is set by IgnorePause, until the next pause.
+	exempt bool
 	// unpausable plans delete, rename or clean up, which the global pause doesn't stop.
 	unpausable bool
 	wake       chan struct{} // closed and replaced at every change
@@ -166,7 +170,7 @@ func (b *Board) claimable() int {
 			return at
 		}
 	}
-	if b.paused && !b.unpausable {
+	if b.paused && !b.unpausable && !b.exempt {
 		return -1
 	}
 	used := 0
@@ -196,6 +200,7 @@ func (b *Board) Next(ctx context.Context) (Item, bool) {
 			it.extra, it.start, it.State = it.start, false, ItemRunning
 			b.pending = slices.Delete(b.pending, at, at+1)
 			b.running = append(b.running, i)
+			b.taken = true
 			out := it.Item
 			b.changed()
 			b.mu.Unlock()
@@ -232,7 +237,25 @@ func (b *Board) SetPaused(on bool) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.paused = on
+	if on {
+		b.exempt = false
+	}
 	b.changed()
+}
+
+// IgnorePause lets the plan run although the queue is paused, until it is paused again.
+func (b *Board) IgnorePause() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.exempt = true
+	b.changed()
+}
+
+// Pauses reports whether the global pause stops this plan.
+func (b *Board) Pauses() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return !b.unpausable && !b.exempt
 }
 
 // pendingItem returns the item of id if it is still waiting or held.
@@ -279,6 +302,25 @@ func (b *Board) Hold(ids []string, on bool) (changed, gone []string) {
 	}
 	b.changed()
 	return changed, gone
+}
+
+// HoldWaiting holds a whole plan that hasn't started, or lets it go, also one whose order can't
+// change. It reports false once Next has handed out an item.
+func (b *Board) HoldWaiting(on bool) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.taken || len(b.pending) == 0 {
+		return false
+	}
+	b.whole = on
+	for _, i := range b.pending {
+		b.items[i].State, b.items[i].start = ItemWaiting, false
+		if on {
+			b.items[i].State = ItemHeld
+		}
+	}
+	b.changed()
+	return true
 }
 
 // Skip takes items out of the queue for good.
@@ -480,8 +522,13 @@ func (b *Board) Restore(s BoardState) {
 			b.items[i].State = ItemDone
 		}
 	}
+	b.whole = s.Whole
+	if !b.movable && s.Whole {
+		for _, i := range b.pending {
+			b.items[i].State = ItemHeld
+		}
+	}
 	if b.movable {
-		b.whole = s.Whole
 		for _, id := range s.Skipped {
 			if i, ok := b.pendingItem(id); ok {
 				b.items[i].State = ItemSkipped
