@@ -17,7 +17,7 @@ import {
 import { movedIndex } from '../transfers/selection'
 import { ROW_HEIGHT, startDrag } from './FileList'
 import { DEEPEST, EntryTreeRow, type RowHandlers, StatusTreeRow } from './TreeRow'
-import { type EntryRow, type TreeRow, treeKey, typeAhead } from './tree'
+import { type EntryRow, extendTarget, type TreeRow, treeKey, typeAhead } from './tree'
 import type { Entry } from './types'
 import { dragStateRef } from './utils'
 
@@ -227,10 +227,13 @@ export default function TreeList({
                     1,
                     Math.floor((scroller.current?.clientHeight ?? 0) / ROW_HEIGHT) - 1
                 )
-                const to = movedIndex(at, rows.length, command.to, page)
+                const extending = command.extend && allowMultiple
+                let to = movedIndex(at, rows.length, command.to, page)
+                // A selection goes past a status row, and the focus with it.
+                if (extending) to = Math.max(0, extendTarget(rows, at, to))
                 const next = rows[to]
                 if (next?.kind === 'entry') {
-                    if (command.extend && allowMultiple) {
+                    if (extending) {
                         onExtend(row.kind === 'entry' ? row.entry : next.entry, next.entry)
                     } else {
                         onFocusMove(next.entry)

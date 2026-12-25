@@ -4,6 +4,7 @@ import { addTo, type Selection, selectAllOf, selectRange } from './selection'
 import {
     type Children,
     expandable,
+    extendTarget,
     flatten,
     folderCwd,
     marks,
@@ -232,4 +233,21 @@ test('a drop on a folder row goes to the row’s own path, and not onto itself',
     expect(drop('r:a/sub', file('other:x'), file('r:a/sub/x.txt'))?.refused).toBe(true)
     expect(rowDrop(at('r:a/x.txt'), [file('other:x')], POSIX)).toBe(null)
     expect(rowDrop(at('r:a/sub'), null, POSIX)?.refused).toBe(false)
+})
+
+test('a selection that lands on a status row goes to an entry’s row', () => {
+    // sub, deep, the empty status, x.txt, zz, x.txt
+    const rows = rowsOf('r:a/sub', 'r:a/sub/deep')
+    expect(rows[2].kind).toBe('status')
+    expect(extendTarget(rows, 1, 3)).toBe(3)
+    // Down and up go on past it.
+    expect(extendTarget(rows, 1, 2)).toBe(3)
+    expect(extendTarget(rows, 3, 2)).toBe(1)
+    // Nothing further that way: the last entry short of it.
+    const last = rowsOf('r:a/zz').slice(0, 3)
+    expect(last[2].kind).toBe('status')
+    expect(extendTarget(last, 0, 2)).toBe(1)
+    expect(extendTarget(last, 1, 2)).toBe(1)
+    expect(extendTarget(last, 2, 2)).toBe(1)
+    expect(extendTarget([last[2]], 0, 0)).toBe(-1)
 })

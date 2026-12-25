@@ -211,6 +211,22 @@ export function marks(
 }
 
 /**
+ * The row that Shift with a movement key selects to, from the row at `from`. It is the row at
+ * `to`, unless that is a status row: then the next entry's row in the direction of travel, or
+ * when there is none that way, the last one short of `to`. -1 when no row is an entry's.
+ */
+export function extendTarget(rows: readonly TreeRow[], from: number, to: number): number {
+    const step = to < from ? -1 : 1
+    for (let i = to; i >= 0 && i < rows.length; i += step) {
+        if (rows[i].kind === 'entry') return i
+    }
+    for (let i = to - step; i >= 0 && i < rows.length; i -= step) {
+        if (rows[i].kind === 'entry') return i
+    }
+    return -1
+}
+
+/**
  * The row that typing finds: the next whose name starts with what was typed, from the focused
  * one on. One letter typed again and again goes from match to match. -1 when nothing matches.
  */
