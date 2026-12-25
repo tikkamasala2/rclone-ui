@@ -137,12 +137,19 @@ export default function QueuePane({
                 </Notice>
             )}
             {queue?.paused &&
-                queue.unpausable.map(({ id, seq }) => (
+                queue.unpausable.map(({ id, seq, folder }) => (
                     <Notice key={id}>
                         <p className="flex-1 min-w-0 text-pretty">
-                            <Trans>
-                                Sync #{seq} keeps going. rclone can't pause it between files.
-                            </Trans>
+                            {folder ? (
+                                <Trans>
+                                    Transfer #{seq} keeps going. rclone can't pause this folder once
+                                    it has started.
+                                </Trans>
+                            ) : (
+                                <Trans>
+                                    Sync #{seq} keeps going. rclone can't pause it between files.
+                                </Trans>
+                            )}
                         </p>
                         <NoticeButton onPress={() => changeQueue(() => stopTransfer(id))}>
                             <Trans context="button on a running transfer">Stop</Trans>

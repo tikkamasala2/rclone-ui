@@ -46,6 +46,10 @@ export type QueueGroup = {
     /** 0 when the transfer is running. */
     queuePosition: number
     wholeHeld: boolean
+    /** Whether a pause would keep anything of it from starting. */
+    pausable: boolean
+    /** A folder runs that no pause can stop. */
+    runningFolder: boolean
     restored: boolean
 }
 
@@ -211,9 +215,12 @@ export function groupProgress(group: QueueGroup, roomy: boolean): string {
     return `${share} · ${queued}`
 }
 
-/** Whether rclone runs the transfer as a whole, so that it can't be paused. */
-export function isUnpausable(group: QueueGroup): boolean {
-    return group.queuePosition === 0 && group.action === 'synced'
+/** Why a running transfer can't be paused, or not all of it, or null when there's no reason to say. */
+export function pauseLimit(group: QueueGroup): string | null {
+    if (group.queuePosition > 0) return null
+    if (group.action === 'synced') return t`rclone can't pause it between files.`
+    if (!group.runningFolder) return null
+    return t`rclone can't pause this folder once it has started. You can stop it.`
 }
 
 export type Line =

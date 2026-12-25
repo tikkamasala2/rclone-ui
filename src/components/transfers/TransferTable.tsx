@@ -90,11 +90,11 @@ import {
     groupTitle,
     type HistoryItem,
     historyLines,
-    isUnpausable,
     itemKey,
     itemWord,
     type Line,
     operationWord,
+    pauseLimit,
     percentWord,
     type QueueGroup,
     type QueueItem,
@@ -1069,7 +1069,7 @@ function GroupRow({
         has(sections, c)
     )
     const Chevron = collapsed ? AngleRightSmallIcon : AngleDownSmallIcon
-    const why = t`rclone can't pause it between files.`
+    const why = pauseLimit(group)
     return (
         <div
             role="gridcell"
@@ -1093,7 +1093,7 @@ function GroupRow({
                     </span>
                 )}
             </span>
-            {isUnpausable(group) && (
+            {why && (
                 <span className="flex shrink-0 text-default-500" title={why}>
                     <LockSimpleIcon className="size-3" aria-hidden={true} />
                     <span className="sr-only">{why}</span>

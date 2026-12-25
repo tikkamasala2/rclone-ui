@@ -36,5 +36,6 @@ export {
     State,
     Summary,
     TrackedTransfer,
-    Transfer
+    Transfer,
+    Unpausable
 } from "./models.js";

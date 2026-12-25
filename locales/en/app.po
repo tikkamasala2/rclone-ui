@@ -6596,9 +6596,13 @@ msgstr "Quit"
 msgid "Quitting"
 msgstr "Quitting"
 
-#: src/components/transfers/TransferTable.tsx
+#: src/components/transfers/rows.ts
 msgid "rclone can't pause it between files."
 msgstr "rclone can't pause it between files."
+
+#: src/components/transfers/rows.ts
+msgid "rclone can't pause this folder once it has started. You can stop it."
+msgstr "rclone can't pause this folder once it has started. You can stop it."
 
 #. A kind of file in the save dialog: an rclone config file.
 #: src/pages/Remotes/Config/ConfigPanel.tsx
@@ -9480,6 +9484,10 @@ msgstr "Tools that use the S3 API can connect to it."
 #: src/pages/Guides/guides.ts
 msgid "transfer"
 msgstr "transfer"
+
+#: src/components/transfers/QueuePane.tsx
+msgid "Transfer #{seq} keeps going. rclone can't pause this folder once it has started."
+msgstr "Transfer #{seq} keeps going. rclone can't pause this folder once it has started."
 
 #: src/pages/Settings/TransfersGroup.tsx
 msgid "Transfer list in Commander"

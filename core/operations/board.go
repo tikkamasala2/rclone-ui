@@ -158,6 +158,10 @@ func (b *Board) setLimit(n int) {
 }
 
 func (b *Board) changed() {
+	// With nothing left pending, no hold is left of the whole transfer.
+	if len(b.pending) == 0 {
+		b.whole = false
+	}
 	close(b.wake)
 	b.wake = make(chan struct{})
 }
@@ -270,7 +274,7 @@ func (b *Board) pendingItem(id string) (int, bool) {
 
 // Hold keeps items from being taken, or lets them go again. The id "" is the whole transfer:
 // every pending item. An id is in gone when it isn't pending any more, or the plan's order
-// can't change.
+// can't change; "" also when a hold finds nothing to keep from starting.
 func (b *Board) Hold(ids []string, on bool) (changed, gone []string) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -285,7 +289,7 @@ func (b *Board) Hold(ids []string, on bool) (changed, gone []string) {
 		}
 	}
 	for _, id := range ids {
-		if id == "" && b.movable && len(b.pending)+len(b.running) > 0 {
+		if id == "" && b.movable && (b.holdable() || !on && len(b.pending)+len(b.running) > 0) {
 			b.whole = on
 			for _, i := range b.pending {
 				set(i)

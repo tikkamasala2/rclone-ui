@@ -38,8 +38,15 @@ type QueueState struct {
 	SizesKnown   bool  `json:"sizesKnown"`
 	// Transfers counts the open transfers.
 	Transfers int `json:"transfers"`
-	// Unpausable lists the running syncs and bisyncs, which the pause can't stop.
-	Unpausable []Ref `json:"unpausable"`
+	// Unpausable lists the running syncs, bisyncs and whole folders, which the pause can't stop.
+	Unpausable []Unpausable `json:"unpausable"`
+}
+
+type Unpausable struct {
+	ID  string `json:"id"`
+	Seq int64  `json:"seq"`
+	// Folder is set for a folder that rclone copies or moves as one, and not for a sync.
+	Folder bool `json:"folder"`
 }
 
 // PendingQuery picks a page of pending items. Transfer and Search narrow them, and "" keeps all.
@@ -84,6 +91,10 @@ type PendingGroup struct {
 	// QueuePosition is as in Transfer: 0 for a transfer that doesn't wait.
 	QueuePosition int  `json:"queuePosition"`
 	WholeHeld     bool `json:"wholeHeld"`
+	// Pausable is set while a pause of the whole transfer would keep something from starting.
+	Pausable bool `json:"pausable"`
+	// RunningFolder is set while a folder runs that no pause can stop.
+	RunningFolder bool `json:"runningFolder"`
 	Restored      bool `json:"restored"`
 }
 
@@ -158,7 +169,7 @@ func (s *Service) openOrder() (ids []string, places map[string]int) {
 func (s *Service) Queue() QueueState {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	q := QueueState{Paused: s.paused, SizesKnown: true, Transfers: len(s.open), Unpausable: []Ref{}}
+	q := QueueState{Paused: s.paused, SizesKnown: true, Transfers: len(s.open), Unpausable: []Unpausable{}}
 	ids, _ := s.openOrder()
 	for _, id := range ids {
 		p := s.open[id]
@@ -168,8 +179,13 @@ func (s *Service) Queue() QueueState {
 		q.Held += c.Held
 		q.WaitingBytes += c.WaitingBytes
 		q.SizesKnown = q.SizesKnown && c.SizesKnown
-		if s.running[id] != nil && p.rw.plan.Whole() && !p.board.Idle() {
-			q.Unpausable = append(q.Unpausable, Ref{ID: id, Seq: p.seq, State: StateRunning})
+		if s.running[id] == nil {
+			continue
+		}
+		// A delete runs whatever the pause says, and a transfer started by hand runs despite it.
+		folder := p.board.Pauses() && p.board.RunningFolder()
+		if folder || p.rw.plan.Whole() && !p.board.Idle() {
+			q.Unpausable = append(q.Unpausable, Unpausable{ID: id, Seq: p.seq, Folder: !p.rw.plan.Whole()})
 		}
 	}
 	return q
@@ -225,6 +241,9 @@ func (s *Service) Pending(q PendingQuery) PendingPage {
 			Destination: p.rw.destination, Waiting: c.Waiting, Held: c.Held, Running: c.Running,
 			Done: done, Total: done + c.Waiting + c.Held + c.Running + c.Listing,
 			QueuePosition: places[id], WholeHeld: state.Whole && c.Waiting == 0, Restored: state.Restored,
+			// A waiting transfer can be held whole, also one whose order can't change.
+			Pausable:      !p.free && (p.board.Holdable() || s.queue.has(id) && c.Waiting > 0),
+			RunningFolder: !p.free && p.board.Pauses() && p.board.RunningFolder(),
 		})
 	}
 	return page

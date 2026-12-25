@@ -722,6 +722,16 @@ export class PendingGroup {
      */
     "queuePosition": number;
     "wholeHeld": boolean;
+
+    /**
+     * Pausable is set while a pause of the whole transfer would keep something from starting.
+     */
+    "pausable": boolean;
+
+    /**
+     * RunningFolder is set while a folder runs that no pause can stop.
+     */
+    "runningFolder": boolean;
     "restored": boolean;
 
     /** Creates a new PendingGroup instance. */
@@ -761,6 +771,12 @@ export class PendingGroup {
         }
         if (!("wholeHeld" in $$source)) {
             this["wholeHeld"] = false;
+        }
+        if (!("pausable" in $$source)) {
+            this["pausable"] = false;
+        }
+        if (!("runningFolder" in $$source)) {
+            this["runningFolder"] = false;
         }
         if (!("restored" in $$source)) {
             this["restored"] = false;
@@ -956,9 +972,9 @@ export class QueueState {
     "transfers": number;
 
     /**
-     * Unpausable lists the running syncs and bisyncs, which the pause can't stop.
+     * Unpausable lists the running syncs, bisyncs and whole folders, which the pause can't stop.
      */
-    "unpausable": Ref[];
+    "unpausable": Unpausable[];
 
     /** Creates a new QueueState instance. */
     constructor($$source: Partial<QueueState> = {}) {
@@ -994,7 +1010,7 @@ export class QueueState {
      * Creates a new QueueState instance from a string or object.
      */
     static createFrom($$source: any = {}): QueueState {
-        const $$createField7_0 = $$createType3;
+        const $$createField7_0 = $$createType21;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("unpausable" in $$parsedSource) {
             $$parsedSource["unpausable"] = $$createField7_0($$parsedSource["unpausable"]);
@@ -1132,7 +1148,7 @@ export class Retryable {
      * Creates a new Retryable instance from a string or object.
      */
     static createFrom($$source: any = {}): Retryable {
-        const $$createField0_0 = $$createType21;
+        const $$createField0_0 = $$createType23;
         const $$createField1_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("items" in $$parsedSource) {
@@ -1432,10 +1448,10 @@ export class Transfer {
      * Creates a new Transfer instance from a string or object.
      */
     static createFrom($$source: any = {}): Transfer {
-        const $$createField7_0 = $$createType22;
+        const $$createField7_0 = $$createType24;
         const $$createField10_0 = $$createType11;
-        const $$createField12_0 = $$createType24;
-        const $$createField13_0 = $$createType26;
+        const $$createField12_0 = $$createType26;
+        const $$createField13_0 = $$createType28;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("sources" in $$parsedSource) {
             $$parsedSource["sources"] = $$createField7_0($$parsedSource["sources"]);
@@ -1450,6 +1466,39 @@ export class Transfer {
             $$parsedSource["live"] = $$createField13_0($$parsedSource["live"]);
         }
         return new Transfer($$parsedSource as Partial<Transfer>);
+    }
+}
+
+export class Unpausable {
+    "id": string;
+    "seq": number;
+
+    /**
+     * Folder is set for a folder that rclone copies or moves as one, and not for a sync.
+     */
+    "folder": boolean;
+
+    /** Creates a new Unpausable instance. */
+    constructor($$source: Partial<Unpausable> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("seq" in $$source)) {
+            this["seq"] = 0;
+        }
+        if (!("folder" in $$source)) {
+            this["folder"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Unpausable instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Unpausable {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Unpausable($$parsedSource as Partial<Unpausable>);
     }
 }
 
@@ -1474,10 +1523,12 @@ const $$createType16 = PendingItem.createFrom;
 const $$createType17 = $Create.Array($$createType16);
 const $$createType18 = PendingGroup.createFrom;
 const $$createType19 = $Create.Array($$createType18);
-const $$createType20 = RetryItem.createFrom;
+const $$createType20 = Unpausable.createFrom;
 const $$createType21 = $Create.Array($$createType20);
-const $$createType22 = $Create.Array($Create.Any);
-const $$createType23 = Summary.createFrom;
-const $$createType24 = $Create.Nullable($$createType23);
-const $$createType25 = bus$0.TransferProgress.createFrom;
+const $$createType22 = RetryItem.createFrom;
+const $$createType23 = $Create.Array($$createType22);
+const $$createType24 = $Create.Array($Create.Any);
+const $$createType25 = Summary.createFrom;
 const $$createType26 = $Create.Nullable($$createType25);
+const $$createType27 = bus$0.TransferProgress.createFrom;
+const $$createType28 = $Create.Nullable($$createType27);

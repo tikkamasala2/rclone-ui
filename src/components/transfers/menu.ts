@@ -3,7 +3,7 @@
  * commands. The right-click menu, the hover buttons and the selection bar all come from here.
  */
 import { plural, t } from '@lingui/core/macro'
-import { type HistoryItem, isUnpausable, type QueueGroup, type QueueItem } from './rows'
+import type { HistoryItem, QueueGroup, QueueItem } from './rows'
 
 export type Command =
     | 'startNext'
@@ -49,7 +49,8 @@ export function itemMenu(items: readonly QueueItem[]): Command[][] {
 export function groupMenu(group: QueueGroup): Command[][] {
     const queued = group.queuePosition > 0
     const change: Command[] = queued ? ['startNow'] : []
-    if (!isUnpausable(group)) change.push(group.wholeHeld ? 'resume' : 'pause')
+    if (group.wholeHeld) change.push('resume')
+    else if (group.pausable) change.push('pause')
     return [queued ? [...ORDER] : [], change, ['details'], [queued ? 'remove' : 'stop']]
 }
 

@@ -168,6 +168,8 @@ const group = (
     total: 0,
     queuePosition: 0,
     wholeHeld: false,
+    pausable: true,
+    runningFolder: false,
     restored: false,
     ...over,
 })

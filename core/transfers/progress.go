@@ -198,7 +198,7 @@ func progressOf(seq int64, stats *accounting.StatsInfo, done []accounting.Transf
 func ofBoard(p *bus.TransferProgress, plan operations.Plan, board *operations.Board, paused bool) {
 	c := board.Counts()
 	p.Waiting, p.Held, p.Skipped, p.Listing = c.Waiting, c.Held, c.Skipped, c.Listing
-	p.Paused = board.Idle() || paused && board.Pauses() && !plan.Whole()
+	p.Paused = board.Idle() || paused && board.Pauses() && !plan.Whole() && !board.RunningFolder()
 	p.SizesKnown = true
 	if !plan.Whole() && len(plan.Steps) > 1 {
 		running, _ := board.List(operations.Filter{States: []operations.ItemState{operations.ItemRunning}}, 0, 0)

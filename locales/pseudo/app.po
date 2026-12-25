@@ -6594,8 +6594,12 @@ msgstr ""
 msgid "Quitting"
 msgstr ""
 
-#: src/components/transfers/TransferTable.tsx
+#: src/components/transfers/rows.ts
 msgid "rclone can't pause it between files."
+msgstr ""
+
+#: src/components/transfers/rows.ts
+msgid "rclone can't pause this folder once it has started. You can stop it."
 msgstr ""
 
 #. A kind of file in the save dialog: an rclone config file.
@@ -9471,6 +9475,10 @@ msgstr ""
 
 #: src/pages/Guides/guides.ts
 msgid "transfer"
+msgstr ""
+
+#: src/components/transfers/QueuePane.tsx
+msgid "Transfer #{seq} keeps going. rclone can't pause this folder once it has started."
 msgstr ""
 
 #: src/pages/Settings/TransfersGroup.tsx

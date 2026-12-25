@@ -55,6 +55,8 @@ const group = (transfer: string, total: number): QueueGroup => ({
     total,
     queuePosition: 0,
     wholeHeld: false,
+    pausable: true,
+    runningFolder: false,
     restored: false,
 })
 

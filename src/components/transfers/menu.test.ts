@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { barCommands, commandLabel, groupMenu, historyMenu, hoverCommands, itemMenu } from './menu'
-import type { HistoryItem, ItemState, QueueGroup, QueueItem } from './rows'
+import {
+    type HistoryItem,
+    type ItemState,
+    pauseLimit,
+    type QueueGroup,
+    type QueueItem,
+} from './rows'
 
 const item = (state: ItemState, over: Partial<QueueItem> = {}): QueueItem => ({
     transfer: 'a',
@@ -30,6 +36,8 @@ const group = (over: Partial<QueueGroup> = {}): QueueGroup => ({
     total: 1,
     queuePosition: 0,
     wholeHeld: false,
+    pausable: true,
+    runningFolder: false,
     restored: false,
     ...over,
 })
@@ -118,9 +126,13 @@ describe('transfer menu', () => {
         expect(all(groupMenu(group({ wholeHeld: true })))).toContain('resume')
     })
 
-    it('only stops a running sync, which rclone can’t pause', () => {
-        expect(all(groupMenu(group({ action: 'synced' })))).toEqual(['details', 'stop'])
-        expect(all(groupMenu(group({ action: 'synced', queuePosition: 1 })))).toContain('pause')
+    it('only stops a running transfer with nothing to pause', () => {
+        expect(all(groupMenu(group({ pausable: false })))).toEqual(['details', 'stop'])
+        const folder = group({ pausable: false, runningFolder: true })
+        expect(all(groupMenu(folder))).toEqual(['details', 'stop'])
+        expect(pauseLimit(folder)).toContain('once it has started')
+        expect(pauseLimit(group({ action: 'synced', pausable: false }))).toContain('between files')
+        expect(pauseLimit(group())).toBeNull()
     })
 })
 
