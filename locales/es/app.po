@@ -114,6 +114,11 @@ msgstr "{0, plural, one {Transfiriendo # archivo} other {Transfiriendo # archivo
 msgid "{0, plural, one {Yes, with # rule} other {Yes, with # rules}}"
 msgstr "{0, plural, one {Sí, con # regla} other {Sí, con # reglas}}"
 
+#. A button of a list row, read aloud: "Pause: IMG_01.mov".
+#: src/components/transfers/TransferTable.tsx
+msgid "{action}: {subject}"
+msgstr "{action}: {subject}"
+
 #: src/pages/Serve/running.tsx
 msgid "{address} copied to clipboard"
 msgstr "Se copió {address} al portapapeles"
@@ -184,6 +189,10 @@ msgstr "{count, plural, one {Con su configuración actual, {remote} no escribir�
 msgid "{count, plural, one {# day} other {# days}}"
 msgstr "{count, plural, one {# día} other {# días}}"
 
+#: src/components/transfers/TransferTable.tsx
+msgid "{count, plural, one {# file} other {# files}}"
+msgstr "{count, plural, one {# archivo} other {# archivos}}"
+
 #: lib/format.ts
 msgid "{count, plural, one {# hour} other {# hours}}"
 msgstr "{count, plural, one {# hora} other {# horas}}"
@@ -211,6 +220,7 @@ msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr "{count, plural, one {# segundo} other {# segundos}}"
 
 #: src/components/navigator/FilePanel.tsx
+#: src/components/transfers/TransferTable.tsx
 #: src/pages/Templates/index.tsx
 msgid "{count, plural, one {# selected} other {# selected}}"
 msgstr "{count, plural, one {# seleccionada} other {# seleccionadas}}"
@@ -271,6 +281,10 @@ msgstr "{count, plural, one {¿Eliminar definitivamente los archivos de esta rut
 #: src/components/operation/confirmations.ts
 msgid "{count, plural, one {Purge this # path? It is removed with everything in it, and this can't be undone.} other {Purge these # paths? Each is removed with everything in it, and this can't be undone.}}"
 msgstr "{count, plural, one {¿Purgar esta ruta? Se eliminará con todo su contenido. No se puede deshacer.} other {¿Purgar estas # rutas? Cada una se eliminará con todo su contenido. No se puede deshacer.}}"
+
+#: src/components/transfers/menu.ts
+msgid "{count, plural, one {Remove # item from the queue? It won't be started.} other {Remove # items from the queue? They won't be started.}}"
+msgstr "{count, plural, one {¿Quitar # elemento de la cola? No se iniciará.} other {¿Quitar # elementos de la cola? No se iniciarán.}}"
 
 #: src/components/StopAllButton.tsx
 msgid "{count, plural, one {Stopped # transfer} other {Stopped # transfers}}"
@@ -393,6 +407,10 @@ msgstr "{from} a {to}"
 #: src/pages/Commander/TransfersBar.tsx
 msgid "{h} h {min} min left"
 msgstr "Termina en {h} h {min} min"
+
+#: src/components/transfers/rows.ts
+msgid "{held, plural, one {# paused} other {# paused}}"
+msgstr "{held, plural, one {# en pausa} other {# en pausa}}"
 
 #. A length of time: "2 h" is 2 hours.
 #: src/pages/History/describe.ts
@@ -597,6 +615,7 @@ msgid "{seconds} s"
 msgstr "{seconds} s"
 
 #: src/components/navigator/FilePanel.tsx
+#: src/components/transfers/TransferTable.tsx
 msgid "{selected, plural, one {# selected} other {# selected}}"
 msgstr "{selected, plural, one {# seleccionado} other {# seleccionados}}"
 
@@ -695,6 +714,11 @@ msgstr "**Nueva carpeta**, arriba a la derecha de cada panel, crea una carpeta. 
 #: src/pages/Guides/guides.ts
 msgid "**Sync** makes the destination match the source. Files that are only in the destination are deleted."
 msgstr "**Sincronizar** hace que el destino quede igual que el origen. Los archivos que solo están en el destino se eliminan."
+
+#. A transfer, by its number and its operation: "#41 Copy".
+#: src/components/transfers/rows.ts
+msgid "#{seq} {operation}"
+msgstr "{operation} n.º {seq}"
 
 #. A share of a folder smaller than 1%: "<1%".
 #: src/components/navigator/usage.ts
@@ -931,6 +955,11 @@ msgstr "Acerca de Rclone UI"
 msgid "About this step"
 msgstr "Sobre este paso"
 
+#. Column: what was done, such as "Copied".
+#: src/components/transfers/columns.ts
+msgid "Action"
+msgstr "Acción"
+
 #: src/pages/Notifications/TargetRow.tsx
 #: src/pages/Schedules/ScheduleRow.tsx
 #: src/pages/Watchers/WatcherRow.tsx
@@ -954,6 +983,11 @@ msgstr "Acciones de #{seq}"
 #: src/pages/Watchers/status.ts
 msgid "Active"
 msgstr "Activo"
+
+#: src/components/transfers/rows.ts
+msgctxt "state of a queued item"
+msgid "Active"
+msgstr "En curso"
 
 #: src/pages/Guides/guides.ts
 msgid "add"
@@ -1734,8 +1768,18 @@ msgstr "Claude Code y las demás apps que se conectan por la dirección lo enví
 msgid "Claude Desktop, Cursor"
 msgstr "Claude Desktop, Cursor"
 
+#: src/components/transfers/rows.ts
+msgid "Cleaned up"
+msgstr "Limpiado"
+
 #. The name of an operation in History: emptying a remote's trash.
 #: src/pages/History/describe.ts
+msgid "Cleanup"
+msgstr "Limpieza"
+
+#. Emptying a remote's trash.
+#: src/components/transfers/rows.ts
+msgctxt "operation in a transfer list"
 msgid "Cleanup"
 msgstr "Limpieza"
 
@@ -1804,6 +1848,10 @@ msgstr "Cerrar esta ventana (Esc)"
 msgctxt "file type"
 msgid "Code"
 msgstr "Código"
+
+#: src/components/transfers/TransferTable.tsx
+msgid "Collapse {title}"
+msgstr "Contraer {title}"
 
 #: src/components/navigator/preview/PreviewDrawer.tsx
 msgid "Collapse preview"
@@ -1948,6 +1996,7 @@ msgstr "Carácter de control"
 #. Button, after its text was copied.
 #. Button, after its text was copied.
 #: src/components/operation/CommandModal.tsx
+#: src/components/transfers/rows.ts
 #: src/pages/MobileRemoteControl/index.tsx
 #: src/pages/Settings/AgentsGroup.tsx
 msgid "Copied"
@@ -1973,6 +2022,11 @@ msgstr "copiar"
 #: src/components/schedule/form.ts
 #: src/pages/Commander/introScenes.tsx
 #: src/routes.ts
+msgid "Copy"
+msgstr "Copiar"
+
+#: src/components/transfers/rows.ts
+msgctxt "operation in a transfer list"
 msgid "Copy"
 msgstr "Copiar"
 
@@ -2045,6 +2099,10 @@ msgstr "Copiar o mover los archivos de {somewhere} a {somewhere}."
 #: src/components/navigator/FilePanel.tsx
 msgid "Copy or move to folder…"
 msgstr "Copiar o mover a una carpeta…"
+
+#: src/components/transfers/menu.ts
+msgid "Copy path"
+msgstr "Copiar ruta"
 
 #: src/components/operation/TransferOperationPage.tsx
 msgid "Copy started"
@@ -2161,9 +2219,25 @@ msgstr "No se pudo cambiar la transferencia"
 msgid "Couldn't check the remotes"
 msgstr "No se pudieron comprobar los remotos"
 
+#: src/components/transfers/rows.ts
+msgid "Couldn't clean up"
+msgstr "No se pudo limpiar"
+
+#: src/components/transfers/rows.ts
+msgid "Couldn't copy"
+msgstr "No se pudo copiar"
+
+#: src/components/transfers/rows.ts
+msgid "Couldn't delete"
+msgstr "No se pudo eliminar"
+
 #: src/pages/Settings/LauncherGroup.tsx
 msgid "Couldn't delete the launcher history: {reason}"
 msgstr "No se pudo eliminar el historial del lanzador: {reason}"
+
+#: src/components/transfers/rows.ts
+msgid "Couldn't download"
+msgstr "No se pudo descargar"
 
 #: src/pages/Templates/TemplateDrawer.tsx
 msgid "Couldn't load rclone's options"
@@ -2217,6 +2291,10 @@ msgstr "No se pudieron cargar los observadores"
 msgid "Couldn't look for uploads left by stopped mounts"
 msgstr "No se pudieron buscar las subidas pendientes de los montajes detenidos"
 
+#: src/components/transfers/rows.ts
+msgid "Couldn't move"
+msgstr "No se pudo mover"
+
 #: src/pages/Delete.tsx
 msgid "Couldn't open Purge"
 msgstr "No se pudo abrir la ventana Purgar"
@@ -2235,10 +2313,18 @@ msgstr "No se pudo abrir la ventana"
 msgid "Couldn’t read the tunnel’s status"
 msgstr "No se pudo leer el estado del túnel"
 
+#: src/components/transfers/rows.ts
+msgid "Couldn't rename"
+msgstr "No se pudo renombrar"
+
 #. The server that lets AI agents connect could not start. The reason follows.
 #: src/pages/Settings/AgentsGroup.tsx
 msgid "Couldn't start"
 msgstr "No se pudo iniciar"
+
+#: src/components/transfers/rows.ts
+msgid "Couldn't sync"
+msgstr "No se pudo sincronizar"
 
 #: src/pages/Mount/index.tsx
 msgid "Couldn't unmount"
@@ -2358,6 +2444,11 @@ msgstr "Eliminar"
 
 #: src/components/operation/confirmations.ts
 msgctxt "button that starts the operation"
+msgid "Delete"
+msgstr "Eliminar"
+
+#: src/components/transfers/rows.ts
+msgctxt "operation in a transfer list"
 msgid "Delete"
 msgstr "Eliminar"
 
@@ -2501,6 +2592,10 @@ msgstr "Eliminar observador"
 msgid "Delete what is in a folder, or the folder itself."
 msgstr "Elimina lo que hay en una carpeta, o la propia carpeta."
 
+#: src/components/transfers/rows.ts
+msgid "Deleted"
+msgstr "Eliminado"
+
 #: src/pages/History/TransferDetails.tsx
 msgctxt "files"
 msgid "Deleted"
@@ -2580,6 +2675,11 @@ msgid "Destination"
 msgstr "Destino"
 
 #: src/ErrorBoundary.tsx
+msgid "Details"
+msgstr "Detalles"
+
+#: src/components/transfers/menu.ts
+msgctxt "button that opens a transfer's page"
 msgid "Details"
 msgstr "Detalles"
 
@@ -2678,6 +2778,11 @@ msgstr "Finalizados"
 msgid "Download"
 msgstr "Descargar"
 
+#: src/components/transfers/rows.ts
+msgctxt "operation in a transfer list"
+msgid "Download"
+msgstr "Descargar"
+
 #: src/components/operation/summary.ts
 msgid "Download {file} to {place}"
 msgstr "Descargar {file} en {place}"
@@ -2731,6 +2836,10 @@ msgstr "Descarga el archivo para abrirlo en este equipo."
 #: src/pages/Mount/running.tsx
 msgid "Download WinFsp"
 msgstr "Descargar WinFsp"
+
+#: src/components/transfers/rows.ts
+msgid "Downloaded"
+msgstr "Descargado"
 
 #: src/pages/Download.tsx
 msgid "Downloading now will save the link itself, not the video, audio or other content behind it. This means you will download a web page. Check the link, or try again in a moment."
@@ -2788,7 +2897,9 @@ msgstr "simulación"
 
 #. A transfer that only showed what it would do, without changing files.
 #. A transfer that only showed what it would do, without changing files.
+#. A transfer that only showed what it would do, without changing files.
 #: src/components/operation/useOperationDryRun.ts
+#: src/components/transfers/TransferTable.tsx
 #: src/pages/History/rows.tsx
 #: src/pages/History/TransferDetails.tsx
 msgid "Dry run"
@@ -3218,6 +3329,10 @@ msgstr "De lunes a viernes"
 msgid "Every weekday at {time}"
 msgstr "De lunes a viernes a las {time}"
 
+#: src/components/transfers/TransferTable.tsx
+msgid "Expand {title}"
+msgstr "Expandir {title}"
+
 #: src/components/navigator/preview/PreviewDrawer.tsx
 msgid "Expand preview"
 msgstr "Expandir vista previa"
@@ -3260,6 +3375,11 @@ msgstr "Con error"
 msgctxt "History tab"
 msgid "Failed"
 msgstr "Con error"
+
+#: src/components/transfers/TransferTable.tsx
+msgctxt "state of a queued item"
+msgid "Failed"
+msgstr "Fallido"
 
 #: lib/transfers/rows.ts
 #: src/pages/Commander/TransfersBar.tsx
@@ -3516,6 +3636,11 @@ msgstr "Termina de iniciar sesión en tu navegador. Rclone está esperando."
 msgid "Finish signing in to \"{what}\" in your browser. Rclone is waiting for it."
 msgstr "Termina de iniciar sesión en “{what}” desde tu navegador. Rclone está esperando."
 
+#. Column: when a transfer finished.
+#: src/components/transfers/columns.ts
+msgid "Finished"
+msgstr "Finalizado"
+
 #. The transfers that finished.
 #: src/pages/History/shown.ts
 msgctxt "History tab"
@@ -3754,6 +3879,11 @@ msgstr "¿Olvidar la contraseña guardada de la configuración? Se te pedirá la
 #: src/pages/History/TransferDetails.tsx
 msgid "From"
 msgstr "Origen"
+
+#. Column: the source and the destination.
+#: src/components/transfers/columns.ts
+msgid "From → To"
+msgstr "Origen → Destino"
 
 #. placeholder {0}: mount.source
 #. placeholder {1}: mount.mountPoint
@@ -4097,6 +4227,7 @@ msgstr "Instalando…"
 
 #. The app stopped while the transfer was running.
 #: lib/transfers/rows.ts
+#: src/components/transfers/rows.ts
 msgctxt "state of a transfer"
 msgid "Interrupted"
 msgstr "Interrumpida"
@@ -4412,6 +4543,12 @@ msgstr "Enlace copiado. Pégalo en un navegador para terminar de iniciar sesión
 #: src/pages/Guides/guides.ts
 msgid "Linux needs FUSE."
 msgstr "Linux necesita FUSE."
+
+#. A folder whose files are being listed before they're copied.
+#: src/components/transfers/rows.ts
+msgctxt "state of a queued item"
+msgid "Listing"
+msgstr "Listando"
 
 #: src/pages/Bisync.tsx
 msgid "Lists files without their checksums. Faster where checksums are slow to get."
@@ -4810,6 +4947,11 @@ msgstr "mover"
 msgid "Move"
 msgstr "Mover"
 
+#: src/components/transfers/rows.ts
+msgctxt "operation in a transfer list"
+msgid "Move"
+msgstr "Mover"
+
 #: src/components/schedule/form.ts
 msgid "Move {from}"
 msgstr "Mover {from}"
@@ -4823,6 +4965,7 @@ msgid "Move {what} to {place}"
 msgstr "Mover {what} a {place}"
 
 #: src/components/TransferQueue.tsx
+#: src/components/transfers/menu.ts
 msgid "Move down"
 msgstr "Bajar"
 
@@ -4843,6 +4986,7 @@ msgid "Move the files in {sources} to {destination}."
 msgstr "Mover los archivos de {sources} a {destination}."
 
 #: src/components/TransferQueue.tsx
+#: src/components/transfers/menu.ts
 msgid "Move to bottom"
 msgstr "Mover al final"
 
@@ -4851,10 +4995,12 @@ msgid "Move to top"
 msgstr "Mover al principio"
 
 #: src/components/TransferQueue.tsx
+#: src/components/transfers/menu.ts
 msgid "Move up"
 msgstr "Subir"
 
 #. Above how much data a transfer moved: "4 GB".
+#: src/components/transfers/rows.ts
 #: src/pages/History/TransferDetails.tsx
 msgid "Moved"
 msgstr "Transferido"
@@ -4876,9 +5022,11 @@ msgstr "Mi plantilla"
 #. Label of a remote's name.
 #. Label of a remote's name.
 #. The name of a file.
+#. The name of a file.
 #: src/components/navigator/DiskUsageDrawer.tsx
 #: src/components/navigator/FilePanel.tsx
 #: src/components/schedule/ScheduleDrawer.tsx
+#: src/components/transfers/columns.ts
 #: src/pages/Commander/introScenes.tsx
 #: src/pages/Notifications/NotificationTargetDrawer.tsx
 #: src/pages/Remotes/RemoteCreateDrawer.tsx
@@ -5346,6 +5494,10 @@ msgstr "Todavía no se ha transferido nada"
 msgid "Nothing here is named “{term}”. Search in sub-folders to look deeper."
 msgstr "Aquí no hay nada llamado “{term}”. Prueba a buscar en las subcarpetas."
 
+#: src/components/transfers/TransferTable.tsx
+msgid "Nothing here yet"
+msgstr "Aún no hay nada"
+
 #: src/pages/History/shown.ts
 msgid "Nothing is running right now."
 msgstr "Ahora mismo no hay nada en curso."
@@ -5353,6 +5505,10 @@ msgstr "Ahora mismo no hay nada en curso."
 #: src/pages/Wizard/flow.ts
 msgid "Nothing is saved."
 msgstr "No se guarda nada."
+
+#: src/components/transfers/TransferTable.tsx
+msgid "Nothing is waiting"
+msgstr "No hay nada en espera"
 
 #: src/components/list/ListWindow.tsx
 msgid "Nothing matches"
@@ -6010,6 +6166,11 @@ msgstr "Rutas"
 msgid "Paths, links and dropped files"
 msgstr "Rutas, enlaces y archivos arrastrados"
 
+#: src/components/transfers/menu.ts
+msgctxt "button on a queued transfer"
+msgid "Pause"
+msgstr "Pausar"
+
 #: src/pages/Schedules/ScheduleRow.tsx
 #: src/pages/Watchers/WatcherRow.tsx
 msgid "Pause {name}"
@@ -6017,6 +6178,11 @@ msgstr "Pausar {name}"
 
 #: src/pages/Schedules/ScheduleRow.tsx
 #: src/pages/Watchers/status.ts
+msgid "Paused"
+msgstr "En pausa"
+
+#: src/components/transfers/rows.ts
+msgctxt "state of a queued item"
 msgid "Paused"
 msgstr "En pausa"
 
@@ -6432,6 +6598,10 @@ msgstr "Salir"
 msgid "Quitting"
 msgstr "Al salir"
 
+#: src/components/transfers/TransferTable.tsx
+msgid "rclone can't pause it between files."
+msgstr "rclone no puede pausarla entre archivos."
+
 #. A kind of file in the save dialog: an rclone config file.
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "Rclone config"
@@ -6452,6 +6622,10 @@ msgstr "Rclone no tiene ningún remoto llamado {remoteName}. Puede que se haya r
 #: src/pages/Startup.tsx
 msgid "Rclone is initializing…"
 msgstr "Iniciando rclone…"
+
+#: src/components/transfers/TransferTable.tsx
+msgid "rclone orders these files itself."
+msgstr "rclone ordena estos archivos por su cuenta."
 
 #: src/components/MetadataMapper.tsx
 msgid "Rclone runs this once per file and folder:"
@@ -6674,6 +6848,11 @@ msgstr "Los remotos se guardan en el propio archivo de configuración de rclone,
 msgid "Remove"
 msgstr "Quitar"
 
+#: src/components/transfers/TransferTable.tsx
+msgctxt "button that removes items from the queue"
+msgid "Remove"
+msgstr "Quitar"
+
 #: src/pages/Settings/ProxyRows.tsx
 msgid "Remove {host}"
 msgstr "Quitar {host}"
@@ -6694,6 +6873,10 @@ msgstr "Quitar {path}"
 msgid "Remove from favorites"
 msgstr "Quitar de favoritos"
 
+#: src/components/transfers/menu.ts
+msgid "Remove from queue"
+msgstr "Quitar de la cola"
+
 #: src/pages/Settings/BandwidthRow.tsx
 msgid "Remove limit"
 msgstr "Quitar límite"
@@ -6709,6 +6892,12 @@ msgstr "Eliminar contraseña guardada"
 #: src/components/MetadataMapper.tsx
 msgid "Remove this rule"
 msgstr "Quitar esta regla"
+
+#. Removed from the queue before it started.
+#: src/components/transfers/rows.ts
+msgctxt "state of a queued item"
+msgid "Removed"
+msgstr "Quitado"
 
 #: src/pages/Bisync.tsx
 msgid "Removes the folders that a run leaves empty. Can't be combined with createEmptySrcDirs."
@@ -6726,6 +6915,11 @@ msgstr "renombrar"
 #: src/components/navigator/FilePanel.tsx
 #: src/components/navigator/useEntryActions.ts
 #: src/pages/History/describe.ts
+msgid "Rename"
+msgstr "Renombrar"
+
+#: src/components/transfers/rows.ts
+msgctxt "operation in a transfer list"
 msgid "Rename"
 msgstr "Renombrar"
 
@@ -6754,6 +6948,7 @@ msgstr "Renombra, cambia o quita campos durante la transferencia."
 #. Title: a remote was renamed.
 #. Under a name: this item was renamed.
 #: src/components/navigator/BatchRenameDrawer.tsx
+#: src/components/transfers/rows.ts
 #: src/pages/Remotes/RemoteEditDrawer.tsx
 msgid "Renamed"
 msgstr "Renombrado"
@@ -6976,6 +7171,11 @@ msgstr "Reiniciando"
 msgid "Restic backups"
 msgstr "Copias de seguridad de restic"
 
+#: src/components/transfers/menu.ts
+msgctxt "button on a queued transfer"
+msgid "Resume"
+msgstr "Reanudar"
+
 #: src/pages/Schedules/ScheduleRow.tsx
 #: src/pages/Watchers/WatcherRow.tsx
 msgid "Resume {name}"
@@ -7019,6 +7219,11 @@ msgstr "reintentar"
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 #: src/pages/Remotes/index.tsx
 #: src/pages/Templates/TemplateDrawer.tsx
+msgid "Retry"
+msgstr "Reintentar"
+
+#: src/components/transfers/menu.ts
+msgctxt "menu entry for a failed transfer"
 msgid "Retry"
 msgstr "Reintentar"
 
@@ -7637,6 +7842,10 @@ msgstr "Deseleccionar todo"
 msgid "Select type or search"
 msgstr "Elige un tipo o busca"
 
+#: src/components/transfers/TransferTable.tsx
+msgid "Selected items"
+msgstr "Elementos seleccionados"
+
 #: src/pages/Guides/guides.ts
 msgid "send"
 msgstr "enviar"
@@ -7922,6 +8131,10 @@ msgstr "Ver detalles"
 msgid "Show disk usage"
 msgstr "Mostrar el uso de disco"
 
+#: src/components/transfers/menu.ts
+msgid "Show in Commander"
+msgstr "Mostrar en Commander"
+
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "Show in folder"
 msgstr "Mostrar en la carpeta"
@@ -7991,9 +8204,11 @@ msgstr "Sesión caducada"
 
 #. The size of a file.
 #. The size of a file.
+#. The size of a file.
 #: src/components/navigator/DiskUsageDrawer.tsx
 #: src/components/navigator/FilePanel.tsx
 #: src/components/navigator/preview/PreviewDrawer.tsx
+#: src/components/transfers/columns.ts
 #: src/pages/Commander/introScenes.tsx
 msgid "Size"
 msgstr "Tamaño"
@@ -8038,6 +8253,8 @@ msgid "Space used on the remote"
 msgstr "Espacio usado en el remoto"
 
 #. Above how fast a transfer moves: "4 MB/s".
+#. Column: how fast a file is copied.
+#: src/components/transfers/columns.ts
 #: src/pages/History/TransferDetails.tsx
 msgid "Speed"
 msgstr "Velocidad"
@@ -8110,7 +8327,12 @@ msgstr "Iniciar montaje"
 msgid "Start move"
 msgstr "Iniciar movimiento"
 
+#: src/components/transfers/menu.ts
+msgid "Start next"
+msgstr "Iniciar a continuación"
+
 #: src/components/TransferQueue.tsx
+#: src/components/transfers/menu.ts
 #: src/pages/History/rows.tsx
 msgid "Start now"
 msgstr "Iniciar ahora"
@@ -8180,8 +8402,10 @@ msgstr "inicio"
 msgid "Startup"
 msgstr "Inicio"
 
+#. Column: the state of a queued file.
 #. The tabs that show the transfers in one state.
 #. What the checks of the remotes found.
+#: src/components/transfers/columns.ts
 #: src/pages/History/HistoryList.tsx
 #: src/pages/Remotes/RemotesSummary.tsx
 msgid "Status"
@@ -8234,6 +8458,11 @@ msgstr "Pasos"
 msgid "Stop"
 msgstr "Detener"
 
+#: src/components/transfers/menu.ts
+msgctxt "button on a running transfer"
+msgid "Stop"
+msgstr "Detener"
+
 #: src/components/StopAllButton.tsx
 msgid "Stop all"
 msgstr "Detener todo"
@@ -8278,6 +8507,7 @@ msgid "Stopped"
 msgstr "Detenidas"
 
 #: lib/transfers/rows.ts
+#: src/components/transfers/rows.ts
 msgctxt "state of a transfer"
 msgid "Stopped"
 msgstr "Detenida"
@@ -8336,6 +8566,11 @@ msgstr "sincronizar"
 msgid "Sync"
 msgstr "Sincronizar"
 
+#: src/components/transfers/rows.ts
+msgctxt "operation in a transfer list"
+msgid "Sync"
+msgstr "Sincronizar"
+
 #: src/components/schedule/form.ts
 msgid "Sync {from}"
 msgstr "Sincronizar {from}"
@@ -8367,6 +8602,10 @@ msgstr "Sincronizar o Bisync"
 #: src/components/operation/TransferOperationPage.tsx
 msgid "Sync started"
 msgstr "Sincronización iniciada"
+
+#: src/components/transfers/rows.ts
+msgid "Synced"
+msgstr "Sincronizado"
 
 #: src/pages/Settings/AppearanceGroup.tsx
 msgid "System"
@@ -9137,10 +9376,20 @@ msgstr "Esta ventana dejó de funcionar"
 msgid "Tick the files and folders to take, or just start with one."
 msgstr "Marca los archivos y carpetas que quieres pasar, o empieza con uno solo."
 
+#. Column: when a transfer finished.
+#: src/components/transfers/columns.ts
+msgid "Time"
+msgstr "Hora"
+
 #. How long a running transfer has left.
 #: src/pages/History/describe.ts
 msgid "Time left"
 msgstr "Tiempo restante"
+
+#. Column: how long a transfer took.
+#: src/components/transfers/columns.ts
+msgid "Time taken"
+msgstr "Duración"
 
 #: src/pages/Guides/guides.ts
 msgid "timer"
@@ -9151,9 +9400,11 @@ msgstr "temporizador"
 msgid "Title"
 msgstr "Tipo Título"
 
+#. Column: where a file is copied to.
 #. The destination of a transfer.
 #. The new name of a renamed metadata field.
 #: src/components/MetadataMapper.tsx
+#: src/components/transfers/columns.ts
 #: src/pages/History/TransferDetails.tsx
 msgid "To"
 msgstr "Destino"
@@ -9568,6 +9819,11 @@ msgid "Visitors get a web page that lists the files."
 msgstr "Quien entre verá una página web con la lista de archivos."
 
 #: src/pages/Commander/TransfersBar.tsx
+msgid "Waiting"
+msgstr "En espera"
+
+#: src/components/transfers/rows.ts
+msgctxt "state of a queued item"
 msgid "Waiting"
 msgstr "En espera"
 
