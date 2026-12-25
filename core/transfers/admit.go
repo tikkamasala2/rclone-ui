@@ -222,3 +222,61 @@ func (s *Service) StopWaiting(ctx context.Context, id string) (bool, error) {
 	s.changed(id, StateStopped, p.rw.operation, p.rw.sources, p.rw.destination)
 	return true, nil
 }
+
+// QueueMove says where to move a waiting transfer among the waiting ones.
+type QueueMove string
+
+const (
+	MoveTop    QueueMove = "top"
+	MoveUp     QueueMove = "up"
+	MoveDown   QueueMove = "down"
+	MoveBottom QueueMove = "bottom"
+)
+
+func (m QueueMove) valid() bool {
+	return m == MoveTop || m == MoveUp || m == MoveDown || m == MoveBottom
+}
+
+// Move changes when a waiting transfer gets its turn. A move past either end changes nothing.
+// The order is kept in memory only.
+func (s *Service) Move(id string, to QueueMove) error {
+	if !to.valid() {
+		return fmt.Errorf("unknown move %q", to)
+	}
+	if s.stopping.Load() {
+		return ErrShuttingDown
+	}
+	s.mu.Lock()
+	p, moved, ok := s.queue.move(id, to)
+	s.mu.Unlock()
+	if !ok {
+		return ErrNotWaiting
+	}
+	if moved {
+		// Every waiting transfer's place is read again with it.
+		s.changed(id, StateQueued, p.rw.operation, p.rw.sources, p.rw.destination)
+	}
+	return nil
+}
+
+// StartNow starts a waiting transfer at once, beyond the limit. Until the running ones are
+// below the limit again, no other one gets a turn. A failure to start is recorded on the
+// transfer, as it is for one whose turn came.
+func (s *Service) StartNow(id string) error {
+	found := false
+	s.promote(func() []*pending {
+		p, ok := s.queue.force(id)
+		if !ok {
+			return nil
+		}
+		found = true
+		return []*pending{p}
+	})
+	switch {
+	case found:
+		return nil
+	case s.stopping.Load():
+		return ErrShuttingDown
+	}
+	return ErrNotWaiting
+}

@@ -943,6 +943,11 @@ msgstr ""
 msgid "Actions for {source}"
 msgstr ""
 
+#: src/pages/Commander/TransfersBar.tsx
+#: src/pages/History/rows.tsx
+msgid "Actions for #{seq}"
+msgstr ""
+
 #. State of a watcher.
 #: src/pages/Watchers/status.ts
 msgid "Active"
@@ -1140,6 +1145,10 @@ msgstr ""
 
 #: src/pages/Schedules/status.ts
 msgid "All paused."
+msgstr ""
+
+#: src/components/TransferQueue.tsx
+msgid "All transfers run at once. To choose which go first, limit how many run at once."
 msgstr ""
 
 #. The space left on a remote that is nearly full.
@@ -2142,6 +2151,10 @@ msgstr ""
 msgid "Could not update remote"
 msgstr ""
 
+#: src/components/TransferQueue.tsx
+msgid "Couldn't change the transfer"
+msgstr ""
+
 #: src/pages/Remotes/index.tsx
 msgid "Couldn't check the remotes"
 msgstr ""
@@ -2211,6 +2224,7 @@ msgid "Couldn't open the operation"
 msgstr ""
 
 #: src/components/CommandsDropdown.tsx
+#: src/components/TransferQueue.tsx
 #: src/pages/History/HistoryList.tsx
 msgid "Couldn't open the window"
 msgstr ""
@@ -4806,6 +4820,10 @@ msgstr ""
 msgid "Move {what} to {place}"
 msgstr ""
 
+#: src/components/TransferQueue.tsx
+msgid "Move down"
+msgstr ""
+
 #: src/pages/Wizard/flow.ts
 msgid "Move in the rclone docs"
 msgstr ""
@@ -4820,6 +4838,18 @@ msgstr ""
 
 #: src/pages/Wizard/flow.ts
 msgid "Move the files in {sources} to {destination}."
+msgstr ""
+
+#: src/components/TransferQueue.tsx
+msgid "Move to bottom"
+msgstr ""
+
+#: src/components/TransferQueue.tsx
+msgid "Move to top"
+msgstr ""
+
+#: src/components/TransferQueue.tsx
+msgid "Move up"
 msgstr ""
 
 #. Above how much data a transfer moved: "4 GB".
@@ -4997,6 +5027,10 @@ msgstr ""
 #: src/pages/Automounts/AutomountDrawer.tsx
 #: src/pages/Mount/index.tsx
 msgid "Next free drive letter"
+msgstr ""
+
+#: src/components/TransferQueue.tsx
+msgid "Next in line"
 msgstr ""
 
 #. {date} is the day and the time of the run: "Next run Mon, Nov 9, 02:00".
@@ -5349,6 +5383,10 @@ msgstr ""
 #: src/pages/Notifications/index.tsx
 #: src/routes.ts
 msgid "Notifications"
+msgstr ""
+
+#: src/components/TransferQueue.tsx
+msgid "Number {position} in line"
 msgstr ""
 
 #: src/components/navigator/BatchRenameDrawer.tsx
@@ -5707,6 +5745,7 @@ msgstr ""
 msgid "Open Serve, and pick the **Source**. It can be a folder on a remote or on this computer."
 msgstr ""
 
+#: src/components/TransferQueue.tsx
 #: src/pages/Guides/guides.ts
 msgid "Open Settings"
 msgstr ""
@@ -7752,6 +7791,10 @@ msgstr ""
 msgid "Set the address and port to listen on before you start."
 msgstr ""
 
+#: src/components/TransferQueue.tsx
+msgid "Set up a queue…"
+msgstr ""
+
 #: src/pages/Notifications/TargetRow.tsx
 msgid "Set up mail server"
 msgstr ""
@@ -7865,6 +7908,10 @@ msgstr ""
 
 #: src/pages/History/HistoryList.tsx
 msgid "Show all transfers"
+msgstr ""
+
+#: src/components/TransferQueue.tsx
+msgid "Show details"
 msgstr ""
 
 #: src/components/navigator/FilePanel.tsx
@@ -8000,6 +8047,10 @@ msgctxt "file type"
 msgid "Spreadsheet"
 msgstr ""
 
+#: src/pages/History/rows.tsx
+msgid "Start #{seq} now"
+msgstr ""
+
 #: src/pages/History/HistoryList.tsx
 msgid "Start a copy, a sync or another operation."
 msgstr ""
@@ -8053,6 +8104,11 @@ msgstr ""
 
 #: src/components/operation/useOperationSubmission.tsx
 msgid "Start move"
+msgstr ""
+
+#: src/components/TransferQueue.tsx
+#: src/pages/History/rows.tsx
+msgid "Start now"
 msgstr ""
 
 #: src/pages/Wizard/index.tsx
@@ -8168,6 +8224,7 @@ msgstr ""
 #. Button: stops a running serve.
 #. Button: stops the running transfer.
 #: src/components/navigator/DiskUsageDrawer.tsx
+#: src/components/TransferQueue.tsx
 #: src/pages/History/TransferDetails.tsx
 #: src/pages/Serve/running.tsx
 msgid "Stop"
@@ -8659,7 +8716,7 @@ msgid "The options of {remote} aren't valid JSON"
 msgstr ""
 
 #: src/pages/Settings/TransfersGroup.tsx
-msgid "The others wait their turn, in the order they were started. Lowering this stops none that run."
+msgid "The others wait their turn, and History lets you reorder them. Lowering this stops none that run."
 msgstr ""
 
 #: src/pages/Remotes/Config/ConfigPanel.tsx
@@ -9344,6 +9401,7 @@ msgid "Unknown"
 msgstr ""
 
 #: src/components/StopAllButton.tsx
+#: src/components/TransferQueue.tsx
 #: src/pages/History/TransferDetails.tsx
 #: src/pages/Notifications/NotificationTargetDrawer.tsx
 #: src/pages/Notifications/TargetRow.tsx
@@ -9499,6 +9557,10 @@ msgstr ""
 
 #: src/pages/Wizard/flow.ts
 msgid "Visitors get a web page that lists the files."
+msgstr ""
+
+#: src/pages/Commander/TransfersBar.tsx
+msgid "Waiting"
 msgstr ""
 
 #: src/pages/History/describe.ts

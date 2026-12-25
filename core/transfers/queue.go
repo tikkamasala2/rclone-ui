@@ -2,7 +2,8 @@ package transfers
 
 import "slices"
 
-// queue admits work under a limit on how much runs at once, first come, first served. It holds
+// queue admits work under a limit on how much runs at once, first come, first served unless what
+// waits is moved. It holds
 // what waits, and counts what was admitted until leave gives its slot back. It is not safe for
 // concurrent use: the service guards it with its mutex. Its methods return what they admitted,
 // which the caller then starts.
@@ -61,6 +62,60 @@ func (q *queue[T]) remove(id string) (v T, ok bool) {
 	v = q.waiting[i].v
 	q.waiting = slices.Delete(q.waiting, i, i+1)
 	return v, true
+}
+
+// move changes the place of a waiting item among the waiting ones. ok is false when id doesn't
+// wait, and moved is false when it already is where to would take it.
+func (q *queue[T]) move(id string, to QueueMove) (v T, moved, ok bool) {
+	i := slices.IndexFunc(q.waiting, func(w waiter[T]) bool { return w.id == id })
+	if i < 0 {
+		return v, false, false
+	}
+	w, at := q.waiting[i], i
+	switch to {
+	case MoveTop:
+		at = 0
+	case MoveUp:
+		at = max(i-1, 0)
+	case MoveDown:
+		at = min(i+1, len(q.waiting)-1)
+	case MoveBottom:
+		at = len(q.waiting) - 1
+	}
+	if at != i {
+		q.waiting = slices.Insert(slices.Delete(q.waiting, i, i+1), at, w)
+	}
+	return w.v, at != i, true
+}
+
+// force admits a waiting item beyond the limit. It reports false when id doesn't wait, or while
+// the queue is held.
+func (q *queue[T]) force(id string) (v T, ok bool) {
+	if q.holds > 0 {
+		return v, false
+	}
+	if v, ok = q.remove(id); ok {
+		q.busy++
+	}
+	return v, ok
+}
+
+// positions gives each waiting item's place, from 1.
+func (q *queue[T]) positions() map[string]int {
+	out := make(map[string]int, len(q.waiting))
+	for i, w := range q.waiting {
+		out[w.id] = i + 1
+	}
+	return out
+}
+
+// ids lists the waiting items in their order.
+func (q *queue[T]) ids() []string {
+	out := make([]string, len(q.waiting))
+	for i, w := range q.waiting {
+		out[i] = w.id
+	}
+	return out
 }
 
 // drain takes out everything that waits.

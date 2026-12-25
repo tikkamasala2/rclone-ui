@@ -945,6 +945,11 @@ msgstr "{remote} 的操作"
 msgid "Actions for {source}"
 msgstr "{source} 的操作"
 
+#: src/pages/Commander/TransfersBar.tsx
+#: src/pages/History/rows.tsx
+msgid "Actions for #{seq}"
+msgstr "#{seq} 的操作"
+
 #. State of a watcher.
 #: src/pages/Watchers/status.ts
 msgid "Active"
@@ -1143,6 +1148,10 @@ msgstr "全部指南"
 #: src/pages/Schedules/status.ts
 msgid "All paused."
 msgstr "全部已暂停。"
+
+#: src/components/TransferQueue.tsx
+msgid "All transfers run at once. To choose which go first, limit how many run at once."
+msgstr "所有传输同时运行。要决定先运行哪些，请限制同时运行的数量。"
 
 #. The space left on a remote that is nearly full.
 #: src/pages/Remotes/RemoteCard.tsx
@@ -2144,6 +2153,10 @@ msgstr "无法停止传输"
 msgid "Could not update remote"
 msgstr "无法更新远程存储"
 
+#: src/components/TransferQueue.tsx
+msgid "Couldn't change the transfer"
+msgstr "无法更改该传输"
+
 #: src/pages/Remotes/index.tsx
 msgid "Couldn't check the remotes"
 msgstr "无法检查远程存储"
@@ -2213,6 +2226,7 @@ msgid "Couldn't open the operation"
 msgstr "无法打开操作"
 
 #: src/components/CommandsDropdown.tsx
+#: src/components/TransferQueue.tsx
 #: src/pages/History/HistoryList.tsx
 msgid "Couldn't open the window"
 msgstr "无法打开窗口"
@@ -4808,6 +4822,10 @@ msgstr "将 {from} 移动到 {destination}"
 msgid "Move {what} to {place}"
 msgstr "将 {what} 移动到 {place}"
 
+#: src/components/TransferQueue.tsx
+msgid "Move down"
+msgstr "下移"
+
 #: src/pages/Wizard/flow.ts
 msgid "Move in the rclone docs"
 msgstr "rclone 文档：移动"
@@ -4823,6 +4841,18 @@ msgstr "移动已开始"
 #: src/pages/Wizard/flow.ts
 msgid "Move the files in {sources} to {destination}."
 msgstr "将 {sources} 中的文件移动到 {destination}。"
+
+#: src/components/TransferQueue.tsx
+msgid "Move to bottom"
+msgstr "移到队尾"
+
+#: src/components/TransferQueue.tsx
+msgid "Move to top"
+msgstr "移到队首"
+
+#: src/components/TransferQueue.tsx
+msgid "Move up"
+msgstr "上移"
 
 #. Above how much data a transfer moved: "4 GB".
 #: src/pages/History/TransferDetails.tsx
@@ -5000,6 +5030,10 @@ msgstr "下一步"
 #: src/pages/Mount/index.tsx
 msgid "Next free drive letter"
 msgstr "下一个可用盘符"
+
+#: src/components/TransferQueue.tsx
+msgid "Next in line"
+msgstr "下一个"
 
 #. {date} is the day and the time of the run: "Next run Mon, Nov 9, 02:00".
 #: src/components/schedule/when.ts
@@ -5352,6 +5386,10 @@ msgstr "没有可重试的内容"
 #: src/routes.ts
 msgid "Notifications"
 msgstr "通知"
+
+#: src/components/TransferQueue.tsx
+msgid "Number {position} in line"
+msgstr "队列中第 {position} 个"
 
 #: src/components/navigator/BatchRenameDrawer.tsx
 msgid "Numbering"
@@ -5709,6 +5747,7 @@ msgstr "用这些设置打开“服务”"
 msgid "Open Serve, and pick the **Source**. It can be a folder on a remote or on this computer."
 msgstr "打开“服务”，选择**源**。可以是远程存储或这台电脑上的文件夹。"
 
+#: src/components/TransferQueue.tsx
 #: src/pages/Guides/guides.ts
 msgid "Open Settings"
 msgstr "打开设置"
@@ -7756,6 +7795,10 @@ msgstr "将**挂载点**设为一个空文件夹。Rclone UI 会推荐一个，�
 msgid "Set the address and port to listen on before you start."
 msgstr "开始前，请设置要监听的地址和端口。"
 
+#: src/components/TransferQueue.tsx
+msgid "Set up a queue…"
+msgstr "设置队列…"
+
 #: src/pages/Notifications/TargetRow.tsx
 msgid "Set up mail server"
 msgstr "设置邮件服务器"
@@ -7870,6 +7913,10 @@ msgstr "显示活动"
 #: src/pages/History/HistoryList.tsx
 msgid "Show all transfers"
 msgstr "显示全部传输"
+
+#: src/components/TransferQueue.tsx
+msgid "Show details"
+msgstr "查看详情"
 
 #: src/components/navigator/FilePanel.tsx
 msgid "Show disk usage"
@@ -8004,6 +8051,10 @@ msgctxt "file type"
 msgid "Spreadsheet"
 msgstr "电子表格"
 
+#: src/pages/History/rows.tsx
+msgid "Start #{seq} now"
+msgstr "立即开始 #{seq}"
+
 #: src/pages/History/HistoryList.tsx
 msgid "Start a copy, a sync or another operation."
 msgstr "开始一次复制、同步或其他操作。"
@@ -8058,6 +8109,11 @@ msgstr "开始挂载"
 #: src/components/operation/useOperationSubmission.tsx
 msgid "Start move"
 msgstr "开始移动"
+
+#: src/components/TransferQueue.tsx
+#: src/pages/History/rows.tsx
+msgid "Start now"
+msgstr "立即开始"
 
 #: src/pages/Wizard/index.tsx
 msgid "Start over"
@@ -8172,6 +8228,7 @@ msgstr "步骤"
 #. Button: stops a running serve.
 #. Button: stops the running transfer.
 #: src/components/navigator/DiskUsageDrawer.tsx
+#: src/components/TransferQueue.tsx
 #: src/pages/History/TransferDetails.tsx
 #: src/pages/Serve/running.tsx
 msgid "Stop"
@@ -8665,8 +8722,8 @@ msgid "The options of {remote} aren't valid JSON"
 msgstr "{remote} 的选项不是有效的 JSON"
 
 #: src/pages/Settings/TransfersGroup.tsx
-msgid "The others wait their turn, in the order they were started. Lowering this stops none that run."
-msgstr "其余传输按启动顺序排队等待。调低此值不会停止正在运行的传输。"
+msgid "The others wait their turn, and History lets you reorder them. Lowering this stops none that run."
+msgstr "其余传输按顺序等待，可在“历史记录”中调整顺序。调低此值不会停止正在运行的传输。"
 
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "The password has been saved in the system keychain."
@@ -9352,6 +9409,7 @@ msgid "Unknown"
 msgstr "未知"
 
 #: src/components/StopAllButton.tsx
+#: src/components/TransferQueue.tsx
 #: src/pages/History/TransferDetails.tsx
 #: src/pages/Notifications/NotificationTargetDrawer.tsx
 #: src/pages/Notifications/TargetRow.tsx
@@ -9508,6 +9566,10 @@ msgstr "在历史记录中查看"
 #: src/pages/Wizard/flow.ts
 msgid "Visitors get a web page that lists the files."
 msgstr "访问者会看到一个列出文件的网页。"
+
+#: src/pages/Commander/TransfersBar.tsx
+msgid "Waiting"
+msgstr "等待中"
 
 #: src/pages/History/describe.ts
 msgid "Waiting to start"

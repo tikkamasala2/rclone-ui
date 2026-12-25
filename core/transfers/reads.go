@@ -75,7 +75,11 @@ func (s *Service) query(ctx context.Context, q string, args ...any) ([]Transfer,
 func (s *Service) withLive(ts []Transfer) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	places := s.queue.positions()
 	for i := range ts {
+		if ts[i].State == StateQueued {
+			ts[i].QueuePosition = places[ts[i].ID]
+		}
 		if rn := s.running[ts[i].ID]; rn != nil && rn.live != nil && ts[i].EndedAt == nil {
 			p := *rn.live
 			ts[i].Live = &p

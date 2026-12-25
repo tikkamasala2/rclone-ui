@@ -16,6 +16,7 @@ export {
     Origin,
     OriginKind,
     Outcome,
+    QueueMove,
     Ref,
     RetryItem,
     Retryable,

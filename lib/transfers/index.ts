@@ -7,6 +7,7 @@ import { onLive, onResync } from '../live'
 import type { OperationName } from '../operations'
 import { openWindow } from '../shell'
 import { type EndedFilter, EndedList } from './ended'
+import type { QueueMoveTo } from './queue'
 
 export async function startTransfer(
     form: Operations.Form,
@@ -94,6 +95,16 @@ export async function retryTransfer(id: string, keys: string[][] = []): Promise<
 
 export async function stopTransfer(id: string): Promise<void> {
     await api.Stop(id)
+}
+
+/** Changes when a waiting transfer gets its turn. */
+export async function moveTransfer(id: string, to: QueueMoveTo): Promise<void> {
+    await api.Move(id, to as Transfers.QueueMove)
+}
+
+/** Starts a waiting transfer at once, beyond the limit on how many run at once. */
+export async function startTransferNow(id: string): Promise<void> {
+    await api.StartNow(id)
 }
 
 /** Stops every queued and running transfer, and resolves with how many it stopped. */

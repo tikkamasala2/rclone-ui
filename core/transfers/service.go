@@ -42,6 +42,8 @@ const (
 	maxCompleted = 2000
 	keepEnded    = 500
 	shutdownWait = 5 * time.Second
+	// resumeOrderKey is the meta row that keeps the waiting order over a restart that resumes.
+	resumeOrderKey = "transfers.resumeOrder"
 )
 
 var endRetries = []time.Duration{
@@ -52,6 +54,7 @@ var (
 	ErrShuttingDown = errs.Unavailable(errs.New("the app is shutting down"))
 	ErrNotFound     = errs.NotFound("transfer", "No such transfer")
 	ErrNotRunning   = errs.New("This transfer is not running")
+	ErrNotWaiting   = errs.New("This transfer is no longer waiting")
 	ErrNotEnded     = errs.New("Only the failed items of a transfer that has ended can be retried")
 	ErrNoRetry      = errs.New("Nothing to retry")
 )
@@ -967,6 +970,10 @@ func (s *Service) Recover(ctx context.Context, lastLogMS int64) error {
 		if n, err := res.RowsAffected(); err == nil {
 			s.interrupted.Store(n)
 		}
+		order, err := takeResumeOrder(ctx, tx)
+		if err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, `UPDATE transfers SET ended_ms = MAX(created_ms, ?)
 			WHERE ended_ms IS NULL`, lastLogMS); err != nil {
 			return err
@@ -983,6 +990,8 @@ func (s *Service) Recover(ctx context.Context, lastLogMS int64) error {
 		}); err != nil {
 			return err
 		}
+		// The ones that ran come first, then the ones that waited, in the order they had.
+		slices.SortStableFunc(todo, func(a, b resumed) int { return cmp.Compare(order[a.id], order[b.id]) })
 		_, err = tx.ExecContext(ctx, `UPDATE transfers SET resume = 0 WHERE resume = 1`)
 		return err
 	})
@@ -1081,6 +1090,9 @@ func (s *Service) Shutdown(ctx context.Context, resume bool) {
 	s.stopping.Store(true)
 	s.startMu.Unlock()
 	s.shutdownOnce.Do(func() { close(s.shutdown) })
+	s.mu.Lock()
+	order := s.queue.ids()
+	s.mu.Unlock()
 
 	err := s.db.Write(ctx, func(tx *sql.Tx) error {
 		type open struct {
@@ -1100,6 +1112,15 @@ func (s *Service) Shutdown(ctx context.Context, resume bool) {
 		})
 		if err != nil {
 			return err
+		}
+		if resume && len(order) > 0 {
+			raw, err := json.Marshal(order)
+			if err != nil {
+				return err
+			}
+			if err := db.SetMeta(ctx, tx, resumeOrderKey, string(raw)); err != nil {
+				return err
+			}
 		}
 		for _, o := range all {
 			again := resume && resumable(o.operation, o.origin)
@@ -1132,6 +1153,26 @@ func (s *Service) Shutdown(ctx context.Context, resume bool) {
 	if !syncx.Wait(ctx, &s.ends, shutdownWait) {
 		s.log.WarnContext(ctx, "transfers still ending after the shutdown's wait")
 	}
+}
+
+// takeResumeOrder reads and forgets the places that the last shutdown saved, from 1.
+func takeResumeOrder(ctx context.Context, tx *sql.Tx) (map[string]int, error) {
+	var raw string
+	err := tx.QueryRowContext(ctx, `DELETE FROM meta WHERE key = ? RETURNING value`, resumeOrderKey).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var ids []string
+	// An unreadable order only loses the order.
+	_ = json.Unmarshal([]byte(raw), &ids)
+	out := make(map[string]int, len(ids))
+	for i, id := range ids {
+		out[id] = i + 1
+	}
+	return out, nil
 }
 
 func Resumable(t Transfer) bool {

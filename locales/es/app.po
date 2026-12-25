@@ -945,6 +945,11 @@ msgstr "Acciones de {remote}"
 msgid "Actions for {source}"
 msgstr "Acciones de {source}"
 
+#: src/pages/Commander/TransfersBar.tsx
+#: src/pages/History/rows.tsx
+msgid "Actions for #{seq}"
+msgstr "Acciones de #{seq}"
+
 #. State of a watcher.
 #: src/pages/Watchers/status.ts
 msgid "Active"
@@ -1143,6 +1148,10 @@ msgstr "Todas las guías"
 #: src/pages/Schedules/status.ts
 msgid "All paused."
 msgstr "Todas en pausa."
+
+#: src/components/TransferQueue.tsx
+msgid "All transfers run at once. To choose which go first, limit how many run at once."
+msgstr "Todas las transferencias se ejecutan a la vez. Para elegir cuáles van primero, limita cuántas se ejecutan a la vez."
 
 #. The space left on a remote that is nearly full.
 #: src/pages/Remotes/RemoteCard.tsx
@@ -2144,6 +2153,10 @@ msgstr "No se pudieron detener las transferencias"
 msgid "Could not update remote"
 msgstr "No se pudo actualizar el remoto"
 
+#: src/components/TransferQueue.tsx
+msgid "Couldn't change the transfer"
+msgstr "No se pudo cambiar la transferencia"
+
 #: src/pages/Remotes/index.tsx
 msgid "Couldn't check the remotes"
 msgstr "No se pudieron comprobar los remotos"
@@ -2213,6 +2226,7 @@ msgid "Couldn't open the operation"
 msgstr "No se pudo abrir la operación"
 
 #: src/components/CommandsDropdown.tsx
+#: src/components/TransferQueue.tsx
 #: src/pages/History/HistoryList.tsx
 msgid "Couldn't open the window"
 msgstr "No se pudo abrir la ventana"
@@ -4808,6 +4822,10 @@ msgstr "Mover {from} a {destination}"
 msgid "Move {what} to {place}"
 msgstr "Mover {what} a {place}"
 
+#: src/components/TransferQueue.tsx
+msgid "Move down"
+msgstr "Bajar"
+
 #: src/pages/Wizard/flow.ts
 msgid "Move in the rclone docs"
 msgstr "Documentación de rclone: mover"
@@ -4823,6 +4841,18 @@ msgstr "Movimiento iniciado"
 #: src/pages/Wizard/flow.ts
 msgid "Move the files in {sources} to {destination}."
 msgstr "Mover los archivos de {sources} a {destination}."
+
+#: src/components/TransferQueue.tsx
+msgid "Move to bottom"
+msgstr "Mover al final"
+
+#: src/components/TransferQueue.tsx
+msgid "Move to top"
+msgstr "Mover al principio"
+
+#: src/components/TransferQueue.tsx
+msgid "Move up"
+msgstr "Subir"
 
 #. Above how much data a transfer moved: "4 GB".
 #: src/pages/History/TransferDetails.tsx
@@ -5000,6 +5030,10 @@ msgstr "Siguiente"
 #: src/pages/Mount/index.tsx
 msgid "Next free drive letter"
 msgstr "Siguiente letra de unidad libre"
+
+#: src/components/TransferQueue.tsx
+msgid "Next in line"
+msgstr "La siguiente"
 
 #. {date} is the day and the time of the run: "Next run Mon, Nov 9, 02:00".
 #: src/components/schedule/when.ts
@@ -5352,6 +5386,10 @@ msgstr "No hay nada que reintentar"
 #: src/routes.ts
 msgid "Notifications"
 msgstr "Notificaciones"
+
+#: src/components/TransferQueue.tsx
+msgid "Number {position} in line"
+msgstr "Número {position} en la cola"
 
 #: src/components/navigator/BatchRenameDrawer.tsx
 msgid "Numbering"
@@ -5709,6 +5747,7 @@ msgstr "Abrir Servir con esta configuración"
 msgid "Open Serve, and pick the **Source**. It can be a folder on a remote or on this computer."
 msgstr "Abre la ventana Servir y elige el **Origen**. Puede ser una carpeta de un remoto o de este equipo."
 
+#: src/components/TransferQueue.tsx
 #: src/pages/Guides/guides.ts
 msgid "Open Settings"
 msgstr "Abrir configuración"
@@ -7756,6 +7795,10 @@ msgstr "Pon en **Punto de montaje** una carpeta vacía. Rclone UI te sugiere una
 msgid "Set the address and port to listen on before you start."
 msgstr "Antes de empezar, define la dirección y el puerto de escucha."
 
+#: src/components/TransferQueue.tsx
+msgid "Set up a queue…"
+msgstr "Configurar una cola…"
+
 #: src/pages/Notifications/TargetRow.tsx
 msgid "Set up mail server"
 msgstr "Configurar servidor de correo"
@@ -7870,6 +7913,10 @@ msgstr "Mostrar actividad"
 #: src/pages/History/HistoryList.tsx
 msgid "Show all transfers"
 msgstr "Mostrar todas las transferencias"
+
+#: src/components/TransferQueue.tsx
+msgid "Show details"
+msgstr "Ver detalles"
 
 #: src/components/navigator/FilePanel.tsx
 msgid "Show disk usage"
@@ -8004,6 +8051,10 @@ msgctxt "file type"
 msgid "Spreadsheet"
 msgstr "Hoja de cálculo"
 
+#: src/pages/History/rows.tsx
+msgid "Start #{seq} now"
+msgstr "Iniciar #{seq} ahora"
+
 #: src/pages/History/HistoryList.tsx
 msgid "Start a copy, a sync or another operation."
 msgstr "Inicia una copia, una sincronización u otra operación."
@@ -8058,6 +8109,11 @@ msgstr "Iniciar montaje"
 #: src/components/operation/useOperationSubmission.tsx
 msgid "Start move"
 msgstr "Iniciar movimiento"
+
+#: src/components/TransferQueue.tsx
+#: src/pages/History/rows.tsx
+msgid "Start now"
+msgstr "Iniciar ahora"
 
 #: src/pages/Wizard/index.tsx
 msgid "Start over"
@@ -8172,6 +8228,7 @@ msgstr "Pasos"
 #. Button: stops a running serve.
 #. Button: stops the running transfer.
 #: src/components/navigator/DiskUsageDrawer.tsx
+#: src/components/TransferQueue.tsx
 #: src/pages/History/TransferDetails.tsx
 #: src/pages/Serve/running.tsx
 msgid "Stop"
@@ -8665,8 +8722,8 @@ msgid "The options of {remote} aren't valid JSON"
 msgstr "Las opciones de {remote} no son un JSON válido"
 
 #: src/pages/Settings/TransfersGroup.tsx
-msgid "The others wait their turn, in the order they were started. Lowering this stops none that run."
-msgstr "Las demás esperan su turno, en el orden en que se iniciaron. Bajar este número no detiene ninguna en curso."
+msgid "The others wait their turn, and History lets you reorder them. Lowering this stops none that run."
+msgstr "Las demás esperan su turno y en Historial puedes reordenarlas. Reducir este número no detiene ninguna en curso."
 
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "The password has been saved in the system keychain."
@@ -9352,6 +9409,7 @@ msgid "Unknown"
 msgstr "Desconocido"
 
 #: src/components/StopAllButton.tsx
+#: src/components/TransferQueue.tsx
 #: src/pages/History/TransferDetails.tsx
 #: src/pages/Notifications/NotificationTargetDrawer.tsx
 #: src/pages/Notifications/TargetRow.tsx
@@ -9508,6 +9566,10 @@ msgstr "Ver en el historial"
 #: src/pages/Wizard/flow.ts
 msgid "Visitors get a web page that lists the files."
 msgstr "Quien entre verá una página web con la lista de archivos."
+
+#: src/pages/Commander/TransfersBar.tsx
+msgid "Waiting"
+msgstr "En espera"
 
 #: src/pages/History/describe.ts
 msgid "Waiting to start"

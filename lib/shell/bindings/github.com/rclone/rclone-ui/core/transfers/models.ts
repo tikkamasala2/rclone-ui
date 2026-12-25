@@ -400,6 +400,21 @@ export enum Outcome {
 };
 
 /**
+ * QueueMove says where to move a waiting transfer among the waiting ones.
+ */
+export enum QueueMove {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    MoveTop = "top",
+    MoveUp = "up",
+    MoveDown = "down",
+    MoveBottom = "bottom",
+};
+
+/**
  * Ref refers to another transfer by its id and number.
  */
 export class Ref {
@@ -763,6 +778,12 @@ export class Transfer {
      * Live is the latest progress of a running transfer (the payload of transfers.progress).
      */
     "live": bus$0.TransferProgress | null;
+
+    /**
+     * QueuePosition is a waiting transfer's place in the queue, from 1: 1 gets the next turn.
+     * It is 0 for every other transfer.
+     */
+    "queuePosition"?: number;
 
     /** Creates a new Transfer instance. */
     constructor($$source: Partial<Transfer> = {}) {

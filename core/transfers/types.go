@@ -109,6 +109,9 @@ type Transfer struct {
 	Stats *Summary `json:"stats"`
 	// Live is the latest progress of a running transfer (the payload of transfers.progress).
 	Live *bus.TransferProgress `json:"live"`
+	// QueuePosition is a waiting transfer's place in the queue, from 1: 1 gets the next turn.
+	// It is 0 for every other transfer.
+	QueuePosition int `json:"queuePosition,omitempty"`
 
 	RetryOf string `json:"-"`
 	Resume  bool   `json:"-"`

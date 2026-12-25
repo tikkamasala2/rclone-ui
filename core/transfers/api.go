@@ -206,6 +206,17 @@ func (a *API) StopAll(ctx context.Context) (int, error) {
 	return late.Call(ctx, a.s, func(s *Service) (int, error) { return s.StopAll(ctx) })
 }
 
+// Move changes the place of a waiting transfer in the queue: to the top, up, down or to the
+// bottom.
+func (a *API) Move(ctx context.Context, id string, to QueueMove) error {
+	return a.s.Do(ctx, func(s *Service) error { return s.Move(id, to) })
+}
+
+// StartNow starts a waiting transfer at once, beyond the limit on how many run at once.
+func (a *API) StartNow(ctx context.Context, id string) error {
+	return a.s.Do(ctx, func(s *Service) error { return s.StartNow(id) })
+}
+
 // Retryable returns the parts of an ended transfer that can be retried, with the errors in the
 // app's language.
 func (a *API) Retryable(ctx context.Context, id string) (Retryable, error) {

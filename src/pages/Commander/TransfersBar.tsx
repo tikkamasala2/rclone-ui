@@ -14,6 +14,7 @@ import {
 } from '@zappicon/react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { type ComponentType, type ReactNode, useCallback, useEffect, useState } from 'react'
+import type { Transfers } from '../../../lib/core/types'
 import { formatBytes, formatNumber } from '../../../lib/format'
 import { usePref, usePrefsLoaded } from '../../../lib/prefs'
 import { ask } from '../../../lib/shell'
@@ -25,6 +26,7 @@ import {
     useTracked,
 } from '../../../lib/transfers'
 import { splitFiles } from '../../../lib/transfers/details'
+import { waitingOf } from '../../../lib/transfers/queue'
 import { IconTile } from '../../components/look/IconTile'
 import { SURFACE } from '../../components/look/Panel'
 import { StatusDot } from '../../components/look/Status'
@@ -33,6 +35,9 @@ import { TIP } from '../../components/look/tip'
 import type { Tone } from '../../components/look/tones'
 import { onTransferEnd, PlacesMenu } from '../../components/navigator'
 import StopAllButton from '../../components/StopAllButton'
+import { placeWords, QueueHint, useTransferMenu } from '../../components/TransferQueue'
+import { operationLabel, pathsOf } from '../History/describe'
+import { lookOfOperation } from '../History/rows'
 
 // The tooltip says why the button is disabled, and the wrapping div keeps it working while the
 // button is disabled.
@@ -232,6 +237,11 @@ export default function TransfersBar({
         transferring.length + checking.length + transferred.length > 0 ||
         (endedItems.length > 0 && trackedQuery.isFetching)
 
+    // The queue is the app's, so the bar lists what waits wherever it was started.
+    const { transfers: active } = useActiveTransfers()
+    const waiting = waitingOf(active)
+    const transferMenu = useTransferMenu(active, openHistory)
+
     let bytes = 0
     let totalBytes = 0
     let speed = 0
@@ -256,7 +266,6 @@ export default function TransfersBar({
 
     const isRunning = running.length > 0
     // Stop all covers every transfer of the app, so the bar also tells of the ones started elsewhere.
-    const { transfers: active } = useActiveTransfers()
     const elsewhere = isRunning ? 0 : stoppable(active).length
     const isChecking = isRunning && transferring.length === 0 && checking.length > 0
 
@@ -432,8 +441,9 @@ export default function TransfersBar({
                         className="overflow-hidden border-t border-divider"
                     >
                         <ScrollShadow className="h-[36vh] px-2 py-2">
-                            {hasTransfers ? (
+                            {hasTransfers || waiting.length > 0 ? (
                                 <div className="flex flex-col gap-3">
+                                    <QueueHint transfers={active} />
                                     {checking.length + transferring.length > 0 && (
                                         <ActivityGroup title={t`In progress`}>
                                             {checking.map((item, idx) => (
@@ -448,6 +458,17 @@ export default function TransfersBar({
                                                     key={`transferring-${item.name}-${idx}`}
                                                     item={{ ...item, percentage: item.pct }}
                                                     status="transferring"
+                                                />
+                                            ))}
+                                        </ActivityGroup>
+                                    )}
+                                    {waiting.length > 0 && (
+                                        <ActivityGroup title={t`Waiting`}>
+                                            {waiting.map((transfer) => (
+                                                <WaitingItem
+                                                    key={transfer.id}
+                                                    transfer={transfer}
+                                                    onMenu={transferMenu.open}
                                                 />
                                             ))}
                                         </ActivityGroup>
@@ -489,7 +510,52 @@ export default function TransfersBar({
                     </motion.div>
                 )}
             </AnimatePresence>
+            {transferMenu.menu}
         </section>
+    )
+}
+
+function WaitingItem({
+    transfer,
+    onMenu,
+}: {
+    transfer: Transfers.Transfer
+    onMenu: (id: string, x: number, y: number) => void
+}) {
+    const look = lookOfOperation(transfer.operation)
+    const { from, to, arrow, full } = pathsOf(transfer)
+    const seq = transfer.seq
+    return (
+        <div
+            onContextMenu={(e) => {
+                e.preventDefault()
+                onMenu(transfer.id, e.clientX, e.clientY)
+            }}
+            className="flex items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-default-100 dark:hover:bg-white/5"
+        >
+            <IconTile icon={look.icon} tone={look.tone} size="sm" />
+            <span className="flex-1 min-w-0 text-[13px] truncate" title={full}>
+                {operationLabel(transfer.operation)} #{seq} · {from}
+                {to && ` ${arrow} ${to}`}
+            </span>
+            <span className="text-xs shrink-0 text-default-500 tabular-nums">
+                {placeWords(transfer.queuePosition ?? 0)}
+            </span>
+            <Button
+                isIconOnly={true}
+                size="sm"
+                variant="light"
+                radius="md"
+                aria-label={t`Actions for #${seq}`}
+                onPress={(e) => {
+                    const box = e.target.getBoundingClientRect()
+                    onMenu(transfer.id, box.left, box.bottom)
+                }}
+                className="shrink-0 text-default-500"
+            >
+                <span aria-hidden={true}>⋯</span>
+            </Button>
+        </div>
     )
 }
 

@@ -3267,6 +3267,10 @@ msgid "This transfer can't run: %v"
 msgstr "No se puede ejecutar esta transferencia: %v"
 
 #: core/transfers/service.go
+msgid "This transfer is no longer waiting"
+msgstr "Esta transferencia ya no está en espera"
+
+#: core/transfers/service.go
 msgid "This transfer is not running"
 msgstr "Esta transferencia no está en curso"
 

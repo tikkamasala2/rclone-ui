@@ -35,7 +35,8 @@ import { useNow } from '../../../lib/format'
 import type { OperationName } from '../../../lib/operations'
 import { openWindow, platform } from '../../../lib/shell'
 import { useActiveTransfers, useEndedTransfers, useLiveNumbers } from '../../../lib/transfers'
-import { matches, newestFirst } from '../../../lib/transfers/ended'
+import { matches } from '../../../lib/transfers/ended'
+import { inRunningOrder } from '../../../lib/transfers/queue'
 import EmptyState from '../../components/EmptyState'
 import { Steps } from '../../components/list/ListWindow'
 import { toneButton } from '../../components/look/buttons'
@@ -45,6 +46,7 @@ import { SectionTitle } from '../../components/look/SectionTitle'
 import { StatusDot } from '../../components/look/Status'
 import { WindowHeader } from '../../components/look/WindowHeader'
 import StopAllButton from '../../components/StopAllButton'
+import { QueueHint, useTransferMenu } from '../../components/TransferQueue'
 import { WINDOWS } from '../../routes'
 import { byDay, operationLabel } from './describe'
 import { type Handoff, nextHandoff } from './handoff'
@@ -101,7 +103,7 @@ export default function HistoryList({
         if (status !== 'all' && status !== 'running') return []
         return [...active, ...(status === 'all' ? leaving : [])]
             .filter((transfer) => matches(transfer, asked, operationLabel(transfer.operation)))
-            .sort(newestFirst)
+            .sort(inRunningOrder)
             .map((transfer) => toRow(transfer, progress[transfer.id] ?? transfer.live))
     }, [status, active, leaving, asked, progress])
     const endedRows = useMemo(() => {
@@ -111,6 +113,8 @@ export default function HistoryList({
             .filter((transfer) => !running.has(transfer.id))
             .map((transfer) => toRow(transfer, undefined))
     }, [status, active, ended.items])
+
+    const transferMenu = useTransferMenu(active, onSelect)
 
     const [shown, setShown] = useState(false)
     if (!shown && (active.length > 0 || ended.items.length > 0)) setShown(true)
@@ -290,10 +294,15 @@ export default function HistoryList({
                             actions={<StopAllButton transfers={active} />}
                             className="px-1"
                         />
+                        <QueueHint transfers={active} />
                         <ul className="flex flex-col gap-3">
                             {runningRows.map((row) => (
                                 <li key={row.id}>
-                                    <RunningCard row={row} onSelect={onSelect} />
+                                    <RunningCard
+                                        row={row}
+                                        onSelect={onSelect}
+                                        onMenu={transferMenu.open}
+                                    />
                                 </li>
                             ))}
                         </ul>
@@ -362,6 +371,7 @@ export default function HistoryList({
                         />
                     ))}
             </div>
+            {transferMenu.menu}
         </div>
     )
 }

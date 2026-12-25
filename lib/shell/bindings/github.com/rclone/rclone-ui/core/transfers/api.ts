@@ -106,6 +106,14 @@ export function Live(): $CancellablePromise<{ [_ in string]?: bus$0.TransferProg
 }
 
 /**
+ * Move changes the place of a waiting transfer in the queue: to the top, up, down or to the
+ * bottom.
+ */
+export function Move(id: string, to: $models.QueueMove): $CancellablePromise<void> {
+    return $Call.ByID(863654524, id, to);
+}
+
+/**
  * Retry starts a new transfer that retries some of an ended transfer's failures, with the same
  * settings as the original. Each key is a RetryItem's Key. With no keys, it retries all of them.
  */
@@ -134,6 +142,13 @@ export function Start(f: operations$0.Form, o: $models.StartOptions): $Cancellab
     return $Call.ByID(986893399, f, o).then(($result: any) => {
         return $$createType10($result);
     });
+}
+
+/**
+ * StartNow starts a waiting transfer at once, beyond the limit on how many run at once.
+ */
+export function StartNow(id: string): $CancellablePromise<void> {
+    return $Call.ByID(294409009, id);
 }
 
 /**

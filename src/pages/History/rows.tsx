@@ -22,6 +22,7 @@ import { IconTile } from '../../components/look/IconTile'
 import { SURFACE, SURFACE_HOVER } from '../../components/look/Panel'
 import { StatusDot, type StatusKind } from '../../components/look/Status'
 import { ToneProgress } from '../../components/look/ToneProgress'
+import { placeWords, startNow } from '../../components/TransferQueue'
 import { WINDOWS, type WindowLook } from '../../routes'
 import {
     clockOf,
@@ -186,26 +187,43 @@ function DryRun() {
 export const RunningCard = memo(function RunningCard({
     row,
     onSelect,
+    onMenu,
 }: {
     row: Row
     onSelect: (id: string) => void
+    onMenu: (id: string, x: number, y: number) => void
 }) {
     const look = lookOfOperation(row.operation)
     const queued = row.state === 'queued'
     const seq = row.seq
+    const position = row.queuePosition ?? 0
+    const open = queued || row.state === 'running'
     return (
-        <button
-            type="button"
-            onClick={() => onSelect(row.id)}
+        // The card's button lies over its contents, and the actions lie over that button.
+        <div
+            onContextMenu={(e) => {
+                e.preventDefault()
+                onMenu(row.id, e.clientX, e.clientY)
+            }}
             className={cn(
                 SURFACE,
                 SURFACE_HOVER,
-                'flex flex-col w-full gap-3 p-4 text-left outline-none',
+                'relative flex flex-col w-full gap-3 p-4',
                 'transition-[translate,scale,box-shadow] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.99]',
                 'motion-reduce:transition-none motion-reduce:hover:translate-y-0',
-                'focus-visible:ring-2 focus-visible:ring-primary'
+                'has-[[data-card]:focus-visible]:ring-2 has-[[data-card]:focus-visible]:ring-primary'
             )}
         >
+            <button
+                type="button"
+                data-card={true}
+                onClick={() => onSelect(row.id)}
+                className="absolute inset-0 z-[1] outline-none rounded-[inherit]"
+            >
+                <span className="sr-only">
+                    {operationLabel(row.operation)} #{seq}
+                </span>
+            </button>
             <span className="flex items-center w-full gap-3.5">
                 <IconTile icon={look.icon} tone={look.tone} size="lg" />
                 <span className="flex flex-col flex-1 min-w-0 gap-0.5">
@@ -230,12 +248,46 @@ export const RunningCard = memo(function RunningCard({
                               ? formatNumber(row.progress / 100, { style: 'percent' })
                               : null}
                     </span>
+                    {position > 0 && (
+                        <span className="text-xs tabular-nums text-default-500">
+                            {placeWords(position)}
+                        </span>
+                    )}
                     {!queued && row.speed > 0 && (
                         <span className="text-xs tabular-nums text-default-500">
                             {formatBytes(row.speed)}/s
                         </span>
                     )}
                 </span>
+                {position > 0 && (
+                    <Button
+                        size="sm"
+                        variant="flat"
+                        onPress={() => startNow(row.id)}
+                        aria-label={t`Start #${seq} now`}
+                        className="relative z-10 shrink-0"
+                        data-focus-visible="false"
+                    >
+                        <Trans>Start now</Trans>
+                    </Button>
+                )}
+                {open && (
+                    <Button
+                        isIconOnly={true}
+                        size="sm"
+                        variant="light"
+                        aria-label={t`Actions for #${seq}`}
+                        onPress={(e) => {
+                            const box = e.target.getBoundingClientRect()
+                            onMenu(row.id, box.left, box.bottom)
+                        }}
+                        className="relative z-10 shrink-0 text-default-500"
+                    >
+                        <span aria-hidden={true} className="text-lg leading-none">
+                            ⋯
+                        </span>
+                    </Button>
+                )}
                 <AngleRightSmallIcon className="size-5 shrink-0 text-default-400" />
             </span>
             <ToneProgress
@@ -243,7 +295,7 @@ export const RunningCard = memo(function RunningCard({
                 label={t`Progress of #${seq}`}
                 value={queued || row.totalBytes === 0 ? undefined : row.progress / 100}
             />
-        </button>
+        </div>
     )
 })
 
