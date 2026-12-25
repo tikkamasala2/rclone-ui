@@ -23,7 +23,7 @@ func leaves(items []item) []item {
 }
 
 func TestEveryItemActs(t *testing.T) {
-	a := Actions{OpenWindow: func(string) {}, ShowLauncher: func() {}, NewFolder: func() {}, StopTransfers: func() {}, GitHub: func() {}}
+	a := Actions{OpenWindow: func(string) {}, ShowLauncher: func() {}, NewFolder: func() {}, StopTransfers: func() {}, togglePause: func() {}, GitHub: func() {}}
 	for _, it := range leaves(layout(a)) {
 		if it.role == application.NoRole && it.click == nil {
 			t.Errorf("%q does nothing", it.label)
@@ -55,7 +55,7 @@ func TestShortcuts(t *testing.T) {
 
 func TestRoutes(t *testing.T) {
 	var got []string
-	a := Actions{OpenWindow: func(route string) { got = append(got, route) }, ShowLauncher: func() {}, NewFolder: func() {}, StopTransfers: func() {}, GitHub: func() {}}
+	a := Actions{OpenWindow: func(route string) { got = append(got, route) }, ShowLauncher: func() {}, NewFolder: func() {}, StopTransfers: func() {}, togglePause: func() {}, GitHub: func() {}}
 	for _, it := range leaves(layout(a)) {
 		if it.click != nil {
 			it.click()
@@ -106,5 +106,35 @@ func TestBuild(t *testing.T) {
 		if !b.items[i].Enabled() {
 			t.Errorf("item %d stays disabled", i)
 		}
+	}
+}
+
+func TestPauseItem(t *testing.T) {
+	var asked []bool
+	b := New(nil, Actions{SetPaused: func(on bool) { asked = append(asked, on) }})
+	titles := func(m *application.Menu) (out []string) {
+		for i := 0; m.ItemAt(i) != nil; i++ {
+			out = append(out, m.ItemAt(i).Label())
+		}
+		return out
+	}
+	transfers := b.build().ItemAt(5).GetSubmenu()
+	want := []string{"Show Transfers", "", "Pause Transfers", "Stop All Transfers"}
+	if got := titles(transfers); !slices.Equal(got, want) {
+		t.Errorf("the Transfers menu: %q", got)
+	}
+	b.state.paused = true
+	b.enable()
+	if got := b.items[pauseID].Label(); got != "Resume Transfers" || !b.items[pauseID].Enabled() {
+		t.Errorf("paused: %q", got)
+	}
+	// Built again, as after a change of language.
+	if got := b.build().ItemAt(5).GetSubmenu().ItemAt(2).Label(); got != "Resume Transfers" {
+		t.Errorf("built while paused: %q", got)
+	}
+	b.state.paused = false
+	b.enable()
+	if got := b.items[pauseID].Label(); got != "Pause Transfers" {
+		t.Errorf("resumed: %q", got)
 	}
 }

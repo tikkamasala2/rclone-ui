@@ -35,6 +35,13 @@ msgstr ""
 msgid "%[1]s failed: %[2]s"
 msgstr ""
 
+#. The tray menu's item that shows what is left from before the app was closed, paused.
+#: app/tray/tray.go
+msgid "%d Item from Last Time…"
+msgid_plural "%d Items from Last Time…"
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/launcher/engine/providers/running.go
 msgid "%d Transfer"
 msgid_plural "%d Transfers"
@@ -94,6 +101,12 @@ msgstr[1] ""
 #: core/transfers/failure.go
 msgid "%d file failed. The first error: %s"
 msgid_plural "%d files failed. The first error: %s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/launcher/engine/providers/running.go
+msgid "%d file has all its data transferred, but isn’t finished. Stopping now can lose it, and it would have to be transferred again."
+msgid_plural "%d files have all their data transferred, but aren’t finished. Stopping now can lose them, and they would have to be transferred again."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -164,6 +177,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: app/launcher/engine/providers/running.go
+msgid "%d paused"
+msgid_plural "%d paused"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/launcher/engine/providers/running.go
 msgid "%d queued"
 msgid_plural "%d queued"
 msgstr[0] ""
@@ -190,6 +209,12 @@ msgstr[1] ""
 #: app/quit.go
 msgid "%d waiting item is kept for next time."
 msgid_plural "%d waiting items are kept for next time."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/launcher/engine/providers/running.go
+msgid "%d waiting item won't be started."
+msgid_plural "%d waiting items won't be started."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -1474,6 +1499,11 @@ msgstr ""
 msgid "Files"
 msgstr ""
 
+#. What the launcher's Pause Transfers does.
+#: app/launcher/engine/providers/running.go
+msgid "Files in progress finish. Nothing new starts."
+msgstr ""
+
 #: core/operations/builders.go
 msgid "Filters are only supported when every selected source is a folder"
 msgstr ""
@@ -1581,6 +1611,13 @@ msgstr ""
 #: app/windows/titles.go
 msgid "History"
 msgstr ""
+
+#. The tray menu's History item while every transfer is paused, with their number.
+#: app/traystate.go
+msgid "History (%d paused)"
+msgid_plural "History (%d paused)"
+msgstr[0] ""
+msgstr[1] ""
 
 #. The tray menu's History item while transfers run: their number, and how far along they are.
 #: app/traystate.go
@@ -2093,7 +2130,16 @@ msgstr ""
 msgid "Paste and Match Style"
 msgstr ""
 
+#: app/launcher/engine/providers/running.go
+#: app/menus/menus.go
+#: app/tray/tray.go
+msgid "Pause Transfers"
+msgstr ""
+
+#. The state of a transfer that is paused.
 #. The state of an item in the exported list.
+#: app/launcher/engine/providers/running.go
+#: app/traystate.go
 #: core/transfers/export.go
 msgid "Paused"
 msgstr ""
@@ -2420,6 +2466,12 @@ msgstr ""
 
 #: app/app.go
 msgid "Restart Rclone UI afterwards."
+msgstr ""
+
+#: app/launcher/engine/providers/running.go
+#: app/menus/menus.go
+#: app/tray/tray.go
+msgid "Resume Transfers"
 msgstr ""
 
 #. An option of a bisync: it merges the two folders again.
@@ -3383,6 +3435,29 @@ msgstr ""
 msgid "Transfers"
 msgstr ""
 
+#: app/tray/tray.go
+msgid "Transfers Are Paused"
+msgstr ""
+
+#. The tray menu's line while transfers are paused, with the number of items that wait.
+#: app/tray/tray.go
+msgid "Transfers Are Paused (%d waiting)"
+msgid_plural "Transfers Are Paused (%d waiting)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/launcher/engine/providers/running.go
+msgid "Transfers are paused."
+msgstr ""
+
+#: app/launcher/engine/providers/running.go
+msgid "Transfers paused."
+msgstr ""
+
+#: app/launcher/engine/providers/running.go
+msgid "Transfers resumed."
+msgstr ""
+
 #: app/core.go
 msgid "Try Again"
 msgstr ""
@@ -3988,6 +4063,11 @@ msgstr ""
 msgid "password contains invalid utf8 characters"
 msgstr ""
 
+#. Search words for the launcher's Pause Transfers row, separated by commas. Add any word that people would type to find it.
+#: app/launcher/engine/providers/running.go
+msgid "pause, hold, transfers, queue"
+msgstr ""
+
 #. A transfer in a notification: the folder that was purged (deleted with all it holds).
 #: core/notifications/payloads.go
 msgid "purge of %s"
@@ -4016,6 +4096,11 @@ msgstr ""
 #. The address that was requested through the proxy, then the error, in English.
 #: core/settings/proxytest.go
 msgid "request to %s failed: %s"
+msgstr ""
+
+#. Search words for the launcher's Resume Transfers row, separated by commas. Add any word that people would type to find it.
+#: app/launcher/engine/providers/running.go
+msgid "resume, continue, start, paused, transfers, queue"
 msgstr ""
 
 #. Search words for the launcher's Schedules row, separated by commas. Add any word that people would type to find it.

@@ -896,3 +896,48 @@ func TestRowsMatchBothLanguages(t *testing.T) {
 		}
 	}
 }
+
+func TestPauseTransfers(t *testing.T) {
+	d := data()
+	d.Transfers = []transfers.Transfer{{ID: "t1", State: "running", Operation: "copy", Sources: []string{"gdrive:a"}, Destination: "/tmp/a"}}
+	if got := titles(run(t, "pause", d, nil)); !slices.Contains(got, "Pause Transfers") || slices.Contains(got, "Resume Transfers") {
+		t.Errorf("running: %q", got)
+	}
+	d.Queue = engine.Queue{Paused: true, Waiting: 3}
+	d.Transfers[0].Live = &bus.TransferProgress{Paused: true}
+	rs := run(t, "", d, nil)
+	if got := titles(rs); !slices.Contains(got, "Resume Transfers") {
+		t.Errorf("paused: %q", got)
+	}
+	if rs[0].Subtitle != "Paused" || !slices.ContainsFunc(rs[0].Actions, func(a engine.Action) bool { return a.Name == "Resume Transfers" }) {
+		t.Errorf("a paused transfer: %q, %+v", rs[0].Subtitle, rs[0].Actions)
+	}
+	rs = run(t, "stop", d, nil)
+	i := slices.IndexFunc(rs, func(r engine.Result) bool { return r.Title == "Stop Transfer" })
+	if i < 0 {
+		t.Fatalf("stop: %q", titles(rs))
+	}
+	if a, _ := rs[i].Default(); !strings.Contains(a.Confirm, "3 waiting items won't be started.") {
+		t.Errorf("stop asks %q", a.Confirm)
+	}
+}
+
+func TestStopAllTransfersTakesWatchersRuns(t *testing.T) {
+	d := data()
+	d.Mounts, d.Serves = nil, nil
+	watcher := transfers.Transfer{ID: "w", State: "running", Operation: "copy", Sources: []string{"/tmp/w"},
+		Origin: transfers.Origin{Kind: transfers.OriginWatcher}}
+	d.Transfers = []transfers.Transfer{watcher}
+	if got := titles(run(t, "stop", d, nil)); !slices.Contains(got, "Stop Transfer") {
+		t.Errorf("only a watcher's run: %q", got)
+	}
+	d.Transfers = append(d.Transfers, transfers.Transfer{ID: "t1", State: "running", Operation: "copy", Sources: []string{"gdrive:a"}})
+	rs := run(t, "stop", d, nil)
+	i := slices.IndexFunc(rs, func(r engine.Result) bool { return r.Title == "Stop All Transfers" })
+	if i < 0 {
+		t.Fatalf("stop all: %q", titles(rs))
+	}
+	if a, _ := rs[i].Default(); !strings.HasPrefix(a.Confirm, "Stop 2 transfers?") {
+		t.Errorf("stop all asks %q", a.Confirm)
+	}
+}

@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -199,8 +200,25 @@ type Data struct {
 	Tunnel     bool
 	Transfers  []transfers.Transfer
 	Failed     []transfers.Transfer
+	Queue      Queue
 	ServeTypes []string
 	List       func(ctx context.Context, dir string, page func([]Entry)) error
+}
+
+// Queue is the state of the transfer queue.
+type Queue struct {
+	// Paused is the pause of the whole queue.
+	Paused bool
+	// Waiting counts the items that wait or are paused, and Restored those of them that came
+	// back after the app was closed.
+	Waiting, Restored int
+	// Stopped are the open transfers that don't start by themselves.
+	Stopped map[string]bool
+}
+
+// Equal reports whether q and o say the same.
+func (q Queue) Equal(o Queue) bool {
+	return q.Paused == o.Paused && q.Waiting == o.Waiting && q.Restored == o.Restored && maps.Equal(q.Stopped, o.Stopped)
 }
 
 type Remote struct {

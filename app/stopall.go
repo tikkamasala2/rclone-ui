@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/rclone/rclone-ui/app/interaction"
+	"github.com/rclone/rclone-ui/app/launcher/engine/providers"
 	"github.com/rclone/rclone-ui/core/i18n"
 	"github.com/rclone/rclone-ui/core/rclone"
 	"github.com/rclone/rclone-ui/core/transfers"
@@ -22,12 +23,15 @@ func stoppable(ts []transfers.Transfer) []transfers.Transfer {
 	return out
 }
 
-// stopAllQuestion is what Stop All asks about n transfers. The pages ask the same
-// (src/components/StopAllButton.tsx).
-func stopAllQuestion(ts []transfers.Transfer) string {
+// stopAllQuestion is what Stop All asks about the transfers ts, of which waiting items wait or are
+// paused. The pages ask the same (src/components/StopAllButton.tsx).
+func stopAllQuestion(ts []transfers.Transfer, waiting int) string {
 	n := len(ts)
 	text := i18n.N("This stops %d running or queued transfer. Work that is already done isn't undone.",
 		"This stops all %d running and queued transfers. Work that is already done isn't undone.", n, n)
+	for _, note := range providers.StopNotes(waiting, providers.Finishing(ts)) {
+		text += "\n\n" + note
+	}
 	if slices.ContainsFunc(ts, func(t transfers.Transfer) bool {
 		return t.Origin.Kind == transfers.OriginWatcher || t.Origin.Kind == transfers.OriginSchedule
 	}) {
@@ -55,8 +59,15 @@ func (u *ui) stopAllTransfers() {
 			return err
 		}
 		active = stoppable(active)
-		if len(active) == 0 || !interaction.Ask(interaction.Warning, i18n.T("Stop all transfers?"),
-			stopAllQuestion(active), i18n.T("Stop All"), i18n.T("Cancel")) {
+		if len(active) == 0 {
+			return nil
+		}
+		queue, err := u.apis.Transfers.Queue(ctx)
+		if err != nil {
+			return err
+		}
+		if !interaction.Ask(interaction.Warning, i18n.T("Stop all transfers?"),
+			stopAllQuestion(active, queue.Waiting+queue.Held), i18n.T("Stop All"), i18n.T("Cancel")) {
 			return nil
 		}
 		// The user may have taken longer than ctx to answer.
@@ -67,6 +78,19 @@ func (u *ui) stopAllTransfers() {
 	}()
 	if err != nil {
 		u.log.Error("stopping every transfer", "error", err)
+		interaction.Message(interaction.Error, "Rclone UI", rclone.ErrorOf(err).Localized().Message)
+	}
+}
+
+// setTransfersPaused is the native menus' Pause Transfers and Resume Transfers.
+func (u *ui) setTransfersPaused(on bool) {
+	if u.theCore() == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	if err := u.apis.Transfers.SetPaused(ctx, on); err != nil {
+		u.log.Error("pausing or resuming the transfers", "paused", on, "error", err)
 		interaction.Message(interaction.Error, "Rclone UI", rclone.ErrorOf(err).Localized().Message)
 	}
 }

@@ -56,4 +56,17 @@ func (r apiReader) EndedTransfers(ctx context.Context, limit int) ([]transfers.T
 	return page.Items, err
 }
 
+func (r apiReader) Queue(ctx context.Context) (engine.Queue, error) {
+	state, err := r.apis.Transfers.Queue(ctx)
+	if err != nil {
+		return engine.Queue{}, err
+	}
+	// A page of one item still describes every transfer.
+	page, err := r.apis.Transfers.Pending(ctx, transfers.PendingQuery{Limit: 1})
+	if err != nil {
+		return engine.Queue{}, err
+	}
+	return queueOf(state, page.Groups), nil
+}
+
 func (r apiReader) ServeTypes(context.Context) ([]string, error) { return r.apis.Serves.Types(), nil }

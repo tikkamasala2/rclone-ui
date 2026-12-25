@@ -69,7 +69,7 @@ func (h *State) Data() *engine.Data {
 	s := h.store.Snapshot()
 	d := &engine.Data{
 		Remotes: s.Remotes, Mounts: s.Mounts, Serves: s.Serves, Vfs: s.Vfs, Tunnel: s.Tunnel,
-		Transfers: s.Transfers, Failed: s.Failed, ServeTypes: s.ServeTypes,
+		Transfers: s.Transfers, Failed: s.Failed, Queue: s.Queue, ServeTypes: s.ServeTypes,
 	}
 	if s.Ready {
 		d.List = h.list

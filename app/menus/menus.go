@@ -28,7 +28,12 @@ type Actions struct {
 	NewFolder func()
 	// StopTransfers runs for Stop All Transfers, which asks before it stops anything.
 	StopTransfers func()
-	GitHub        func()
+	// SetPaused runs for Pause Transfers and Resume Transfers.
+	SetPaused func(on bool)
+	GitHub    func()
+
+	// togglePause is set by the Bar.
+	togglePause func()
 }
 
 type id int
@@ -39,6 +44,8 @@ const (
 	newFolderID
 	// Stop All is enabled while a transfer is queued or running.
 	stopAllID
+	// Pause Transfers reads Resume Transfers while the queue is paused.
+	pauseID
 )
 
 type item struct {
@@ -56,6 +63,14 @@ var separator = item{separator: true}
 type state struct {
 	newFolder bool
 	stoppable bool
+	paused    bool
+}
+
+func pauseLabel(paused bool) string {
+	if paused {
+		return i18n.T("Resume Transfers")
+	}
+	return i18n.T("Pause Transfers")
 }
 
 func (s state) enabled(i id) bool {
@@ -97,6 +112,9 @@ func (b *Bar) SetNewFolder(on bool) { b.change(func(s *state) { s.newFolder = on
 
 func (b *Bar) SetStoppable(on bool) { b.change(func(s *state) { s.stoppable = on }) }
 
+// SetPaused says whether the queue is paused. Like SetStoppable, it doesn't wait.
+func (b *Bar) SetPaused(on bool) { b.change(func(s *state) { s.paused = on }) }
+
 func (b *Bar) change(set func(*state)) {
 	b.mu.Lock()
 	before := b.state
@@ -113,6 +131,9 @@ func (b *Bar) enable() {
 	defer b.mu.Unlock()
 	for i, it := range b.items {
 		it.SetEnabled(b.state.enabled(i))
+		if i == pauseID {
+			it.SetLabel(pauseLabel(b.state.paused))
+		}
 	}
 }
 
@@ -120,7 +141,15 @@ func (b *Bar) build() *application.Menu {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.items = map[id]*application.MenuItem{}
-	return b.menu(layout(b.actions))
+	// The click reads the state, so that it does what the item's label says.
+	actions := b.actions
+	actions.togglePause = func() {
+		b.mu.Lock()
+		on := !b.state.paused
+		b.mu.Unlock()
+		b.actions.SetPaused(on)
+	}
+	return b.menu(layout(actions))
 }
 
 func (b *Bar) menu(items []item) *application.Menu {
@@ -147,6 +176,9 @@ func (b *Bar) item(it item) *application.MenuItem {
 	}
 	if click := it.click; click != nil {
 		built.OnClick(func(*application.Context) { click() })
+	}
+	if it.id == pauseID {
+		built.SetLabel(pauseLabel(b.state.paused))
 	}
 	if it.id != noID {
 		built.SetEnabled(b.state.enabled(it.id))
@@ -251,6 +283,7 @@ func transfersMenu(a Actions) item {
 	return item{label: i18n.TC("menu bar", "Transfers"), children: []item{
 		open(a, i18n.T("Show Transfers"), "/history", ""),
 		separator,
+		{label: pauseLabel(false), id: pauseID, click: a.togglePause},
 		{label: i18n.T("Stop All Transfers"), id: stopAllID, click: a.StopTransfers},
 	}}
 }

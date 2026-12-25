@@ -1,6 +1,7 @@
 import { cn } from '@heroui/react'
 import { useState } from 'react'
 import { platform } from '../../../lib/shell'
+import { showTransfersTab } from '../../components/transfers/TransfersPanel'
 import { usePageQuery } from '../../route'
 import HistoryList from './HistoryList'
 import TransferDetails from './TransferDetails'
@@ -11,6 +12,8 @@ type View = { kind: 'list' } | { kind: 'details'; id: string } | { kind: 'retry'
 export default function History() {
     const query = usePageQuery()
     const [view, setView] = useState<View>(() => {
+        // The tray's way to what is left from last time.
+        if (query.get('tab') === 'queue') showTransfersTab('queue')
         const id = query.get('id')
         return id ? { kind: 'details', id } : { kind: 'list' }
     })

@@ -8,6 +8,8 @@ import (
 
 type Sum struct {
 	Running int
+	// Paused counts the ones that are paused with nothing in progress. They aren't in the rest.
+	Paused int
 	// Pct is the percentage of their bytes done, or -1 while none of them knows its total.
 	Pct int
 	// Speed is their combined speed in bytes per second.
@@ -23,6 +25,10 @@ func SumProgress(ps []*bus.TransferProgress) Sum {
 	growing, pending := false, false
 	for _, p := range ps {
 		if p == nil {
+			continue
+		}
+		if Idle(p) {
+			out.Paused++
 			continue
 		}
 		out.Running++

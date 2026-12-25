@@ -35,6 +35,12 @@ msgstr "%[1]s %[2]s → %[3]s"
 msgid "%[1]s failed: %[2]s"
 msgstr "%[1]s失败：%[2]s"
 
+#. The tray menu's item that shows what is left from before the app was closed, paused.
+#: app/tray/tray.go
+msgid "%d Item from Last Time…"
+msgid_plural "%d Items from Last Time…"
+msgstr[0] "上次遗留 %d 项…"
+
 #: app/launcher/engine/providers/running.go
 msgid "%d Transfer"
 msgid_plural "%d Transfers"
@@ -86,6 +92,11 @@ msgstr[0] "%d 个文件无法同步到 %s"
 msgid "%d file failed. The first error: %s"
 msgid_plural "%d files failed. The first error: %s"
 msgstr[0] "%d 个文件失败。首个错误：%s"
+
+#: app/launcher/engine/providers/running.go
+msgid "%d file has all its data transferred, but isn’t finished. Stopping now can lose it, and it would have to be transferred again."
+msgid_plural "%d files have all their data transferred, but aren’t finished. Stopping now can lose them, and they would have to be transferred again."
+msgstr[0] "有 %d 个文件的数据已全部传输，但尚未完成。现在停止可能会丢失这些数据，需要重新传输。"
 
 #: core/services.go
 msgid "%d file not uploaded yet"
@@ -144,6 +155,11 @@ msgid_plural "%d of %d operations failed"
 msgstr[0] "%[2]d 项操作中有 %[1]d 项失败"
 
 #: app/launcher/engine/providers/running.go
+msgid "%d paused"
+msgid_plural "%d paused"
+msgstr[0] "%d 个已暂停"
+
+#: app/launcher/engine/providers/running.go
 msgid "%d queued"
 msgid_plural "%d queued"
 msgstr[0] "%d 个排队中"
@@ -167,6 +183,11 @@ msgstr[0] "有 %d 个传输被中断。"
 msgid "%d waiting item is kept for next time."
 msgid_plural "%d waiting items are kept for next time."
 msgstr[0] "%d 个等待中的项目会保留到下次。"
+
+#: app/launcher/engine/providers/running.go
+msgid "%d waiting item won't be started."
+msgid_plural "%d waiting items won't be started."
+msgstr[0] "%d 个等待中的项目不会开始。"
 
 #: app/quit.go
 msgid "%d watcher"
@@ -1439,6 +1460,11 @@ msgstr "Filen 拒绝了登录：%s"
 msgid "Files"
 msgstr "文件"
 
+#. What the launcher's Pause Transfers does.
+#: app/launcher/engine/providers/running.go
+msgid "Files in progress finish. Nothing new starts."
+msgstr "正在传输的文件会完成，不再开始新的传输。"
+
 #: core/operations/builders.go
 msgid "Filters are only supported when every selected source is a folder"
 msgstr "只有当所选的源都是文件夹时，才支持筛选条件"
@@ -1546,6 +1572,12 @@ msgstr "隐藏其他"
 #: app/windows/titles.go
 msgid "History"
 msgstr "历史记录"
+
+#. The tray menu's History item while every transfer is paused, with their number.
+#: app/traystate.go
+msgid "History (%d paused)"
+msgid_plural "History (%d paused)"
+msgstr[0] "历史记录（%d 个已暂停）"
 
 #. The tray menu's History item while transfers run: their number, and how far along they are.
 #: app/traystate.go
@@ -2058,7 +2090,16 @@ msgstr "粘贴"
 msgid "Paste and Match Style"
 msgstr "粘贴并匹配样式"
 
+#: app/launcher/engine/providers/running.go
+#: app/menus/menus.go
+#: app/tray/tray.go
+msgid "Pause Transfers"
+msgstr "暂停传输"
+
+#. The state of a transfer that is paused.
 #. The state of an item in the exported list.
+#: app/launcher/engine/providers/running.go
+#: app/traystate.go
 #: core/transfers/export.go
 msgid "Paused"
 msgstr "已暂停"
@@ -2383,6 +2424,12 @@ msgstr "重启"
 #: app/app.go
 msgid "Restart Rclone UI afterwards."
 msgstr "完成后重新打开 Rclone UI。"
+
+#: app/launcher/engine/providers/running.go
+#: app/menus/menus.go
+#: app/tray/tray.go
+msgid "Resume Transfers"
+msgstr "继续传输"
 
 #. An option of a bisync: it merges the two folders again.
 #: core/schedules/api.go
@@ -3340,6 +3387,28 @@ msgstr "传输已开始"
 msgid "Transfers"
 msgstr "传输"
 
+#: app/tray/tray.go
+msgid "Transfers Are Paused"
+msgstr "传输已暂停"
+
+#. The tray menu's line while transfers are paused, with the number of items that wait.
+#: app/tray/tray.go
+msgid "Transfers Are Paused (%d waiting)"
+msgid_plural "Transfers Are Paused (%d waiting)"
+msgstr[0] "传输已暂停（%d 项等待中）"
+
+#: app/launcher/engine/providers/running.go
+msgid "Transfers are paused."
+msgstr "传输已暂停。"
+
+#: app/launcher/engine/providers/running.go
+msgid "Transfers paused."
+msgstr "已暂停传输。"
+
+#: app/launcher/engine/providers/running.go
+msgid "Transfers resumed."
+msgstr "已继续传输。"
+
 #: app/core.go
 msgid "Try Again"
 msgstr "重试"
@@ -3938,6 +4007,11 @@ msgstr "partial_suffix 最多 16 个字符"
 msgid "password contains invalid utf8 characters"
 msgstr "密码包含无效的 UTF-8 字符"
 
+#. Search words for the launcher's Pause Transfers row, separated by commas. Add any word that people would type to find it.
+#: app/launcher/engine/providers/running.go
+msgid "pause, hold, transfers, queue"
+msgstr "暂停, 传输, 队列, pause, transfers"
+
 #. A transfer in a notification: the folder that was purged (deleted with all it holds).
 #: core/notifications/payloads.go
 msgid "purge of %s"
@@ -3967,6 +4041,11 @@ msgstr "远程存储，列表，显示，查看，配置"
 #: core/settings/proxytest.go
 msgid "request to %s failed: %s"
 msgstr "请求 %s 失败：%s"
+
+#. Search words for the launcher's Resume Transfers row, separated by commas. Add any word that people would type to find it.
+#: app/launcher/engine/providers/running.go
+msgid "resume, continue, start, paused, transfers, queue"
+msgstr "继续, 恢复, 开始, 已暂停, 传输, 队列, resume, transfers"
 
 #. Search words for the launcher's Schedules row, separated by commas. Add any word that people would type to find it.
 #: app/launcher/engine/providers/navigation.go

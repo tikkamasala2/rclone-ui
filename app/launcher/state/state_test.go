@@ -140,3 +140,5 @@ func TestProgressIsToldOnceASecond(t *testing.T) {
 		t.Errorf("numbers nobody follows were reported: told %d times", got)
 	}
 }
+
+func (fakeCore) Queue(context.Context) (engine.Queue, error) { return engine.Queue{}, nil }

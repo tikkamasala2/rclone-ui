@@ -316,10 +316,12 @@ type BusyList struct {
 	Running Running
 	// Waiting counts the items that a quit keeps for next time.
 	Waiting int
+	// Finishing counts the files that have all their data but aren't done, which a stop can lose.
+	Finishing int
 }
 
 func (c *Core) Busy(ctx context.Context) BusyList {
-	items, waiting := c.busyTransfers(ctx)
+	items, waiting, finishing := c.busyTransfers(ctx)
 	items = append(items, c.busyChildren(ctx)...)
 	items = append(items, c.busyTunnel()...)
 	var r Running
@@ -335,7 +337,7 @@ func (c *Core) Busy(ctx context.Context) BusyList {
 			r.Tunnel = true
 		}
 	}
-	return BusyList{Items: items, Running: r, Waiting: waiting}
+	return BusyList{Items: items, Running: r, Waiting: waiting, Finishing: finishing}
 }
 
 type Running struct {
@@ -394,11 +396,22 @@ func (c *Core) KeepsRunning(ctx context.Context) Kept {
 	return k
 }
 
-func (c *Core) busyTransfers(ctx context.Context) ([]BusyItem, int) {
+func (c *Core) busyTransfers(ctx context.Context) ([]BusyItem, int, int) {
 	active, err := c.transfers.Active(ctx)
 	if err != nil {
 		logs.Logger(logs.CompTransfers, "").WarnContext(ctx, "reading the running transfers", "error", err)
-		return nil, 0
+		return nil, 0, 0
+	}
+	finishing := 0
+	for _, tr := range active {
+		if tr.Live == nil {
+			continue
+		}
+		for _, f := range tr.Live.Transferring {
+			if f.FinishingSince != 0 {
+				finishing++
+			}
+		}
 	}
 	kept, waiting := c.transfers.Kept(), 0
 	items := make([]BusyItem, 0, len(active))
@@ -419,7 +432,7 @@ func (c *Core) busyTransfers(ctx context.Context) ([]BusyItem, int) {
 		}
 		items = append(items, item)
 	}
-	return items, waiting
+	return items, waiting, finishing
 }
 
 func busyDetail(tr transfers.Transfer) string {

@@ -39,8 +39,10 @@ type Actions struct {
 	OpenWindow func(url string)
 	// StopTransfers runs for Stop All Transfers, which asks before it stops anything.
 	StopTransfers func()
-	GitHub        func()
-	Quit          func()
+	// SetPaused runs for Pause Transfers and Resume Transfers.
+	SetPaused func(on bool)
+	GitHub    func()
+	Quit      func()
 }
 
 type Tray struct {
@@ -72,15 +74,46 @@ type Transfer struct {
 	Label string
 }
 
-type state struct {
-	history   string
-	transfers []Transfer
-	// stoppable is whether any transfer is queued or running, the ones without a row included.
-	stoppable bool
-	running   []Item
+// Status is what the tray shows of the transfers.
+type Status struct {
+	// History is the label of the History submenu, which lists Rows.
+	History string
+	Rows    []Transfer
+	// Active is whether any of the rows runs, rather than being paused.
+	Active bool
+	// Stoppable is whether any transfer is queued or running, the ones without a row included.
+	Stoppable bool
+	// Paused is the pause of the whole queue. Waiting counts the items that wait or are paused,
+	// and Restored those that came back after the app was closed.
+	Paused            bool
+	Waiting, Restored int
 }
 
-func (s state) dot() bool { return len(s.transfers) > 0 }
+// pausedLabel is the line that says the queue is paused.
+func (s Status) pausedLabel() string {
+	switch {
+	case !s.Paused:
+		return ""
+	case s.Waiting == 0:
+		return i18n.T("Transfers Are Paused")
+	}
+	// i18n: The tray menu's line while transfers are paused, with the number of items that wait.
+	return i18n.N("Transfers Are Paused (%d waiting)", "Transfers Are Paused (%d waiting)", s.Waiting, s.Waiting)
+}
+
+type state struct {
+	Status
+	running []Item
+}
+
+func (s state) dot() bool { return s.Active }
+
+// sameMenu reports whether only labels that change in place differ.
+func (s Status) sameMenu(o Status) bool {
+	return s.Stoppable == o.Stoppable && s.Restored == o.Restored && s.Paused == o.Paused &&
+		s.pausedLabel() == o.pausedLabel() &&
+		slices.EqualFunc(s.Rows, o.Rows, func(a, b Transfer) bool { return a.ID == b.ID })
+}
 
 func layout(s state, a Actions) (items []Item, history int) {
 	open := Item{Label: i18n.T("Open"), OnClick: func() {
@@ -93,17 +126,31 @@ func layout(s state, a Actions) (items []Item, history int) {
 	items = []Item{open, {Separator: true}}
 	section := len(items)
 	history = -1
-	if len(s.transfers) > 0 {
+	if s.Paused {
+		items = append(items, Item{Label: s.pausedLabel(), Disabled: true})
+	}
+	if len(s.Rows) > 0 {
 		history = len(items)
 		var rows []Item
-		for _, tr := range s.transfers {
+		for _, tr := range s.Rows {
 			route := "/history?id=" + url.QueryEscape(tr.ID)
 			rows = append(rows, Item{Label: tr.Label, OnClick: func() { a.OpenWindow(route) }})
 		}
 		rows = append(rows, Item{Separator: true}, Item{Label: i18n.T("Open History"), OnClick: func() { a.OpenWindow("/history") }})
-		items = append(items, Item{Label: s.history, Children: rows})
+		items = append(items, Item{Label: s.History, Children: rows})
 	}
-	if s.stoppable {
+	if s.Restored > 0 {
+		// i18n: The tray menu's item that shows what is left from before the app was closed, paused.
+		label := i18n.N("%d Item from Last Time…", "%d Items from Last Time…", s.Restored, s.Restored)
+		items = append(items, Item{Label: label, OnClick: func() { a.OpenWindow("/history?tab=queue") }})
+	}
+	label := i18n.T("Pause Transfers")
+	if s.Paused {
+		label = i18n.T("Resume Transfers")
+	}
+	pause := !s.Paused
+	items = append(items, Item{Label: label, OnClick: func() { a.SetPaused(pause) }})
+	if s.Stoppable {
 		items = append(items, Item{Label: i18n.T("Stop All Transfers"), OnClick: a.StopTransfers})
 	}
 	items = append(items, s.running...)
@@ -180,35 +227,34 @@ func (t *Tray) setMenu() {
 // place, because on macOS and Windows an open menu keeps its old items until it is opened again.
 // The menu and the icon wait for the main thread, and the caller may hold a lock that the main
 // thread needs.
-func (t *Tray) SetTransfers(history string, rows []Transfer, stoppable bool) {
+func (t *Tray) SetTransfers(s Status) {
 	t.rebuild.Lock()
 	defer t.rebuild.Unlock()
 	t.mu.Lock()
-	dot := t.state.dot()
-	t.state.history, t.state.transfers, t.state.stoppable = history, rows, stoppable
+	dot, paused := t.state.dot(), t.state.Paused
+	t.state.Status = s
 	t.mu.Unlock()
-	if dot != (len(rows) > 0) {
+	if dot != s.Active || paused != s.Paused {
 		go t.applyIcon()
 	}
 	cur := t.cur
 	switch {
-	case cur.state.stoppable != stoppable,
-		!slices.EqualFunc(cur.state.transfers, rows, func(a, b Transfer) bool { return a.ID == b.ID }):
+	case !cur.state.sameMenu(s):
 		go t.setMenu()
 	case cur.history != nil:
-		t.cur.state.history, t.cur.state.transfers = history, rows
-		application.InvokeAsync(func() { relabel(cur, history, rows) })
+		t.cur.state.Status = s
+		application.InvokeAsync(func() { relabel(cur, s.History, s.Rows) })
 	}
 }
 
 // Only the labels that changed are set, because on Linux each one sends the whole menu again.
 func relabel(cur shown, history string, rows []Transfer) {
-	if history != cur.state.history {
+	if history != cur.state.History {
 		cur.history.SetLabel(escapeMnemonics(history, runtime.GOOS))
 	}
 	sub := cur.history.GetSubmenu()
 	for i, row := range rows {
-		if row.Label != cur.state.transfers[i].Label {
+		if row.Label != cur.state.Rows[i].Label {
 			sub.ItemAt(i).SetLabel(escapeMnemonics(row.Label, runtime.GOOS))
 		}
 	}
@@ -228,12 +274,15 @@ func (t *Tray) applyIcon() {
 	t.icon.Lock()
 	defer t.icon.Unlock()
 	t.mu.Lock()
-	appearance, dot := t.appearance, t.state.dot()
+	appearance, dot, paused := t.appearance, t.state.dot(), t.state.Paused
 	t.mu.Unlock()
 	light, dark, template := IconFiles(appearance, runtime.GOOS, t.mint)
 	icon := func(name string) []byte {
 		b := mustIcon(name)
-		if dot {
+		switch {
+		case paused:
+			b = mustMarkPaused(b, template)
+		case dot:
 			b = mustMark(b, template)
 		}
 		return b
@@ -288,6 +337,44 @@ func Marked(icon []byte, template bool) ([]byte, error) {
 		return nil, err
 	}
 	return out.Bytes(), nil
+}
+
+// MarkPaused draws a pause sign, two upright bars, over the icon's lower right corner. It is
+// amber, or opaque black for a template icon.
+func MarkPaused(icon []byte, template bool) ([]byte, error) {
+	src, err := png.Decode(bytes.NewReader(icon))
+	if err != nil {
+		return nil, err
+	}
+	b := src.Bounds()
+	img := image.NewNRGBA(b)
+	draw.Draw(img, b, src, b.Min, draw.Src)
+	size := min(b.Dx(), b.Dy())
+	bar, gap, height := max(size*13/100, 2), max(size*9/100, 1), size*46/100
+	clear := max(size*7/100, 1)
+	right, bottom := b.Max.X, b.Max.Y
+	left, top := right-2*bar-gap, bottom-height
+	draw.Draw(img, image.Rect(left-clear, top-clear, right, bottom), image.Transparent, image.Point{}, draw.Src)
+	sign := color.NRGBA{R: 0xff, G: 0x9f, B: 0x0a, A: 0xff}
+	if template {
+		sign = color.NRGBA{A: 0xff}
+	}
+	for _, x := range []int{left, left + bar + gap} {
+		draw.Draw(img, image.Rect(x, top, x+bar, bottom), image.NewUniform(sign), image.Point{}, draw.Src)
+	}
+	var out bytes.Buffer
+	if err := png.Encode(&out, img); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
+}
+
+func mustMarkPaused(icon []byte, template bool) []byte {
+	b, err := MarkPaused(icon, template)
+	if err != nil {
+		panic(err)
+	}
+	return b
 }
 
 func mustMark(icon []byte, template bool) []byte {

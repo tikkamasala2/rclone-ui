@@ -527,3 +527,23 @@ func TestLinkFilename(t *testing.T) {
 		}
 	}
 }
+
+func TestListTransfersCountsWhatWaits(t *testing.T) {
+	cs := connect(t)
+	if err := apis.Transfers.SetPaused(t.Context(), true); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = apis.Transfers.SetPaused(context.Background(), false) })
+	src, dst := filepath.Join(t.TempDir(), "Waits"), t.TempDir()
+	writeTransferFiles(t, src, map[string]string{"a.txt": "a"})
+	started := must[transferStarted](t, cs, "copy", map[string]any{"sources": []string{src}, "destination": dst})
+	t.Cleanup(func() { _ = apis.Transfers.Stop(context.Background(), started.TransferID) })
+
+	list := must[transferList](t, cs, "list_transfers", map[string]any{"search": src})
+	if !list.QueuePaused || list.WaitingItems != 1 || list.PausedItems != 0 {
+		t.Errorf("paused: %+v", list)
+	}
+	if len(list.Transfers) != 1 || list.Transfers[0].State != "queued" || list.Transfers[0].Waiting != 1 {
+		t.Errorf("the waiting copy: %+v", list.Transfers)
+	}
+}

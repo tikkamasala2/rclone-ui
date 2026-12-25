@@ -38,6 +38,7 @@ var (
 func (Running) Query(_ context.Context, q engine.Query, d *engine.Data) []engine.Result {
 	var out []engine.Result
 	out = append(out, transferRunResults(q, d)...)
+	out = append(out, pauseResults(q, d)...)
 	out = append(out, mountResults(q, d)...)
 	out = append(out, serveRunResults(q, d)...)
 	if r, ok := StopEverything(d); ok && len(q.Paths) == 0 {
@@ -135,72 +136,135 @@ func capActive(rs []engine.Result) []engine.Result {
 }
 
 func transferRunResults(q engine.Query, d *engine.Data) []engine.Result {
-	var ts []transfers.Transfer
+	// A watcher's runs aren't listed, but Stop All Transfers stops them too, as the tray's does.
+	var ts, all []transfers.Transfer
 	for _, t := range d.Transfers {
-		if watcherRun(t) {
+		if !reads(q, t.Destination) && !slices.ContainsFunc(t.Sources, func(s string) bool { return reads(q, s) }) {
 			continue
 		}
-		if reads(q, t.Destination) || slices.ContainsFunc(t.Sources, func(s string) bool { return reads(q, s) }) {
+		all = append(all, t)
+		if !watcherRun(t) {
 			ts = append(ts, t)
 		}
 	}
-	if len(ts) == 0 {
+	if len(all) == 0 {
 		return nil
-	}
-	running := 0
-	for _, t := range ts {
-		if t.State == transfers.StateRunning {
-			running++
-		}
-	}
-	var live []*bus.TransferProgress
-	for _, t := range ts {
-		if t.State == transfers.StateRunning {
-			live = append(live, t.Live)
-		}
-	}
-	progress := ProgressLine(corestate.SumProgress(live))
-	queued := len(ts) - running
-	title := i18n.MN("%d Transfer", "%d Transfers", len(ts), len(ts))
-	var subtitle string
-	switch {
-	case len(ts) == 1:
-		title = TransferTitle(ts[0])
-		// i18n: The state of a transfer that waits for its turn.
-		subtitle = i18n.T("Queued")
-		if running == 1 {
-			// i18n: The state of a transfer that runs.
-			subtitle = i18n.T("Running")
-		}
-	case queued == 0:
-		subtitle = i18n.N("%d running", "%d running", running, running)
-	case running == 0:
-		subtitle = i18n.N("%d queued", "%d queued", queued, queued)
-	default:
-		// i18n: How many transfers run, and how many wait for their turn.
-		subtitle = i18n.T("%[1]d running, %[2]d queued", running, queued)
-	}
-	switch {
-	case progress == "":
-	case len(ts) == 1:
-		subtitle = progress
-	default:
-		subtitle += " · " + progress
 	}
 	// i18n: Search words for the launcher's rows of the running transfers, separated by commas. Add any word that people would type to find them.
 	words := i18n.M("transfers, history, jobs, stop, cancel")
-	stop := stopTransfers(ts)
-	return []engine.Result{
-		engine.Result{
+	stop := stopTransfers(all, d.Queue, len(q.Paths) == 0)
+	var out []engine.Result
+	title := stop.title
+	if len(ts) > 0 {
+		running, paused := 0, 0
+		var live []*bus.TransferProgress
+		for _, t := range ts {
+			switch {
+			case corestate.IsPaused(t, d.Queue):
+				paused++
+			case t.State == transfers.StateRunning:
+				running++
+				live = append(live, t.Live)
+			}
+		}
+		progress := ProgressLine(corestate.SumProgress(live))
+		queued := len(ts) - running - paused
+		title = i18n.MN("%d Transfer", "%d Transfers", len(ts), len(ts))
+		var subtitle string
+		switch {
+		case len(ts) == 1:
+			title = TransferTitle(ts[0])
+			// i18n: The state of a transfer that waits for its turn.
+			subtitle = i18n.T("Queued")
+			switch {
+			case paused == 1:
+				// i18n: The state of a transfer that is paused.
+				subtitle = i18n.T("Paused")
+			case running == 1:
+				// i18n: The state of a transfer that runs.
+				subtitle = i18n.T("Running")
+			}
+		case paused > 0:
+			var parts []string
+			if running > 0 {
+				parts = append(parts, i18n.N("%d running", "%d running", running, running))
+			}
+			if queued > 0 {
+				parts = append(parts, i18n.N("%d queued", "%d queued", queued, queued))
+			}
+			subtitle = strings.Join(append(parts, i18n.N("%d paused", "%d paused", paused, paused)), " · ")
+		case queued == 0:
+			subtitle = i18n.N("%d running", "%d running", running, running)
+		case running == 0:
+			subtitle = i18n.N("%d queued", "%d queued", queued, queued)
+		default:
+			// i18n: How many transfers run, and how many wait for their turn.
+			subtitle = i18n.T("%[1]d running, %[2]d queued", running, queued)
+		}
+		switch {
+		case progress == "":
+		case len(ts) == 1:
+			subtitle = progress
+		default:
+			subtitle += " · " + progress
+		}
+		_, pause := pauseAction(d.Queue.Paused)
+		out = append(out, engine.Result{
 			ID: "run:transfers", Key: historyKey("transfers", "running"), Subtitle: subtitle,
 			Icon: icons.Transfers, Score: 132,
-			Actions: []engine.Action{open("open", "History", "/history", icons.Transfers), stop.Action},
-		}.Say(title, words).Say(i18n.Text{}, activeWords),
-		engine.Result{
-			ID: "run:transfers:stop", Key: historyKey("stoptransfers", "running"), Subtitle: title.Local(),
-			Icon: icons.Stop, Score: 125, Recent: true, Actions: []engine.Action{stop.Action},
-		}.Say(stop.title, words),
+			Actions: []engine.Action{open("open", "History", "/history", icons.Transfers), pause, stop.Action},
+		}.Say(title, words).Say(i18n.Text{}, activeWords))
 	}
+	return append(out, engine.Result{
+		ID: "run:transfers:stop", Key: historyKey("stoptransfers", "running"), Subtitle: title.Local(),
+		Icon: icons.Stop, Score: 125, Recent: true, Actions: []engine.Action{stop.Action},
+	}.Say(stop.title, words))
+}
+
+// pauseResults is Pause Transfers, or Resume Transfers. An empty query lists it while the queue is
+// paused, and otherwise it is found by typing.
+func pauseResults(q engine.Query, d *engine.Data) []engine.Result {
+	if len(q.Paths) > 0 {
+		return nil
+	}
+	paused := d.Queue.Paused
+	name, a := pauseAction(paused)
+	// i18n: What the launcher's Pause Transfers does.
+	subtitle := i18n.T("Files in progress finish. Nothing new starts.")
+	// i18n: Search words for the launcher's Pause Transfers row, separated by commas. Add any word that people would type to find it.
+	words := i18n.M("pause, hold, transfers, queue")
+	if paused {
+		subtitle = i18n.T("Transfers are paused.")
+		// i18n: Search words for the launcher's Resume Transfers row, separated by commas. Add any word that people would type to find it.
+		words = i18n.M("resume, continue, start, paused, transfers, queue")
+	}
+	return []engine.Result{engine.Result{
+		ID: "run:pause", Key: "transfers:pause", Subtitle: subtitle, Icon: a.Icon, Score: 124, Recent: !paused,
+		Actions: []engine.Action{a},
+	}.Say(name, words)}
+}
+
+func pauseAction(paused bool) (i18n.Text, engine.Action) {
+	name, icon := i18n.M("Pause Transfers"), icons.Stop
+	if paused {
+		name, icon = i18n.M("Resume Transfers"), icons.Transfers
+	}
+	return name, engine.Action{ID: "pause", Name: name.Local(), Icon: icon, Stay: true,
+		Run: func(ctx context.Context, env engine.Env) error {
+			c := env.Core().Transfers
+			if c == nil {
+				return errNoCore
+			}
+			if err := c.SetPaused(ctx, !paused); err != nil {
+				return err
+			}
+			if paused {
+				env.Status(engine.StatusDone, i18n.T("Transfers resumed."))
+			} else {
+				env.Status(engine.StatusDone, i18n.T("Transfers paused."))
+			}
+			return nil
+		}}
 }
 
 func TransferTitle(t transfers.Transfer) i18n.Text {
@@ -259,12 +323,46 @@ func transferPaths(t transfers.Transfer) string {
 	return out
 }
 
+// StopNotes is what a question about stopping transfers adds: what waits and won't be started,
+// and the files that have all their data but aren't done. The pages say the same
+// (src/components/StopAllButton.tsx).
+func StopNotes(waiting, finishing int) []string {
+	var notes []string
+	if waiting > 0 {
+		notes = append(notes, i18n.N("%d waiting item won't be started.", "%d waiting items won't be started.", waiting, waiting))
+	}
+	if finishing > 0 {
+		notes = append(notes, i18n.N("%d file has all its data transferred, but isn’t finished. Stopping now can lose it, and it would have to be transferred again.",
+			"%d files have all their data transferred, but aren’t finished. Stopping now can lose them, and they would have to be transferred again.",
+			finishing, finishing))
+	}
+	return notes
+}
+
+// Finishing counts the files of the transfers whose data has all been read, but that aren't done.
+func Finishing(ts []transfers.Transfer) int {
+	n := 0
+	for _, t := range ts {
+		if t.Live == nil {
+			continue
+		}
+		for _, f := range t.Live.Transferring {
+			if f.FinishingSince != 0 {
+				n++
+			}
+		}
+	}
+	return n
+}
+
 type stopAction struct {
 	engine.Action
 	title i18n.Text
 }
 
-func stopTransfers(ts []transfers.Transfer) stopAction {
+// stopTransfers stops ts. every is set when they are all the open ones, which are then stopped as
+// the other Stop All Transfers do it.
+func stopTransfers(ts []transfers.Transfer, queue engine.Queue, every bool) stopAction {
 	n := len(ts)
 	name, question := i18n.M("Stop All Transfers"), i18n.N("Stop %d transfer?", "Stop %d transfers?", n, n)
 	if n == 1 {
@@ -272,7 +370,17 @@ func stopTransfers(ts []transfers.Transfer) stopAction {
 		// i18n: %s is a transfer, such as "Copy gdrive:Photos → /Users/me/Photos".
 		question = i18n.T("Stop %s?", TransferTitle(ts[0]))
 	}
-	return stopAction{title: name, Action: engine.Action{ID: "stop", Name: name.Local(), Icon: icons.Stop, Stay: true, Confirm: question,
+	waiting := queue.Waiting
+	if !every {
+		waiting = 0
+		for _, t := range ts {
+			if t.Live != nil {
+				waiting += t.Live.Waiting + t.Live.Held
+			}
+		}
+	}
+	confirm := strings.Join(append([]string{question}, StopNotes(waiting, Finishing(ts))...), " ")
+	return stopAction{title: name, Action: engine.Action{ID: "stop", Name: name.Local(), Icon: icons.Stop, Stay: true, Confirm: confirm,
 		Run: func(ctx context.Context, env engine.Env) error {
 			c := env.Core().Transfers
 			if c == nil {
@@ -284,6 +392,13 @@ func stopTransfers(ts []transfers.Transfer) stopAction {
 				done = i18n.N("Stopped %d transfer.", "Stopped %d transfers.", n, n)
 			}
 			env.Status(engine.StatusWorking, working)
+			if every && n > 1 {
+				if _, err := c.StopAll(ctx); err != nil {
+					return err
+				}
+				env.Status(engine.StatusDone, done)
+				return nil
+			}
 			var failed []error
 			for _, t := range ts {
 				if err := stopTransfer(ctx, c, t.ID); err != nil {
@@ -316,7 +431,7 @@ func StopEverything(d *engine.Data) (engine.Result, bool) {
 	title := i18n.M("Stop Everything")
 	a := engine.Action{ID: "stop-everything", Name: title.Local(), Icon: icons.StopAll, Stay: true,
 		// i18n: %s names what is running: "2 transfers, a serve and 3 mounts".
-		Confirm: i18n.T("Stop %s?", what), Run: stopEverything}
+		Confirm: strings.Join(append([]string{i18n.T("Stop %s?", what)}, StopNotes(d.Queue.Waiting, Finishing(d.Transfers))...), " "), Run: stopEverything}
 	// i18n: Search words for the launcher's Stop Everything row, separated by commas. Add any word that people would type to find it.
 	words := i18n.M("stop, everything, all, emergency, panic, kill")
 	return engine.Result{

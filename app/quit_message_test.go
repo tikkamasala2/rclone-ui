@@ -1,6 +1,7 @@
 package app
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/rclone/rclone-ui/core"
@@ -59,6 +60,17 @@ func TestQuitMessageSaysWhatIsKept(t *testing.T) {
 	b.Items = b.Items[1:]
 	b.Running.Transfers = 1
 	if got := quitMessage(b, 0, 0); got != "" {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestQuitMessageWarnsOfFinishingFiles(t *testing.T) {
+	b := core.BusyList{
+		Items:   []core.BusyItem{{Kind: "transfer", Label: "Copy /a → /b"}},
+		Running: core.Running{Transfers: 1}, Finishing: 2,
+	}
+	got := quitMessage(b, 0, 0)
+	if !strings.Contains(got, "2 files have all their data transferred, but aren’t finished.") {
 		t.Errorf("got %q", got)
 	}
 }

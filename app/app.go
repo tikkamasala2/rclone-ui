@@ -316,12 +316,14 @@ func (u *ui) setup() error {
 		}()
 	}
 	stopTransfers := func() { go u.stopAllTransfers() }
+	pauseTransfers := func(on bool) { go u.setTransfersPaused(on) }
 	u.tray = tray.New(u.app, tray.Actions{
 		ShowLauncher:  u.launcher.Show,
 		Open:          func() { go u.trayOpen(context.Background()) },
 		OpenWindow:    openWindow,
 		GitHub:        github,
 		StopTransfers: stopTransfers,
+		SetPaused:     pauseTransfers,
 		Quit:          func() { go u.quit(false) },
 	}, platform.IsLinuxMint())
 	u.menus = menus.New(u.app, menus.Actions{
@@ -329,6 +331,7 @@ func (u *ui) setup() error {
 		ShowLauncher:  u.launcher.Show,
 		NewFolder:     func() { u.windows.NewFolder() },
 		StopTransfers: stopTransfers,
+		SetPaused:     pauseTransfers,
 		GitHub:        github,
 	})
 	u.store.Subscribe(u.showInTray)

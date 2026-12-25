@@ -30,6 +30,7 @@ type Reader interface {
 	// EndedTransfers returns the last limit transfers that ended, newest first.
 	EndedTransfers(ctx context.Context, limit int) ([]transfers.Transfer, error)
 	ServeTypes(ctx context.Context) ([]string, error)
+	Queue(ctx context.Context) (engine.Queue, error)
 }
 
 type Part uint8
@@ -42,8 +43,10 @@ const (
 	Transfers
 	Progress
 	Types
+	// Queue is the pause, and what waits.
+	Queue
 
-	All = Remotes | Running | Transfers | Progress | Types
+	All = Remotes | Running | Transfers | Progress | Types | Queue
 )
 
 // Snapshot is the state as last read. Its slices and map are never changed once they are in a
@@ -60,6 +63,7 @@ type Snapshot struct {
 	Transfers []transfers.Transfer
 	// Failed are the transfers that failed among the last ones to end, newest first.
 	Failed []transfers.Transfer
+	Queue  engine.Queue
 	// Live is the latest progress of the running transfers, by id. An entry goes once its
 	// transfer has ended.
 	Live       map[string]bus.TransferProgress
@@ -77,7 +81,7 @@ type Store struct {
 	r   Reader
 	log *slog.Logger
 
-	remotesRead, runningRead, transfersRead serial
+	remotesRead, runningRead, transfersRead, queueRead serial
 
 	mu   sync.Mutex
 	run  uint64
@@ -217,6 +221,9 @@ func (s *Store) changed(ctx context.Context, name string) {
 		s.refreshRunning(ctx)
 	case bus.TransfersChanged:
 		s.refreshTransfers(ctx)
+		s.refreshQueue(ctx)
+	case bus.TransfersPending:
+		s.refreshQueue(ctx)
 	case bus.Resync, bus.ConfigChanged:
 		s.refresh(ctx)
 	}
@@ -248,7 +255,7 @@ func withProgress(ts []transfers.Transfer, items map[string]bus.TransferProgress
 			continue
 		}
 		out[i].Live = &p
-		if t.State == transfers.StateQueued {
+		if t.State == transfers.StateQueued && !Idle(&p) {
 			out[i].State = transfers.StateRunning
 		}
 		changed = true
@@ -294,6 +301,7 @@ func (s *Store) refresh(ctx context.Context) {
 	s.refreshRemotes(ctx)
 	s.refreshRunning(ctx)
 	s.refreshTransfers(ctx)
+	s.refreshQueue(ctx)
 	s.refreshTypes(ctx)
 	s.mu.Lock()
 	if s.snap.Ready && s.run == run {

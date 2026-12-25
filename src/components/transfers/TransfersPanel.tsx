@@ -46,6 +46,11 @@ function storedTab(): TransfersTab | null {
     return tab === 'queue' || tab === 'done' ? tab : null
 }
 
+/** Makes a panel that opens show `tab`. */
+export function showTransfersTab(tab: TransfersTab) {
+    globalThis.sessionStorage?.setItem(TAB_KEY, tab)
+}
+
 export default function TransfersPanel({
     onShow,
     onDetails,

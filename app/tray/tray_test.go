@@ -2,6 +2,7 @@ package tray
 
 import (
 	"bytes"
+	"fmt"
 	"image/color"
 	"image/png"
 	"strings"
@@ -11,10 +12,10 @@ import (
 var (
 	mounts    = Item{Label: "Mounts (1)", Children: []Item{{Label: "gdrive: → /Volumes/gdrive", Children: []Item{{Label: "Open"}, {Label: "Unmount"}}}}}
 	serves    = Item{Label: "Serves (2)", Children: []Item{{Label: "WEBDAV :8080"}, {Label: "HTTP :8081"}, {Separator: true}, {Label: "Stop All"}}}
-	transfers = state{history: "History (2 running · 27%)", transfers: []Transfer{
+	transfers = state{Status: Status{History: "History (2 running · 27%)", Active: true, Rows: []Transfer{
 		{ID: "1764000000000-a1b2c3", Label: "Copy gdrive:Photos → /Users/me/Photos · 27%"},
 		{ID: "1764000000001-d4e5f6", Label: "Sync /Users/me/Documents → s3:backup"},
-	}}
+	}}}
 )
 
 func render(items []Item) string {
@@ -42,21 +43,25 @@ func TestLayout(t *testing.T) {
 		at    int
 	}{
 		{"nothing active", state{},
-			"Open | - | Settings… | Guide | GitHub | Quit", -1},
+			"Open | - | Pause Transfers | - | Settings… | Guide | GitHub | Quit", -1},
 		{"only transfers", transfers,
-			"Open | - | History (2 running · 27%) ▸ | - | Settings… | Guide | GitHub | Quit", 2},
+			"Open | - | History (2 running · 27%) ▸ | Pause Transfers | - | Settings… | Guide | GitHub | Quit", 2},
 		{"only mounts", state{running: []Item{mounts}},
-			"Open | - | Mounts (1) ▸ | - | Settings… | Guide | GitHub | Quit", -1},
+			"Open | - | Pause Transfers | Mounts (1) ▸ | - | Settings… | Guide | GitHub | Quit", -1},
 		{"only serves", state{running: []Item{serves}},
-			"Open | - | Serves (2) ▸ | - | Settings… | Guide | GitHub | Quit", -1},
-		{"mounts and serves", state{running: []Item{mounts, serves}},
-			"Open | - | Mounts (1) ▸ | Serves (2) ▸ | - | Settings… | Guide | GitHub | Quit", -1},
-		{"a transfer to stop", state{history: transfers.history, transfers: transfers.transfers, stoppable: true},
-			"Open | - | History (2 running · 27%) ▸ | Stop All Transfers | - | Settings… | Guide | GitHub | Quit", 2},
-		{"only a transfer without a row", state{stoppable: true},
-			"Open | - | Stop All Transfers | - | Settings… | Guide | GitHub | Quit", -1},
+			"Open | - | Pause Transfers | Serves (2) ▸ | - | Settings… | Guide | GitHub | Quit", -1},
+		{"a transfer to stop", state{Status: Status{History: transfers.History, Rows: transfers.Rows, Stoppable: true}},
+			"Open | - | History (2 running · 27%) ▸ | Pause Transfers | Stop All Transfers | - | Settings… | Guide | GitHub | Quit", 2},
+		{"only a transfer without a row", state{Status: Status{Stoppable: true}},
+			"Open | - | Pause Transfers | Stop All Transfers | - | Settings… | Guide | GitHub | Quit", -1},
+		{"paused", state{Status: Status{Paused: true}},
+			"Open | - | Transfers Are Paused | Resume Transfers | - | Settings… | Guide | GitHub | Quit", -1},
+		{"paused with a queue", state{Status: Status{History: "History (1 paused)", Rows: transfers.Rows[:1], Stoppable: true, Paused: true, Waiting: 27}},
+			"Open | - | Transfers Are Paused (27 waiting) | History (1 paused) ▸ | Resume Transfers | Stop All Transfers | - | Settings… | Guide | GitHub | Quit", 3},
+		{"left from last time", state{Status: Status{Stoppable: true, Waiting: 35, Restored: 35}},
+			"Open | - | 35 Items from Last Time… | Pause Transfers | Stop All Transfers | - | Settings… | Guide | GitHub | Quit", -1},
 		{"all three", all,
-			"Open | - | History (2 running · 27%) ▸ | Mounts (1) ▸ | Serves (2) ▸ | - | Settings… | Guide | GitHub | Quit", 2},
+			"Open | - | History (2 running · 27%) ▸ | Pause Transfers | Mounts (1) ▸ | Serves (2) ▸ | - | Settings… | Guide | GitHub | Quit", 2},
 	} {
 		items, at := layout(c.state, Actions{})
 		got := render(items)
@@ -66,12 +71,12 @@ func TestLayout(t *testing.T) {
 			continue
 		}
 		for _, it := range items {
-			if it.Disabled {
+			if it.Disabled && !(c.state.Paused && it.Label == c.state.pausedLabel()) {
 				t.Errorf("%s: %q is disabled", c.name, it.Label)
 			}
 			if it.Label == mounts.Label && render(it.Children) != render(mounts.Children) ||
 				it.Label == serves.Label && render(it.Children) != render(serves.Children) ||
-				it.Label == transfers.history && render(it.Children) != "Copy gdrive:Photos → /Users/me/Photos · 27% | Sync /Users/me/Documents → s3:backup | - | Open History" {
+				it.Label == transfers.History && render(it.Children) != "Copy gdrive:Photos → /Users/me/Photos · 27% | Sync /Users/me/Documents → s3:backup | - | Open History" {
 				t.Errorf("%s: %q has %s", c.name, it.Label, render(it.Children))
 			}
 		}
@@ -86,6 +91,7 @@ func TestLayoutActions(t *testing.T) {
 		OpenWindow:   func(url string) { ran = append(ran, url) },
 		GitHub:       func() { ran = append(ran, "github") },
 		Quit:         func() { ran = append(ran, "quit") },
+		SetPaused:    func(on bool) { ran = append(ran, fmt.Sprintf("paused %v", on)) },
 	}
 	var press func(items []Item)
 	press = func(items []Item) {
@@ -102,8 +108,12 @@ func TestLayoutActions(t *testing.T) {
 		return strings.Join(ran, ",")
 	}
 	items, _ := layout(transfers, a)
-	if got := click(items); got != "open,/history?id=1764000000000-a1b2c3,/history?id=1764000000001-d4e5f6,/history,/settings,/guides,github,quit" {
+	if got := click(items); got != "open,/history?id=1764000000000-a1b2c3,/history?id=1764000000001-d4e5f6,/history,paused true,/settings,/guides,github,quit" {
 		t.Errorf("the items ran %s", got)
+	}
+	items, _ = layout(state{Status: Status{Paused: true, Restored: 2}}, a)
+	if got := click(items); got != "open,/history?tab=queue,paused false,/settings,/guides,github,quit" {
+		t.Errorf("paused, the items ran %s", got)
 	}
 	a.Open = nil
 	items, _ = layout(state{}, a)
@@ -120,11 +130,12 @@ func TestDot(t *testing.T) {
 		{state{}, false},
 		{state{running: []Item{mounts}}, false},
 		{state{running: []Item{mounts, serves}}, false},
-		{state{transfers: []Transfer{{ID: "1764000000000-a1b2c3"}}}, true},
-		{state{transfers: transfers.transfers, running: []Item{mounts, serves}}, true},
+		{state{Status: Status{Active: true, Rows: []Transfer{{ID: "1764000000000-a1b2c3"}}}}, true},
+		{state{Status: Status{Rows: transfers.Rows}}, false},
+		{state{Status: transfers.Status, running: []Item{mounts, serves}}, true},
 	} {
 		if got := c.state.dot(); got != c.want {
-			t.Errorf("%d transfers, %d running items: dot %v, want %v", len(c.state.transfers), len(c.state.running), got, c.want)
+			t.Errorf("%d transfers, %d running items: dot %v, want %v", len(c.state.Rows), len(c.state.running), got, c.want)
 		}
 	}
 }
@@ -167,6 +178,33 @@ func TestIconFiles(t *testing.T) {
 				if _, err := icons.ReadFile(name); err != nil {
 					t.Errorf("icon %s not embedded: %v", name, err)
 				}
+			}
+		}
+	}
+}
+
+func TestMarkPaused(t *testing.T) {
+	for _, name := range []string{"icons/icon.png", "icons/icon-color.png"} {
+		src := mustIcon(name)
+		for _, template := range []bool{false, true} {
+			got, err := MarkPaused(src, template)
+			if err != nil {
+				t.Fatal(err)
+			}
+			img, err := png.Decode(bytes.NewReader(got))
+			if err != nil {
+				t.Fatal(err)
+			}
+			b := img.Bounds()
+			want := color.NRGBA{R: 0xff, G: 0x9f, B: 0x0a, A: 0xff}
+			if template {
+				want = color.NRGBA{A: 0xff}
+			}
+			if c := color.NRGBAModel.Convert(img.At(b.Max.X-1, b.Max.Y-1)).(color.NRGBA); c != want {
+				t.Errorf("%s, template %v: the right bar is %v", name, template, c)
+			}
+			if before, _ := png.Decode(bytes.NewReader(src)); img.At(0, 0) != before.At(0, 0) {
+				t.Errorf("%s: the glyph changed away from the corner", name)
 			}
 		}
 	}

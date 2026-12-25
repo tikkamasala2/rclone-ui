@@ -99,6 +99,8 @@ type transferRow struct {
 	StartedAt   string            `json:"started_at"`
 	EndedAt     string            `json:"ended_at,omitempty"`
 	Progress    *transferProgress `json:"progress,omitempty"`
+	Waiting     int               `json:"waiting_items,omitempty" jsonschema:"how many of an open transfer's files and folders wait to start"`
+	Paused      int               `json:"paused_items,omitempty" jsonschema:"how many of them are paused: none of those starts until the user resumes it"`
 }
 
 type transferOrigin struct {
@@ -166,9 +168,12 @@ type transferListIn struct {
 }
 
 type transferList struct {
-	Transfers []transferRow `json:"transfers"`
-	Truncated bool          `json:"truncated,omitempty"`
-	More      string        `json:"more,omitempty"`
+	QueuePaused  bool          `json:"queue_paused" jsonschema:"true while the user has paused all transfers: nothing new starts until they resume"`
+	WaitingItems int           `json:"waiting_items" jsonschema:"how many files and folders of all open transfers wait to start"`
+	PausedItems  int           `json:"paused_items" jsonschema:"how many are paused one by one, or were kept paused from before the app was closed"`
+	Transfers    []transferRow `json:"transfers"`
+	Truncated    bool          `json:"truncated,omitempty"`
+	More         string        `json:"more,omitempty"`
 }
 
 type transferIn struct {
@@ -308,7 +313,8 @@ func (s *Server) transferTools() {
 		Name: "list_transfers",
 		Description: "Lists the transfers in the app's History: the running and queued ones first, then the ended ones, newest first. " +
 			"Each has its id, its number (#12 in History), operation, paths, state, whether it was a dry run, who started it, its times, " +
-			"and a running one's progress. state and search narrow the list. Returns 20 transfers by default, at most 100.",
+			"and a running one's progress. state and search narrow the list. Returns 20 transfers by default, at most 100. " +
+			"It also says whether all transfers are paused, and how many files and folders wait or are paused.",
 		Annotations: reads("List transfers"),
 	}, func(ctx context.Context, in transferListIn) (transferList, error) {
 		return s.listTransfers(ctx, in)
@@ -520,8 +526,20 @@ func (s *Server) listTransfers(ctx context.Context, in transferListIn) (transfer
 		return transferList{}, errs.New("state is running, finished, failed or stopped, or leave it out for every transfer.")
 	}
 
-	out := transferList{Transfers: []transferRow{}}
+	queue, err := s.o.APIs.Transfers.Queue(ctx)
+	if err != nil {
+		return transferList{}, err
+	}
+	out := transferList{
+		QueuePaused: queue.Paused, WaitingItems: queue.Waiting, PausedItems: queue.Held,
+		Transfers: []transferRow{},
+	}
 	if open {
+		// A page of one item still counts every transfer's items.
+		pending, err := s.o.APIs.Transfers.Pending(ctx, transfers.PendingQuery{Limit: 1})
+		if err != nil {
+			return transferList{}, err
+		}
 		active, err := s.o.APIs.Transfers.ListActive(ctx)
 		if err != nil {
 			return transferList{}, err
@@ -534,7 +552,11 @@ func (s *Server) listTransfers(ctx context.Context, in transferListIn) (transfer
 				out.Truncated = true
 				break
 			}
-			out.Transfers = append(out.Transfers, transferRowOf(t))
+			row := transferRowOf(t)
+			if i := slices.IndexFunc(pending.Groups, func(g transfers.PendingGroup) bool { return g.Transfer == t.ID }); i >= 0 {
+				row.Waiting, row.Paused = pending.Groups[i].Waiting, pending.Groups[i].Held
+			}
+			out.Transfers = append(out.Transfers, row)
 		}
 	}
 	if ended && !out.Truncated {

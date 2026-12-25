@@ -31,8 +31,13 @@ func TestTrayTransfers(t *testing.T) {
 			"History (1 running · 42%) | t1 Copy gdrive:Photos → /Users/me/Photos · 42%"},
 		{[]transfers.Transfer{docs(&bus.TransferProgress{Watcher: true})}, ""},
 		{[]transfers.Transfer{photos(nil)}, ""},
+		// Paused with nothing in progress: not running at 0 B/s.
+		{[]transfers.Transfer{photos(&bus.TransferProgress{Bytes: 42, TotalBytes: 100, Paused: true})},
+			"History (1 paused) | t1 Copy gdrive:Photos → /Users/me/Photos · Paused"},
+		{[]transfers.Transfer{photos(&bus.TransferProgress{Bytes: 42, TotalBytes: 100, Paused: true}), docs(&bus.TransferProgress{Bytes: 3, TotalBytes: 4})},
+			"History (1 running · 75%) | t1 Copy gdrive:Photos → /Users/me/Photos · Paused | t2 Sync /Users/me/Documents → s3:backup · 75%"},
 	} {
-		label, rows := trayTransfers(c.ts)
+		label, rows, _ := trayTransfers(c.ts)
 		got := label
 		for _, r := range rows {
 			got += " | " + r.ID + " " + r.Label

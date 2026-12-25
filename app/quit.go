@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/rclone/rclone-ui/app/interaction"
+	"github.com/rclone/rclone-ui/app/launcher/engine/providers"
 	"github.com/rclone/rclone-ui/core"
 	"github.com/rclone/rclone-ui/core/i18n"
 )
@@ -166,6 +167,9 @@ func busyMessage(busy core.BusyList) string {
 			break
 		}
 		b.WriteString("\n• " + l)
+	}
+	for _, note := range providers.StopNotes(0, busy.Finishing) {
+		b.WriteString("\n\n" + note)
 	}
 	return b.String()
 }

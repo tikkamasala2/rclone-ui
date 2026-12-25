@@ -24,6 +24,7 @@ type fakeCore struct {
 
 	mu     sync.Mutex
 	active []transfers.Transfer
+	queue  engine.Queue
 }
 
 func (c *fakeCore) Mounts(context.Context) ([]mounts.MountRow, error) {
@@ -47,6 +48,11 @@ func (*fakeCore) Serves(context.Context) ([]serves.ServeRow, error) { return nil
 func (*fakeCore) Vfs(context.Context) ([]vfs.VFS, error)            { return nil, nil }
 func (*fakeCore) Tunnel(context.Context) (bool, error)              { return false, nil }
 func (*fakeCore) ServeTypes(context.Context) ([]string, error)      { return nil, nil }
+func (c *fakeCore) Queue(context.Context) (engine.Queue, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.queue, nil
+}
 func (*fakeCore) EndedTransfers(context.Context, int) ([]transfers.Transfer, error) {
 	return nil, nil
 }
@@ -229,5 +235,57 @@ func TestSumProgress(t *testing.T) {
 	}
 	if got := SumProgress([]*bus.TransferProgress{{}, nil}); got.Pct != -1 || got.Running != 1 {
 		t.Errorf("no totals: %+v", got)
+	}
+}
+
+func TestQueueIsFollowed(t *testing.T) {
+	c := newCore()
+	s := ready(c)
+	var told atomic.Int32
+	s.Subscribe(func(p Part) {
+		if p&Queue != 0 {
+			told.Add(1)
+		}
+	})
+	c.mu.Lock()
+	c.queue = engine.Queue{Paused: true, Waiting: 3}
+	c.mu.Unlock()
+	s.Event(context.Background(), bus.Event{Name: bus.TransfersPending})
+	eventually(t, "the pause", func() bool { return s.Snapshot().Queue.Paused && told.Load() == 1 })
+}
+
+func TestIdlePausedTransfers(t *testing.T) {
+	idle := bus.TransferProgress{Paused: true}
+	finishing := bus.TransferProgress{Paused: true, Transferring: []bus.TransferringFile{{Name: "a"}}}
+	out, _ := withProgress([]transfers.Transfer{{ID: "t1", State: transfers.StateQueued}}, map[string]bus.TransferProgress{"t1": idle})
+	if out[0].State != transfers.StateQueued {
+		t.Errorf("an idle paused transfer is %s", out[0].State)
+	}
+	if got := SumProgress([]*bus.TransferProgress{&idle, &finishing}); got.Running != 1 || got.Paused != 1 {
+		t.Errorf("sum: %+v", got)
+	}
+	paused := engine.Queue{Paused: true, Stopped: map[string]bool{"held": true}}
+	for _, c := range []struct {
+		t    transfers.Transfer
+		q    engine.Queue
+		want bool
+	}{
+		{transfers.Transfer{State: transfers.StateRunning, Live: &idle}, engine.Queue{}, true},
+		{transfers.Transfer{State: transfers.StateRunning, Live: &finishing}, paused, false},
+		{transfers.Transfer{State: transfers.StateQueued, Operation: "copy"}, paused, true},
+		{transfers.Transfer{State: transfers.StateQueued, Operation: "copy"}, engine.Queue{}, false},
+		{transfers.Transfer{State: transfers.StateQueued, Operation: "delete"}, paused, false},
+		{transfers.Transfer{ID: "held", State: transfers.StateQueued, Operation: "copy"}, engine.Queue{Stopped: paused.Stopped}, true},
+	} {
+		if got := IsPaused(c.t, c.q); got != c.want {
+			t.Errorf("%+v: %v", c.t, got)
+		}
+	}
+	q := queueOf(transfers.QueueState{Waiting: 2, Held: 4}, []transfers.PendingGroup{
+		{Transfer: "a", Restored: true, Total: 6, Done: 2},
+		{Transfer: "b", Running: 1, Total: 3},
+	})
+	if q.Waiting != 6 || q.Restored != 4 || !q.Stopped["a"] || q.Stopped["b"] {
+		t.Errorf("queue: %+v", q)
 	}
 }

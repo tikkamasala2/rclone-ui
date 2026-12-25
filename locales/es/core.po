@@ -35,6 +35,13 @@ msgstr "%[1]s %[2]s → %[3]s"
 msgid "%[1]s failed: %[2]s"
 msgstr "Error en %[1]s: %[2]s"
 
+#. The tray menu's item that shows what is left from before the app was closed, paused.
+#: app/tray/tray.go
+msgid "%d Item from Last Time…"
+msgid_plural "%d Items from Last Time…"
+msgstr[0] "%d elemento de la vez anterior…"
+msgstr[1] "%d elementos de la vez anterior…"
+
 #: app/launcher/engine/providers/running.go
 msgid "%d Transfer"
 msgid_plural "%d Transfers"
@@ -96,6 +103,12 @@ msgid "%d file failed. The first error: %s"
 msgid_plural "%d files failed. The first error: %s"
 msgstr[0] "%d archivo con error: %s"
 msgstr[1] "%d archivos con error. El primer error: %s"
+
+#: app/launcher/engine/providers/running.go
+msgid "%d file has all its data transferred, but isn’t finished. Stopping now can lose it, and it would have to be transferred again."
+msgid_plural "%d files have all their data transferred, but aren’t finished. Stopping now can lose them, and they would have to be transferred again."
+msgstr[0] "%d archivo tiene todos sus datos transferidos, pero no ha terminado. Si lo detienes ahora, puede perderse y habría que transferirlo de nuevo."
+msgstr[1] "%d archivos tienen todos sus datos transferidos, pero no han terminado. Si los detienes ahora, pueden perderse y habría que transferirlos de nuevo."
 
 #: core/services.go
 msgid "%d file not uploaded yet"
@@ -164,6 +177,12 @@ msgstr[0] "Falló %d de %d operaciones"
 msgstr[1] "Fallaron %d de %d operaciones"
 
 #: app/launcher/engine/providers/running.go
+msgid "%d paused"
+msgid_plural "%d paused"
+msgstr[0] "%d en pausa"
+msgstr[1] "%d en pausa"
+
+#: app/launcher/engine/providers/running.go
 msgid "%d queued"
 msgid_plural "%d queued"
 msgstr[0] "%d en cola"
@@ -192,6 +211,12 @@ msgid "%d waiting item is kept for next time."
 msgid_plural "%d waiting items are kept for next time."
 msgstr[0] "Se guarda %d elemento en espera para la próxima vez."
 msgstr[1] "Se guardan %d elementos en espera para la próxima vez."
+
+#: app/launcher/engine/providers/running.go
+msgid "%d waiting item won't be started."
+msgid_plural "%d waiting items won't be started."
+msgstr[0] "%d elemento en espera no se iniciará."
+msgstr[1] "%d elementos en espera no se iniciarán."
 
 #: app/quit.go
 msgid "%d watcher"
@@ -1474,6 +1499,11 @@ msgstr "Filen rechazó el inicio de sesión: %s"
 msgid "Files"
 msgstr "Archivos"
 
+#. What the launcher's Pause Transfers does.
+#: app/launcher/engine/providers/running.go
+msgid "Files in progress finish. Nothing new starts."
+msgstr "Los archivos en curso terminan. No se inicia nada nuevo."
+
 #: core/operations/builders.go
 msgid "Filters are only supported when every selected source is a folder"
 msgstr "Los filtros solo se admiten cuando todos los orígenes elegidos son carpetas"
@@ -1581,6 +1611,13 @@ msgstr "Ocultar otros"
 #: app/windows/titles.go
 msgid "History"
 msgstr "Historial"
+
+#. The tray menu's History item while every transfer is paused, with their number.
+#: app/traystate.go
+msgid "History (%d paused)"
+msgid_plural "History (%d paused)"
+msgstr[0] "Historial (%d en pausa)"
+msgstr[1] "Historial (%d en pausa)"
 
 #. The tray menu's History item while transfers run: their number, and how far along they are.
 #: app/traystate.go
@@ -2093,7 +2130,16 @@ msgstr "Pegar"
 msgid "Paste and Match Style"
 msgstr "Pegar y adaptar estilo"
 
+#: app/launcher/engine/providers/running.go
+#: app/menus/menus.go
+#: app/tray/tray.go
+msgid "Pause Transfers"
+msgstr "Pausar transferencias"
+
+#. The state of a transfer that is paused.
 #. The state of an item in the exported list.
+#: app/launcher/engine/providers/running.go
+#: app/traystate.go
 #: core/transfers/export.go
 msgid "Paused"
 msgstr "En pausa"
@@ -2421,6 +2467,12 @@ msgstr "Reiniciar"
 #: app/app.go
 msgid "Restart Rclone UI afterwards."
 msgstr "Después, vuelve a abrir Rclone UI."
+
+#: app/launcher/engine/providers/running.go
+#: app/menus/menus.go
+#: app/tray/tray.go
+msgid "Resume Transfers"
+msgstr "Reanudar transferencias"
 
 #. An option of a bisync: it merges the two folders again.
 #: core/schedules/api.go
@@ -3383,6 +3435,29 @@ msgstr "Transferencia iniciada"
 msgid "Transfers"
 msgstr "Transferencias"
 
+#: app/tray/tray.go
+msgid "Transfers Are Paused"
+msgstr "Las transferencias están en pausa"
+
+#. The tray menu's line while transfers are paused, with the number of items that wait.
+#: app/tray/tray.go
+msgid "Transfers Are Paused (%d waiting)"
+msgid_plural "Transfers Are Paused (%d waiting)"
+msgstr[0] "Transferencias en pausa (%d en espera)"
+msgstr[1] "Transferencias en pausa (%d en espera)"
+
+#: app/launcher/engine/providers/running.go
+msgid "Transfers are paused."
+msgstr "Las transferencias están en pausa."
+
+#: app/launcher/engine/providers/running.go
+msgid "Transfers paused."
+msgstr "Transferencias en pausa."
+
+#: app/launcher/engine/providers/running.go
+msgid "Transfers resumed."
+msgstr "Transferencias reanudadas."
+
 #: app/core.go
 msgid "Try Again"
 msgstr "Reintentar"
@@ -3988,6 +4063,11 @@ msgstr "partial_suffix puede tener 16 caracteres como máximo"
 msgid "password contains invalid utf8 characters"
 msgstr "la contraseña contiene caracteres UTF-8 no válidos"
 
+#. Search words for the launcher's Pause Transfers row, separated by commas. Add any word that people would type to find it.
+#: app/launcher/engine/providers/running.go
+msgid "pause, hold, transfers, queue"
+msgstr "pausar, pausa, detener, transferencias, cola"
+
 #. A transfer in a notification: the folder that was purged (deleted with all it holds).
 #: core/notifications/payloads.go
 msgid "purge of %s"
@@ -4017,6 +4097,11 @@ msgstr "remotos, lista, mostrar, ver, configuración"
 #: core/settings/proxytest.go
 msgid "request to %s failed: %s"
 msgstr "falló la solicitud a %s: %s"
+
+#. Search words for the launcher's Resume Transfers row, separated by commas. Add any word that people would type to find it.
+#: app/launcher/engine/providers/running.go
+msgid "resume, continue, start, paused, transfers, queue"
+msgstr "reanudar, continuar, iniciar, pausa, transferencias, cola"
 
 #. Search words for the launcher's Schedules row, separated by commas. Add any word that people would type to find it.
 #: app/launcher/engine/providers/navigation.go
