@@ -23,6 +23,7 @@ export function SheetHeader({
         <div className="relative flex items-center w-full gap-3.5">
             <div
                 aria-hidden={true}
+                data-look="glow"
                 className="absolute pointer-events-none -inset-x-6 -top-24 h-64 opacity-70 dark:opacity-100"
                 style={{
                     background: `radial-gradient(60% 100% at 15% 0%, rgb(${TONE_RGB[look.tone]} / 0.18), transparent 75%)`,

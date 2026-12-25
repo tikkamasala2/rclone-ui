@@ -102,6 +102,7 @@ export default function Startup() {
         >
             <div
                 aria-hidden={true}
+                data-look="glow"
                 className="absolute inset-x-0 top-0 pointer-events-none h-80"
                 style={{
                     background: `radial-gradient(60% 70% at 50% 0%, rgb(${TONE_RGB[isError ? 'red' : 'blue']} / 0.18), transparent 75%)`,

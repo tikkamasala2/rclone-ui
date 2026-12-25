@@ -74,6 +74,7 @@ export function BackendTile({
 }) {
     return (
         <span
+            data-look="backend"
             className={cn(
                 'grid shrink-0 place-items-center bg-white dark:bg-default-100',
                 'shadow-[0_0_0_1px_rgb(0_0_0/0.07),0_1px_2px_rgb(0_0_0/0.06)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.08),inset_0_1px_0_rgb(255_255_255/0.06)]',

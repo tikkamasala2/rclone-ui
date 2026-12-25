@@ -52,7 +52,7 @@ export const ROUTES = {
     },
     notifications: {
         page: () => import('./pages/Notifications'),
-        look: { title: t`Notifications`, icon: BellIcon, tone: 'red' },
+        look: { title: t`Notifications`, icon: BellIcon, tone: 'graphite' },
     },
     mobileRemoteControl: {
         page: () => import('./pages/MobileRemoteControl'),

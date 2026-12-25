@@ -42,7 +42,7 @@ export default function HelpGroup() {
             />
             <HelpTile
                 icon={BugIcon}
-                tone="red"
+                tone="graphite"
                 title={t`Report a problem`}
                 description={t`Opens a GitHub issue with your debug info and recent logs.`}
                 isDisabled={!debug}

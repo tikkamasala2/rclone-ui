@@ -17,6 +17,8 @@ export function ToneProgress({
     return (
         <div
             role="progressbar"
+            data-look="progress"
+            data-tone={tone}
             aria-label={label}
             aria-valuemin={0}
             aria-valuemax={100}

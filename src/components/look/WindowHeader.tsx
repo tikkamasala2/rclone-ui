@@ -17,7 +17,7 @@ export function WindowHeader({
     className?: string
 }) {
     return (
-        <header className={cn('flex items-center gap-3.5', className)}>
+        <header data-look="window-header" className={cn('flex items-center gap-3.5', className)}>
             <IconTile icon={look.icon} tone={look.tone} size="xl" />
             <div className="flex flex-col flex-1 min-w-0 gap-0.5">
                 <h1 className="text-2xl font-semibold leading-tight tracking-tight font-rounded text-balance">

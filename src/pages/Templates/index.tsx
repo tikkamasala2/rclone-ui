@@ -605,6 +605,7 @@ function GallerySection({ onOpen }: { onOpen: () => void }) {
             >
                 <div
                     aria-hidden={true}
+                    data-look="glow"
                     className="absolute inset-0 pointer-events-none"
                     style={{
                         background: `radial-gradient(60% 140% at 0% 0%, rgb(${TONE_RGB[LOOK.tone]} / 0.14), transparent 70%)`,
@@ -793,6 +794,7 @@ function TemplateCard({
         >
             <div
                 aria-hidden={true}
+                data-look="glow"
                 className="absolute inset-0 pointer-events-none -z-10"
                 style={{
                     background: `radial-gradient(90% 70% at 0% 0%, rgb(${TONE_RGB[look.tone]} / 0.12), transparent 70%)`,

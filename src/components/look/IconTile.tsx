@@ -27,6 +27,9 @@ export function IconTile({
     return (
         <span
             aria-hidden={true}
+            data-look="tile"
+            data-tone={tone}
+            data-size={size}
             className={cn(
                 'grid shrink-0 place-items-center bg-linear-to-b text-white',
                 GLOSS,

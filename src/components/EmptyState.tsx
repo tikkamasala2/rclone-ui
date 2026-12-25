@@ -24,6 +24,7 @@ export default function EmptyState({
 }) {
     return (
         <div
+            data-look="empty"
             className={cn(
                 'flex flex-col items-center justify-center w-full h-full min-h-[60vh] px-8 py-16',
                 className
@@ -33,6 +34,7 @@ export default function EmptyState({
                 <div className="relative isolate">
                     <div
                         aria-hidden={true}
+                        data-look="glow"
                         className="absolute -z-10 -inset-10 blur-2xl opacity-60 dark:opacity-80"
                         style={{
                             background: `radial-gradient(closest-side, rgb(${TONE_RGB[tone]} / 0.45), transparent)`,

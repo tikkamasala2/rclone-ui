@@ -750,6 +750,7 @@ function Phone() {
     return (
         <div
             aria-hidden={true}
+            data-look="glow"
             className="fixed bottom-0 hidden pointer-events-none select-none min-[720px]:block w-[288px]"
             style={{ right: 'calc((100vw - min(100vw - 48px, 768px)) / 2)' }}
         >

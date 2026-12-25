@@ -104,7 +104,7 @@ function DialogLayout({
 }) {
     return (
         <>
-            <div className="flex flex-1 min-h-0 gap-4 px-6 pt-6 pb-3">
+            <div data-look="dialog" className="flex flex-1 min-h-0 gap-4 px-6 pt-6 pb-3">
                 <IconTile icon={look.icon} tone={look.tone} size="lg" className="mt-0.5" />
                 <div className="flex flex-col flex-1 min-w-0 min-h-0 gap-1.5">
                     <ModalHeader className="p-0 text-[15px] font-semibold leading-snug text-balance">

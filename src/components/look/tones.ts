@@ -32,34 +32,13 @@ export const TONE_GRADIENT: Record<Tone, string> = {
     graphite: 'from-zinc-500 to-zinc-700',
 }
 
-export const TONE_TEXT: Record<Tone, string> = {
-    blue: 'text-sky-600 dark:text-sky-400',
-    indigo: 'text-indigo-600 dark:text-indigo-400',
-    violet: 'text-violet-600 dark:text-violet-400',
-    fuchsia: 'text-fuchsia-600 dark:text-fuchsia-400',
-    pink: 'text-pink-600 dark:text-pink-400',
-    red: 'text-red-600 dark:text-red-400',
-    orange: 'text-orange-600 dark:text-orange-400',
-    lime: 'text-lime-600 dark:text-lime-400',
-    green: 'text-emerald-600 dark:text-emerald-400',
-    cyan: 'text-cyan-600 dark:text-cyan-400',
-    sky: 'text-sky-600 dark:text-sky-400',
-    graphite: 'text-zinc-500 dark:text-zinc-400',
-}
+export const TONE_TEXT = Object.fromEntries(
+    TONE_NAMES.map((tone) => [tone, tone === 'red' ? 'text-danger' : 'text-default-600'])
+) as Record<Tone, string>
 
-export const TONE_RGB: Record<Tone, string> = {
-    blue: '14 165 233',
-    indigo: '99 102 241',
-    violet: '139 92 246',
-    fuchsia: '217 70 239',
-    pink: '236 72 153',
-    red: '239 68 68',
-    orange: '249 115 22',
-    lime: '132 204 22',
-    green: '16 185 129',
-    cyan: '6 182 212',
-    sky: '14 165 233',
-    graphite: '113 113 122',
-}
+export const TONE_RGB = Object.fromEntries(
+    TONE_NAMES.map((tone) => [tone, tone === 'red' ? 'var(--look-danger)' : 'var(--look-tone)'])
+) as Record<Tone, string>
 
-export const GLOSS = 'shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_1px_2px_rgb(0_0_0/0.15)]'
+export const GLOSS =
+    'look-gloss shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_1px_2px_rgb(0_0_0/0.15)]'

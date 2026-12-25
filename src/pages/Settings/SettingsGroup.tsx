@@ -32,7 +32,7 @@ export function SettingsGroup({
     const headingId = useId()
     return (
         <section id={id} aria-labelledby={headingId} className="flex flex-col gap-3 scroll-mt-5">
-            <header className="flex items-center gap-3 px-1">
+            <header data-look="group-header" className="flex items-center gap-3 px-1">
                 <IconTile icon={icon} tone={tone} size="lg" />
                 <div className="flex flex-col min-w-0 gap-0.5">
                     <h2 id={headingId} className="text-[17px] font-semibold leading-tight">
@@ -67,6 +67,7 @@ export function SettingRow({
 }) {
     return (
         <div
+            data-look="row"
             className={cn(
                 'flex gap-x-6 gap-y-3 px-5 py-4',
                 stacked ? 'flex-col' : 'flex-row flex-wrap items-center justify-between',

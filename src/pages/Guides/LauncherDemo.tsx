@@ -122,6 +122,7 @@ export function LauncherDemo() {
         <div className="relative isolate">
             <div
                 aria-hidden={true}
+                data-look="glow"
                 className="absolute -z-10 -inset-x-8 -inset-y-10 opacity-60 blur-2xl dark:opacity-90"
                 style={{
                     background: [
