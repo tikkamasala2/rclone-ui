@@ -65,7 +65,8 @@ export function alreadySelected(folder: string, host: Host = currentHost()) {
 /**
  * Selects the listed items from the anchor to the target, both included. `previous` holds what
  * the last range from the same anchor added, which is taken back first, so that a range can
- * shrink. Without a listed anchor, the target alone is the range.
+ * shrink. Without a listed anchor, the target alone is the range, and nothing is taken back:
+ * what an anchor elsewhere added stays selected.
  */
 export function selectRange(
     selection: Selection,
@@ -81,7 +82,9 @@ export function selectRange(
     const start = from < 0 ? end : from
     const range = items.slice(Math.min(start, end), Math.max(start, end) + 1)
     const kept = new Map(selection)
-    for (const key of previous) kept.delete(key)
+    if (from >= 0) {
+        for (const key of previous) kept.delete(key)
+    }
     const { next, holder } = selectAllOf(kept, range, host)
     const added = range.map((item) => item.key).filter((key) => next.has(key) && !kept.has(key))
     return { next, added, holder }

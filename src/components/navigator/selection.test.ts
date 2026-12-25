@@ -105,3 +105,16 @@ test('a range with an anchor that is not listed is the target alone', () => {
     const range = selectRange(sel([]), listed, 'gdrive:gone/z', 'gdrive:c', [], POSIX)
     expect([...range.next.keys()]).toEqual(['gdrive:c'])
 })
+
+test('a range in another folder keeps what a range picked in the first', () => {
+    const first = selectRange(sel([]), listed, 'gdrive:a', 'gdrive:c', [], POSIX)
+    const other = ['x', 'y', 'z'].map((name) => ({ key: `gdrive:other/${name}`, isDir: false }))
+    // The anchor and what it added are still the first folder's.
+    const second = selectRange(first.next, other, 'gdrive:a', 'gdrive:other/y', first.added, POSIX)
+    expect([...second.next.keys()].sort()).toEqual([
+        'gdrive:a',
+        'gdrive:b',
+        'gdrive:c',
+        'gdrive:other/y',
+    ])
+})

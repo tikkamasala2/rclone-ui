@@ -472,10 +472,11 @@ const FilePanel = forwardRef<
         return nav.visibleItems.find((item) => item.key === key)
     }
 
-    // The row a shift click runs from, and what the last shift click from it added.
-    const range = useRef<{ anchor: string | null; added: string[] }>({ anchor: null, added: [] })
+    // Per folder, the row a shift click runs from, and what the last shift click from it added.
+    const ranges = useRef(new Map<string, { anchor: string; added: string[] }>())
+    const rangeFolder = JSON.stringify([nav.selectedRemote, nav.cwd])
     const anchorAt = (key: string) => {
-        range.current = { anchor: key, added: [] }
+        ranges.current.set(rangeFolder, { anchor: key, added: [] })
     }
 
     // A modified click selects, and must not reach the list, which would open the row. These run
@@ -487,7 +488,7 @@ const FilePanel = forwardRef<
         const mac = platform() === 'macos'
         return {
             entry,
-            ranges: e.shiftKey,
+            extends: e.shiftKey,
             toggles: mac ? e.metaKey : e.ctrlKey,
             // ctrl click is macOS's right click.
             menus: mac && e.ctrlKey,
@@ -495,22 +496,25 @@ const FilePanel = forwardRef<
     }
     const handleRowPointer = (e: ReactMouseEvent) => {
         const click = modifiedClick(e)
-        if (click && (click.toggles || click.ranges || click.menus)) e.stopPropagation()
+        if (click && (click.toggles || click.extends || click.menus)) e.stopPropagation()
     }
     const handleRowClick = (e: ReactMouseEvent) => {
         const click = modifiedClick(e)
         if (!click) return
-        const { entry, toggles, menus, ranges } = click
-        if (ranges || toggles || menus) {
+        const { entry, toggles, menus } = click
+        if (click.extends || toggles || menus) {
             e.preventDefault()
             e.stopPropagation()
         }
-        if (ranges) {
-            const { anchor, added } = range.current
-            range.current = {
-                anchor: anchor ?? entry.key,
-                added: nav.selectBetween(anchor, entry.key, added),
+        if (click.extends) {
+            const { anchor, added } = ranges.current.get(rangeFolder) ?? {
+                anchor: entry.key,
+                added: [],
             }
+            ranges.current.set(rangeFolder, {
+                anchor,
+                added: nav.selectBetween(anchor, entry.key, added),
+            })
             return
         }
         if (menus) return
