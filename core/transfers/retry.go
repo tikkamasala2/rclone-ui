@@ -395,7 +395,7 @@ func fileItem(index *int, f failedFile, op string, st operations.Step) RetryItem
 		Source: operations.Step{Src: st.Src, SrcRemote: f.name}.Source(), Error: f.err, What: f.what,
 		Step: stepIndex, DstFs: f.dstFs,
 		step: operations.Step{Op: op, Src: st.Src, SrcRemote: f.name, Dst: st.Dst, DstRemote: f.name,
-			SrcMount: st.SrcMount},
+			SrcMount: st.SrcMount, DstMount: st.DstMount},
 	}
 }
 
