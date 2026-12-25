@@ -101,6 +101,21 @@ test('listing again keeps the old rows until the new ones are whole', () => {
     ).toEqual(['r:a/two'])
 })
 
+test('a folder that was stopped at a refresh is listed afresh when it comes back', () => {
+    const { store, runs, finish, open } = fake()
+    open('r:a')
+    finish('r:a')
+    // The panel's own listing failed, which stops what is expanded, and then was refreshed.
+    store.sync([], false)
+    store.refresh()
+    store.sync(['r:a'], false)
+    expect(runs.at(-1)?.fresh).toBe(true)
+    finish('r:a')
+    store.sync([], false)
+    store.sync(['r:a'], false)
+    expect(runs.at(-1)?.fresh).toBe(false)
+})
+
 test('a change during a listing lists the folder once more', () => {
     const { store, runs, finish, open } = fake()
     open('r:a')

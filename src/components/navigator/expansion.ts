@@ -60,6 +60,8 @@ export class ExpansionStore {
     private open = new Set<string>()
     private nodes = new Map<string, Node>()
     private queue: string[] = []
+    /** Expanded folders that weren't being listed at a refresh, and are listed afresh next. */
+    private stale = new Set<string>()
     private listeners = new Set<() => void>()
     private state: { open: ReadonlySet<string>; listings: Listings } = {
         open: new Set(),
@@ -187,7 +189,7 @@ export class ExpansionStore {
                     fileDates,
                     stop: null,
                     queued: false,
-                    fresh: false,
+                    fresh: this.stale.delete(path),
                     again: false,
                     stopSizes: null,
                     sized: null,
@@ -219,12 +221,14 @@ export class ExpansionStore {
     clear() {
         if (this.open.size === 0 && this.nodes.size === 0) return
         this.open.clear()
+        this.stale.clear()
         for (const path of [...this.nodes.keys()]) this.drop(path)
         this.emit()
     }
 
     /** Lists every expanded folder again, as asked by hand. */
     refresh() {
+        for (const path of this.open) if (!this.nodes.has(path)) this.stale.add(path)
         for (const [path, node] of this.nodes) this.restart(path, node)
         this.pump()
         this.emit()

@@ -194,7 +194,13 @@ export default function useFileNavigation({
     // Whether `items` holds everything that is in that folder.
     const listedAll = current && listing.phase === 'done' && !listing.capped
 
-    const refreshListing = listing.refresh
+    // How often the folder was asked for again by hand, which what is expanded in it follows.
+    const [refreshed, setRefreshed] = useState(0)
+    const listAgain = listing.refresh
+    const refreshListing = useCallback(() => {
+        setRefreshed((count) => count + 1)
+        listAgain()
+    }, [listAgain])
     useReconnectOffer(listing.reconnect, refreshListing)
 
     const reaskListing = listing.reask
@@ -632,6 +638,7 @@ export default function useFileNavigation({
         visibleItems,
         shownFolder,
         listedAll,
+        refreshed,
         virtualizedItems,
         isLoading,
         isRefreshing: refreshing,

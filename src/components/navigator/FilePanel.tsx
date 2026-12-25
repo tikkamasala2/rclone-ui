@@ -260,10 +260,6 @@ const FilePanel = forwardRef<
     })
 
     const tree = useExpansion(nav, { isActive })
-    const refresh = useCallback(() => {
-        nav.refresh()
-        tree.refresh()
-    }, [nav.refresh, tree.refresh])
 
     const fsInfo = useFsInfo(nav.isRemote ? configNameOf(nav.selectedRemote as string) : null)
     const canShare = hasFeature(fsInfo.data, 'PublicLink')
@@ -371,7 +367,7 @@ const FilePanel = forwardRef<
     useImperativeHandle(
         ref,
         () => ({
-            refresh,
+            refresh: nav.refresh,
             getSelection: nav.getSelection,
             clearSelection: nav.clearSelection,
             deselect: nav.deselect,
@@ -388,7 +384,7 @@ const FilePanel = forwardRef<
             deleteSelection,
             createFolder,
         }),
-        [nav, refresh, deleteSelection, createFolder]
+        [nav, deleteSelection, createFolder]
     )
 
     const toggleFavorite = useToggleFavorite()
@@ -655,7 +651,7 @@ const FilePanel = forwardRef<
                 key: 'refresh',
                 label: t({ message: 'Refresh', comment: 'Button: lists the folder again.' }),
                 icon: RefreshIcon,
-                onPress: refresh,
+                onPress: nav.refresh,
             })
         }
         return actions
@@ -927,7 +923,7 @@ const FilePanel = forwardRef<
                                 keys={keys?.back}
                             />
                             <RefreshButton
-                                onRefresh={refresh}
+                                onRefresh={nav.refresh}
                                 isDisabled={nav.isLoading || nav.isRefreshing}
                                 isSpinning={nav.isLoading || nav.isRefreshing}
                                 placement="header"
@@ -1108,7 +1104,7 @@ const FilePanel = forwardRef<
                                     items={nav.virtualizedItems}
                                     isLoading={nav.isLoading || nav.isSearching}
                                     error={nav.recursiveSearchActive ? nav.searchError : nav.error}
-                                    onRetry={refresh}
+                                    onRetry={nav.refresh}
                                     empty={empty}
                                     selectedKeys={nav.selectedPaths}
                                     onToggleSelect={nav.handleToggleSelect}
@@ -1139,7 +1135,7 @@ const FilePanel = forwardRef<
                     {!inHeader && (
                         <PanelToolbar
                             onBack={nav.navigateUp}
-                            onRefresh={refresh}
+                            onRefresh={nav.refresh}
                             isBackDisabled={nav.isUpDisabled}
                             isLoading={nav.isLoading}
                             isRefreshing={nav.isRefreshing}

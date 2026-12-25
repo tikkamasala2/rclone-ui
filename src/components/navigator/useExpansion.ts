@@ -28,6 +28,8 @@ export interface ExpansionNavigation {
     sortDescriptor: Sort
     shownFolder: string | null
     listedAll: boolean
+    /** Goes up each time the folder is asked for again by hand. */
+    refreshed: number
     isRemote: boolean
 }
 
@@ -81,7 +83,7 @@ export default function useExpansion(
     const [hidden] = useHiddenFiles()
     const [folderSizes] = useFolderSizes()
     const { selectedRemote, cwd, items, visibleItems, searchTerm, sortDescriptor } = nav
-    const { shownFolder, listedAll, isRemote } = nav
+    const { shownFolder, listedAll, isRemote, refreshed } = nav
     const location = panelFolder(selectedRemote, cwd)
     const current = isActive && location !== null && shownFolder === location
 
@@ -138,6 +140,9 @@ export default function useExpansion(
         }
     }, [store, selectedRemote, cwd, isActive])
     useEffect(() => () => store.stopAll(), [store])
+    useEffect(() => {
+        if (refreshed > 0) store.refresh()
+    }, [store, refreshed])
 
     useEffect(() => {
         const reachable: string[] = []
@@ -213,8 +218,7 @@ export default function useExpansion(
         [store, items.length]
     )
 
-    const refresh = useCallback(() => store.refresh(), [store])
     const retry = useCallback((folder: string) => store.retry(folder), [store])
 
-    return { rows, toggle, refresh, retry }
+    return { rows, toggle, retry }
 }
