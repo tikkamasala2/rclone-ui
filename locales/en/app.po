@@ -205,9 +205,14 @@ msgstr "{count, plural, one {# running now. See every transfer with its progress
 msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr "{count, plural, one {# second} other {# seconds}}"
 
+#: src/components/navigator/FilePanel.tsx
 #: src/pages/Templates/index.tsx
 msgid "{count, plural, one {# selected} other {# selected}}"
 msgstr "{count, plural, one {# selected} other {# selected}}"
+
+#: src/components/navigator/useEntryActions.ts
+msgid "{count, plural, one {Are you sure you want to permanently delete # item?} other {Are you sure you want to permanently delete these # items?}}"
+msgstr "{count, plural, one {Are you sure you want to permanently delete # item?} other {Are you sure you want to permanently delete these # items?}}"
 
 #: src/components/MetadataMapper.tsx
 msgid "{count, plural, one {Change it on the remote, or for this run alone in the Remotes section of this page.} other {Change them on the remote, or for this run alone in the Remotes section of this page.}}"
@@ -225,6 +230,14 @@ msgstr "{count, plural, one {Copy # item} other {Copy # items}}"
 #: src/pages/Wizard/flow.ts
 msgid "{count, plural, one {Delete {sources} and everything in it.} other {Delete {sources} and everything in them.}}"
 msgstr "{count, plural, one {Delete {sources} and everything in it.} other {Delete {sources} and everything in them.}}"
+
+#: src/components/navigator/FilePanel.tsx
+msgid "{count, plural, one {Delete # item…} other {Delete # items…}}"
+msgstr "{count, plural, one {Delete # item…} other {Delete # items…}}"
+
+#: src/components/navigator/useEntryActions.ts
+msgid "{count, plural, one {Delete # item} other {Delete # items}}"
+msgstr "{count, plural, one {Delete # item} other {Delete # items}}"
 
 #: src/pages/Templates/index.tsx
 msgid "{count, plural, one {Delete # template: {list}? This can't be undone.} other {Delete # templates: {list}? This can't be undone.}}"
@@ -491,6 +504,11 @@ msgstr "{others, plural, one {{first} + # more} other {{first} + # more}}"
 #: src/components/navigator/preview/PdfPreview.tsx
 msgid "{page} / {pages}"
 msgstr "{page} / {pages}"
+
+#. A line in the list of what is about to be deleted.
+#: src/components/navigator/useEntryActions.ts
+msgid "{path} (folder, with everything in it)"
+msgstr "{path} (folder, with everything in it)"
 
 #. A watcher's two folders, as a screen reader says them.
 #: src/pages/Watchers/WatcherRow.tsx
@@ -1016,6 +1034,10 @@ msgstr "Add text"
 msgid "Add to Existing"
 msgstr "Add to Existing"
 
+#: src/components/navigator/FilePanel.tsx
+msgid "Add to favorites"
+msgstr "Add to favorites"
+
 #: lib/notifications.ts
 msgid "Add Webhook"
 msgstr "Add Webhook"
@@ -1383,6 +1405,10 @@ msgstr "Batch Rename"
 msgid "Batch rename works in a folder, not in Favorites."
 msgstr "Batch rename works in a folder, not in Favorites."
 
+#: src/components/navigator/FilePanel.tsx
+msgid "Batch rename…"
+msgstr "Batch rename…"
+
 #: src/pages/Guides/guides.ts
 msgid "Before anything that deletes or overwrites files, Rclone UI asks the agent to preview it and tell you what would change. Your agent's app can also ask you before each change."
 msgstr "Before anything that deletes or overwrites files, Rclone UI asks the agent to preview it and tell you what would change. Your agent's app can also ask you before each change."
@@ -1709,6 +1735,10 @@ msgstr "Clear out {somewhere}."
 msgid "Clear search"
 msgstr "Clear search"
 
+#: src/components/navigator/FilePanel.tsx
+msgid "Clear selection"
+msgstr "Clear selection"
+
 #: src/components/PathFinder.tsx
 msgid "Clear the paths"
 msgstr "Clear the paths"
@@ -1998,6 +2028,10 @@ msgstr "Copy or move files"
 msgid "Copy or move the files in {somewhere} to {somewhere}."
 msgstr "Copy or move the files in {somewhere} to {somewhere}."
 
+#: src/components/navigator/FilePanel.tsx
+msgid "Copy or move to folder…"
+msgstr "Copy or move to folder…"
+
 #: src/components/operation/TransferOperationPage.tsx
 msgid "Copy started"
 msgstr "Copy started"
@@ -2275,11 +2309,15 @@ msgstr "delete"
 #. Button: deletes the file or folder.
 #. Button: deletes the file or folder.
 #. Button: deletes the file or folder.
+#. Button: deletes the file or folder.
+#. Button: deletes the file or folder.
+#. Button: deletes the file or folder.
 #. Button: deletes the notification.
 #. Button: deletes the picked templates.
 #. Menu item: deletes the remote, after a question.
 #. The name of the operation, as a title.
 #: src/components/navigator/DiskUsageDrawer.tsx
+#: src/components/navigator/FilePanel.tsx
 #: src/components/navigator/useEntryActions.ts
 #: src/components/schedule/form.ts
 #: src/pages/Automounts/AutomountRow.tsx
@@ -2481,6 +2519,18 @@ msgstr "Deleting \"{name}\" was stopped."
 msgid "Deleting a whole folder? {sourceRemoteName} can purge it instead, in one call rather than one for each file. <0>Purge it instead</0>"
 msgstr "Deleting a whole folder? {sourceRemoteName} can purge it instead, in one call rather than one for each file. <0>Purge it instead</0>"
 
+#: src/components/navigator/useEntryActions.ts
+msgid "Deleting the selected items did not complete."
+msgstr "Deleting the selected items did not complete."
+
+#: src/components/navigator/useEntryActions.ts
+msgid "Deleting the selected items was interrupted."
+msgstr "Deleting the selected items was interrupted."
+
+#: src/components/navigator/useEntryActions.ts
+msgid "Deleting the selected items was stopped."
+msgstr "Deleting the selected items was stopped."
+
 #: src/pages/Notifications/NotificationTargetDrawer.tsx
 msgid "Deliver notifications to these addresses"
 msgstr "Deliver notifications to these addresses"
@@ -2591,8 +2641,10 @@ msgstr "Done"
 #. Button: downloads the file.
 #. Button: downloads the file.
 #. Button: downloads the file.
+#. Button: saves to this computer.
 #. Button: starts the download.
 #: lib/mounts.ts
+#: src/components/navigator/FilePanel.tsx
 #: src/components/navigator/preview/CodeMirrorPreview.tsx
 #: src/components/navigator/preview/PdfPreview.tsx
 #: src/components/navigator/preview/PreviewDrawer.tsx
@@ -3294,6 +3346,10 @@ msgstr "Field"
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "File"
 msgstr "File"
+
+#: src/components/navigator/FileContextMenu.tsx
+msgid "File actions"
+msgstr "File actions"
 
 #: src/components/navigator/PlacesMenu.tsx
 #: src/pages/Commander/introScenes.tsx
@@ -4071,6 +4127,7 @@ msgid "It was built without a key for the data, so the switch has no effect here
 msgstr "It was built without a key for the data, so the switch has no effect here."
 
 #: src/components/navigator/FilePanel.tsx
+#: src/pages/Commander/index.tsx
 msgid "Items can’t be dropped onto themselves"
 msgstr "Items can’t be dropped onto themselves"
 
@@ -4549,6 +4606,10 @@ msgstr "Modified"
 #: src/components/CommandsDropdown.tsx
 msgid "More"
 msgstr "More"
+
+#: src/components/navigator/FileContextMenu.tsx
+msgid "More actions"
+msgstr "More actions"
 
 #: src/pages/Notifications/TargetRow.tsx
 #: src/pages/Schedules/ScheduleRow.tsx
@@ -5416,6 +5477,8 @@ msgstr "Only the files, with their modification times."
 msgid "Only what you change is saved."
 msgstr "Only what you change is saved."
 
+#. Button: opens the file or folder.
+#: src/components/navigator/FilePanel.tsx
 #: src/pages/Mount/index.tsx
 #: src/pages/Mount/running.tsx
 msgid "Open"
@@ -6456,6 +6519,8 @@ msgstr "Reconnection failed"
 msgid "Record shortcut"
 msgstr "Record shortcut"
 
+#. Button: lists the folder again.
+#: src/components/navigator/FilePanel.tsx
 #: src/pages/History/HistoryList.tsx
 msgid "Refresh"
 msgstr "Refresh"
@@ -6560,6 +6625,10 @@ msgstr "Remove {label} from favorites"
 msgid "Remove {path}"
 msgstr "Remove {path}"
 
+#: src/components/navigator/FilePanel.tsx
+msgid "Remove from favorites"
+msgstr "Remove from favorites"
+
 #: src/pages/Settings/BandwidthRow.tsx
 msgid "Remove limit"
 msgstr "Remove limit"
@@ -6587,7 +6656,9 @@ msgstr "rename"
 #. Button: renames the items.
 #. The name of an operation in History: a rename in the Commander.
 #. Title of the dialog that renames a file.
+#. Title of the dialog that renames a file.
 #: src/components/navigator/BatchRenameDrawer.tsx
+#: src/components/navigator/FilePanel.tsx
 #: src/components/navigator/useEntryActions.ts
 #: src/pages/History/describe.ts
 msgid "Rename"
@@ -7439,7 +7510,9 @@ msgstr "See what Rclone UI and rclone recorded as they ran."
 msgid "See your transfers with their progress and result."
 msgstr "See your transfers with their progress and result."
 
+#. Button: selects the file or folder.
 #. Button: starts picking templates.
+#: src/components/navigator/FilePanel.tsx
 #: src/pages/Templates/index.tsx
 msgid "Select"
 msgstr "Select"
@@ -7689,8 +7762,10 @@ msgstr "Settings of the remotes in the paths, for this run only"
 msgid "share"
 msgstr "share"
 
+#. Button: copies a public link.
 #. Column: part of the folder’s size.
 #: src/components/navigator/DiskUsageDrawer.tsx
+#: src/components/navigator/FilePanel.tsx
 msgid "Share"
 msgstr "Share"
 
@@ -7857,6 +7932,10 @@ msgstr "Sizes represent file sizes. Mounted remotes and other disks are not incl
 #: src/pages/Schedules/status.ts
 msgid "Skipped {date}. The last run was still going."
 msgstr "Skipped {date}. The last run was still going."
+
+#: src/components/navigator/useEntryActions.ts
+msgid "Some of the selected items could not be deleted."
+msgstr "Some of the selected items could not be deleted."
 
 #: src/ErrorBoundary.tsx
 msgid "Something went wrong while it was shown. Reloading it usually brings it back, and nothing you saved is lost."
@@ -8758,6 +8837,10 @@ msgstr "The text can't be read"
 msgid "The transfer deleting \"{name}\" is no longer in History."
 msgstr "The transfer deleting \"{name}\" is no longer in History."
 
+#: src/components/navigator/useEntryActions.ts
+msgid "The transfer deleting the selection is no longer in History."
+msgstr "The transfer deleting the selection is no longer in History."
+
 #: src/components/navigator/BatchRenameDrawer.tsx
 msgid "The transfer lists each rename and how it went."
 msgstr "The transfer lists each rename and how it went."
@@ -9273,6 +9356,11 @@ msgstr "Unreadable"
 #: src/components/unsaved.ts
 msgid "Unsaved changes"
 msgstr "Unsaved changes"
+
+#. Button: unselects the file or folder.
+#: src/components/navigator/FilePanel.tsx
+msgid "Unselect"
+msgstr "Unselect"
 
 #: src/pages/Settings/useUpdates.tsx
 msgid "Up to date"

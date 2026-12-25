@@ -32,6 +32,7 @@ import {
     removeFrom,
     type Selection,
     selectAllOf,
+    selectRange,
 } from './selection'
 import type {
     AllowedKey,
@@ -496,6 +497,22 @@ export default function useFileNavigation({
         [allowFiles, allowMultiple, selected]
     )
 
+    /** Selects the listed rows between two, and returns the keys that it added. */
+    const selectBetween = useCallback(
+        (anchor: string | null, target: string, previous: readonly string[]): string[] => {
+            if (!allowMultiple) return []
+            const wanted = visibleItems.filter((item) => allowFiles || item.isDir)
+            const { next, added, holder } = selectRange(selected, wanted, anchor, target, previous)
+            if (holder) {
+                const { title, description } = alreadySelected(holder)
+                toastWarning(title, description)
+            }
+            setSelected(next)
+            return added
+        },
+        [allowFiles, allowMultiple, visibleItems, selected]
+    )
+
     const getSelection = useCallback(
         (): SelectItem[] => Array.from(selected, ([path, type]) => ({ path, type })),
         [selected]
@@ -677,6 +694,7 @@ export default function useFileNavigation({
         navigateTo,
         selectRemote,
         handleToggleSelect,
+        selectBetween,
         getSelection,
         clearSelection,
         deselect,

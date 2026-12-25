@@ -354,6 +354,31 @@ type Item struct {
 	NewName string
 }
 
+// BatchDelete starts one transfer that deletes the files and folders, each folder with
+// everything in it, and returns it. The items' new names are ignored. The transfer is returned
+// even when it failed to launch, because its record shows how each deletion went.
+func (s *Service) BatchDelete(ctx context.Context, items []Item) (transfers.Started, error) {
+	switch {
+	case len(items) == 0:
+		return transfers.Started{}, errs.Field("items", "Nothing to delete.")
+	case len(items) > batchMax:
+		return transfers.Started{}, errs.Field("items", "At most %d items can be deleted at once.", batchMax)
+	}
+	entries := make([]rcops.Entry, len(items))
+	for i, it := range items {
+		// One refused path refuses the whole batch, before anything is deleted.
+		if _, err := entryOf(it.Path, "items"); err != nil {
+			return transfers.Started{}, err
+		}
+		entries[i] = rcops.Entry{Path: it.Path, IsDir: it.IsDir}
+	}
+	started, err := s.start(ctx, rcops.EntriesArgs{Items: entries}.Form())
+	if started.ID != "" {
+		return started, nil
+	}
+	return transfers.Started{}, err
+}
+
 // BatchRename checks that every target is free, then starts the transfer that renames the items
 // and returns it. One taken target refuses the whole batch, because its move would overwrite or
 // merge. The transfer is returned even when it failed to launch, because its record shows how

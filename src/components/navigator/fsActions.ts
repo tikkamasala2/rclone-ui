@@ -27,6 +27,11 @@ export async function deleteEntry(path: string, isDir: boolean): Promise<Flash> 
     return { transferId: id || undefined }
 }
 
+export async function batchDelete(items: Files.DeleteItem[]): Promise<string> {
+    const { id } = await files.BatchDelete(items)
+    return id
+}
+
 export async function batchRename(items: RenameItem[]): Promise<string> {
     const { id } = await files.BatchRename(items)
     return id

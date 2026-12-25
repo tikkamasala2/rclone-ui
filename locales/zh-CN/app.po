@@ -205,9 +205,14 @@ msgstr "{count, plural, other {# 个正在运行。查看每个传输的进度�
 msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr "{count, plural, other {# 秒}}"
 
+#: src/components/navigator/FilePanel.tsx
 #: src/pages/Templates/index.tsx
 msgid "{count, plural, one {# selected} other {# selected}}"
 msgstr "{count, plural, other {已选择 # 个}}"
+
+#: src/components/navigator/useEntryActions.ts
+msgid "{count, plural, one {Are you sure you want to permanently delete # item?} other {Are you sure you want to permanently delete these # items?}}"
+msgstr "{count, plural, other {确定要永久删除这 # 项吗？}}"
 
 #: src/components/MetadataMapper.tsx
 msgid "{count, plural, one {Change it on the remote, or for this run alone in the Remotes section of this page.} other {Change them on the remote, or for this run alone in the Remotes section of this page.}}"
@@ -225,6 +230,14 @@ msgstr "{count, plural, other {复制 # 个项目}}"
 #: src/pages/Wizard/flow.ts
 msgid "{count, plural, one {Delete {sources} and everything in it.} other {Delete {sources} and everything in them.}}"
 msgstr "{count, plural, other {删除 {sources} 及其中的全部内容。}}"
+
+#: src/components/navigator/FilePanel.tsx
+msgid "{count, plural, one {Delete # item…} other {Delete # items…}}"
+msgstr "{count, plural, other {删除 # 项…}}"
+
+#: src/components/navigator/useEntryActions.ts
+msgid "{count, plural, one {Delete # item} other {Delete # items}}"
+msgstr "{count, plural, other {删除 # 项}}"
 
 #: src/pages/Templates/index.tsx
 msgid "{count, plural, one {Delete # template: {list}? This can't be undone.} other {Delete # templates: {list}? This can't be undone.}}"
@@ -491,6 +504,11 @@ msgstr "{others, plural, other {{first} 及另外 # 项}}"
 #: src/components/navigator/preview/PdfPreview.tsx
 msgid "{page} / {pages}"
 msgstr "{page} / {pages}"
+
+#. A line in the list of what is about to be deleted.
+#: src/components/navigator/useEntryActions.ts
+msgid "{path} (folder, with everything in it)"
+msgstr "{path}（文件夹及其中的全部内容）"
 
 #. A watcher's two folders, as a screen reader says them.
 #: src/pages/Watchers/WatcherRow.tsx
@@ -1016,6 +1034,10 @@ msgstr "添加文本"
 msgid "Add to Existing"
 msgstr "合并"
 
+#: src/components/navigator/FilePanel.tsx
+msgid "Add to favorites"
+msgstr "添加到收藏"
+
 #: lib/notifications.ts
 msgid "Add Webhook"
 msgstr "添加 Webhook"
@@ -1383,6 +1405,10 @@ msgstr "批量重命名"
 msgid "Batch rename works in a folder, not in Favorites."
 msgstr "批量重命名只能在文件夹中使用，不能在收藏中使用。"
 
+#: src/components/navigator/FilePanel.tsx
+msgid "Batch rename…"
+msgstr "批量重命名…"
+
 #: src/pages/Guides/guides.ts
 msgid "Before anything that deletes or overwrites files, Rclone UI asks the agent to preview it and tell you what would change. Your agent's app can also ask you before each change."
 msgstr "在删除或覆盖文件之前，Rclone UI 会要求智能体先预览，并告诉你会有哪些变化。智能体所在的应用也可以在每次更改前征求你的同意。"
@@ -1709,6 +1735,10 @@ msgstr "清空 {somewhere}。"
 msgid "Clear search"
 msgstr "清空搜索"
 
+#: src/components/navigator/FilePanel.tsx
+msgid "Clear selection"
+msgstr "取消全部选择"
+
 #: src/components/PathFinder.tsx
 msgid "Clear the paths"
 msgstr "清空路径"
@@ -1998,6 +2028,10 @@ msgstr "复制或移动文件"
 msgid "Copy or move the files in {somewhere} to {somewhere}."
 msgstr "将 {somewhere} 中的文件复制或移动到 {somewhere}。"
 
+#: src/components/navigator/FilePanel.tsx
+msgid "Copy or move to folder…"
+msgstr "复制或移动到文件夹…"
+
 #: src/components/operation/TransferOperationPage.tsx
 msgid "Copy started"
 msgstr "复制已开始"
@@ -2275,11 +2309,15 @@ msgstr "删除"
 #. Button: deletes the file or folder.
 #. Button: deletes the file or folder.
 #. Button: deletes the file or folder.
+#. Button: deletes the file or folder.
+#. Button: deletes the file or folder.
+#. Button: deletes the file or folder.
 #. Button: deletes the notification.
 #. Button: deletes the picked templates.
 #. Menu item: deletes the remote, after a question.
 #. The name of the operation, as a title.
 #: src/components/navigator/DiskUsageDrawer.tsx
+#: src/components/navigator/FilePanel.tsx
 #: src/components/navigator/useEntryActions.ts
 #: src/components/schedule/form.ts
 #: src/pages/Automounts/AutomountRow.tsx
@@ -2481,6 +2519,18 @@ msgstr "已停止删除“{name}”。"
 msgid "Deleting a whole folder? {sourceRemoteName} can purge it instead, in one call rather than one for each file. <0>Purge it instead</0>"
 msgstr "要删除整个文件夹吗？{sourceRemoteName} 可以直接清除它，只需一次调用，不必逐个删除文件。<0>改为清除</0>"
 
+#: src/components/navigator/useEntryActions.ts
+msgid "Deleting the selected items did not complete."
+msgstr "所选项目的删除未完成。"
+
+#: src/components/navigator/useEntryActions.ts
+msgid "Deleting the selected items was interrupted."
+msgstr "所选项目的删除已中断。"
+
+#: src/components/navigator/useEntryActions.ts
+msgid "Deleting the selected items was stopped."
+msgstr "所选项目的删除已停止。"
+
 #: src/pages/Notifications/NotificationTargetDrawer.tsx
 msgid "Deliver notifications to these addresses"
 msgstr "将通知发送到这些地址"
@@ -2591,8 +2641,10 @@ msgstr "已结束"
 #. Button: downloads the file.
 #. Button: downloads the file.
 #. Button: downloads the file.
+#. Button: saves to this computer.
 #. Button: starts the download.
 #: lib/mounts.ts
+#: src/components/navigator/FilePanel.tsx
 #: src/components/navigator/preview/CodeMirrorPreview.tsx
 #: src/components/navigator/preview/PdfPreview.tsx
 #: src/components/navigator/preview/PreviewDrawer.tsx
@@ -3294,6 +3346,10 @@ msgstr "字段"
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "File"
 msgstr "文件"
+
+#: src/components/navigator/FileContextMenu.tsx
+msgid "File actions"
+msgstr "文件操作"
 
 #: src/components/navigator/PlacesMenu.tsx
 #: src/pages/Commander/introScenes.tsx
@@ -4071,6 +4127,7 @@ msgid "It was built without a key for the data, so the switch has no effect here
 msgstr "这个版本构建时没有配置数据密钥，所以这里的开关不起作用。"
 
 #: src/components/navigator/FilePanel.tsx
+#: src/pages/Commander/index.tsx
 msgid "Items can’t be dropped onto themselves"
 msgstr "项目不能拖放到自身上"
 
@@ -4549,6 +4606,10 @@ msgstr "修改时间"
 #: src/components/CommandsDropdown.tsx
 msgid "More"
 msgstr "更多"
+
+#: src/components/navigator/FileContextMenu.tsx
+msgid "More actions"
+msgstr "更多操作"
 
 #: src/pages/Notifications/TargetRow.tsx
 #: src/pages/Schedules/ScheduleRow.tsx
@@ -5416,6 +5477,8 @@ msgstr "只传输文件及其修改时间。"
 msgid "Only what you change is saved."
 msgstr "只会保存你修改的内容。"
 
+#. Button: opens the file or folder.
+#: src/components/navigator/FilePanel.tsx
 #: src/pages/Mount/index.tsx
 #: src/pages/Mount/running.tsx
 msgid "Open"
@@ -6456,6 +6519,8 @@ msgstr "无法重新连接"
 msgid "Record shortcut"
 msgstr "录制快捷键"
 
+#. Button: lists the folder again.
+#: src/components/navigator/FilePanel.tsx
 #: src/pages/History/HistoryList.tsx
 msgid "Refresh"
 msgstr "刷新"
@@ -6560,6 +6625,10 @@ msgstr "从收藏中移除“{label}”"
 msgid "Remove {path}"
 msgstr "移除 {path}"
 
+#: src/components/navigator/FilePanel.tsx
+msgid "Remove from favorites"
+msgstr "从收藏中移除"
+
 #: src/pages/Settings/BandwidthRow.tsx
 msgid "Remove limit"
 msgstr "取消限制"
@@ -6587,7 +6656,9 @@ msgstr "重命名"
 #. Button: renames the items.
 #. The name of an operation in History: a rename in the Commander.
 #. Title of the dialog that renames a file.
+#. Title of the dialog that renames a file.
 #: src/components/navigator/BatchRenameDrawer.tsx
+#: src/components/navigator/FilePanel.tsx
 #: src/components/navigator/useEntryActions.ts
 #: src/pages/History/describe.ts
 msgid "Rename"
@@ -7439,7 +7510,9 @@ msgstr "查看 Rclone UI 和 rclone 运行时记录的内容。"
 msgid "See your transfers with their progress and result."
 msgstr "查看你的传输及其进度和结果。"
 
+#. Button: selects the file or folder.
 #. Button: starts picking templates.
+#: src/components/navigator/FilePanel.tsx
 #: src/pages/Templates/index.tsx
 msgid "Select"
 msgstr "选择"
@@ -7689,8 +7762,10 @@ msgstr "路径中远程存储的设置，仅用于本次运行"
 msgid "share"
 msgstr "共享"
 
+#. Button: copies a public link.
 #. Column: part of the folder’s size.
 #: src/components/navigator/DiskUsageDrawer.tsx
+#: src/components/navigator/FilePanel.tsx
 msgid "Share"
 msgstr "占比"
 
@@ -7857,6 +7932,10 @@ msgstr "大小指文件本身的大小。不包括已挂载的远程存储和其
 #: src/pages/Schedules/status.ts
 msgid "Skipped {date}. The last run was still going."
 msgstr "已跳过 {date} 的运行。上一次运行尚未结束。"
+
+#: src/components/navigator/useEntryActions.ts
+msgid "Some of the selected items could not be deleted."
+msgstr "部分所选项目无法删除。"
 
 #: src/ErrorBoundary.tsx
 msgid "Something went wrong while it was shown. Reloading it usually brings it back, and nothing you saved is lost."
@@ -8758,6 +8837,10 @@ msgstr "无法读取文本"
 msgid "The transfer deleting \"{name}\" is no longer in History."
 msgstr "删除“{name}”的传输已不在历史记录中。"
 
+#: src/components/navigator/useEntryActions.ts
+msgid "The transfer deleting the selection is no longer in History."
+msgstr "删除所选项目的传输已不在历史记录中。"
+
 #: src/components/navigator/BatchRenameDrawer.tsx
 msgid "The transfer lists each rename and how it went."
 msgstr "传输记录列出了每项重命名及其结果。"
@@ -9273,6 +9356,11 @@ msgstr "无法读取"
 #: src/components/unsaved.ts
 msgid "Unsaved changes"
 msgstr "未保存的更改"
+
+#. Button: unselects the file or folder.
+#: src/components/navigator/FilePanel.tsx
+msgid "Unselect"
+msgstr "取消选择"
 
 #: src/pages/Settings/useUpdates.tsx
 msgid "Up to date"

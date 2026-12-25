@@ -525,6 +525,7 @@ export default function FileList({
                                     'group-data-[focus-visible=true]/row:ring-2 group-data-[focus-visible=true]/row:ring-inset group-data-[focus-visible=true]/row:ring-primary'
                                 )}
                                 aria-disabled={entry.folderOnly || undefined}
+                                data-row-key={entry.key}
                                 draggable={entry.draggable}
                                 onDragStart={(e) => latest.current.handleDragStart(entry, e)}
                                 onDragEnd={handleDragEnd}

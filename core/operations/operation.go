@@ -46,6 +46,9 @@ var operationSpecs = map[Operation]operationSpec{
 	OperationDeleteFolder: {recorded: OperationPurge, check: checker(func(a FolderArgs, _ settings) error {
 		return checkFolderDelete(a.Path)
 	}), build: builder(func(a FolderArgs, _ settings, _ Kinds) (Plan, error) { return buildFolderDelete(a.Path) })},
+	OperationDeleteEntries: {recorded: OperationDelete, check: checker(func(a EntriesArgs, _ settings) error {
+		return checkEntries(a.Items)
+	}), build: builder(func(a EntriesArgs, _ settings, _ Kinds) (Plan, error) { return buildEntriesDelete(a.Items) })},
 	OperationCleanup: {check: checker(func(a CleanupArgs, _ settings) error {
 		return checkCleanup(a.Remote)
 	}), build: builder(func(a CleanupArgs, _ settings, _ Kinds) (Plan, error) { return buildCleanup(a.Remote) })},
@@ -89,6 +92,7 @@ func (a DownloadArgs) ends() ([]string, string) { return []string{a.URL}, a.Targ
 func (a SaveArgs) ends() ([]string, string)     { return []string{a.Source}, a.Destination }
 func (a FolderArgs) ends() ([]string, string)   { return []string{a.Path}, "" }
 func (a CleanupArgs) ends() ([]string, string)  { return []string{a.Remote}, "" }
+func (a EntriesArgs) ends() ([]string, string)  { return a.paths(), "" }
 func (a MountArgs) ends() ([]string, string)    { return []string{a.Source}, a.Destination }
 func (a ServeArgs) ends() ([]string, string)    { return []string{a.Source}, "" }
 
@@ -120,3 +124,4 @@ func (a *ServeArgs) groups() *Groups    { return &a.Options }
 func (*RenameArgs) groups() *Groups     { return nil }
 func (*FolderArgs) groups() *Groups     { return nil }
 func (*CleanupArgs) groups() *Groups    { return nil }
+func (*EntriesArgs) groups() *Groups    { return nil }

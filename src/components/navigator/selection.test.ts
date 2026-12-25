@@ -8,6 +8,7 @@ import {
     removeFrom,
     type Selection,
     selectAllOf,
+    selectRange,
 } from './selection'
 
 const sel = (entries: [string, 'file' | 'folder'][]): Selection => new Map(entries)
@@ -78,4 +79,29 @@ test('the toast names the selected folder', () => {
         description:
             '“2024” is selected, so its contents are included already. Unselect it to choose items inside it.',
     })
+})
+
+const listed = ['a', 'b', 'c', 'd'].map((name) => ({ key: `gdrive:${name}`, isDir: name === 'b' }))
+
+test('a range runs from the anchor to the target, in either direction', () => {
+    const down = selectRange(sel([]), listed, 'gdrive:a', 'gdrive:c', [], POSIX)
+    expect([...down.next.keys()].sort()).toEqual(['gdrive:a', 'gdrive:b', 'gdrive:c'])
+    expect(down.next.get('gdrive:b')).toBe('folder')
+    const up = selectRange(sel([]), listed, 'gdrive:d', 'gdrive:c', [], POSIX)
+    expect([...up.next.keys()].sort()).toEqual(['gdrive:c', 'gdrive:d'])
+})
+
+test('a shorter range takes back what the last one added, and nothing else', () => {
+    const before = sel([
+        ['gdrive:elsewhere/x', 'file'],
+        ['gdrive:b', 'folder'],
+    ])
+    const long = selectRange(before, listed, 'gdrive:a', 'gdrive:d', [], POSIX)
+    const short = selectRange(long.next, listed, 'gdrive:a', 'gdrive:a', long.added, POSIX)
+    expect([...short.next.keys()].sort()).toEqual(['gdrive:a', 'gdrive:b', 'gdrive:elsewhere/x'])
+})
+
+test('a range with an anchor that is not listed is the target alone', () => {
+    const range = selectRange(sel([]), listed, 'gdrive:gone/z', 'gdrive:c', [], POSIX)
+    expect([...range.next.keys()]).toEqual(['gdrive:c'])
 })

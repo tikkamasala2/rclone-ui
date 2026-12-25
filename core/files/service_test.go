@@ -496,3 +496,28 @@ func (s *Service) write(ctx context.Context, path string, content []byte) error 
 	s.changed([]string{path}, nil)
 	return nil
 }
+
+func TestBatchDelete(t *testing.T) {
+	ctx := context.Background()
+	st := &started{}
+	s := New(bus.New(), &recorder{}, st)
+	var refused *errs.FieldError
+	for _, items := range [][]Item{
+		nil,
+		make([]Item, batchMax+1),
+		{{Path: "/tmp/ok"}, {Path: "mem:", IsDir: true}},
+		{{Path: "/tmp/ok"}, {Path: "mem:a/..", IsDir: true}},
+	} {
+		if _, err := s.BatchDelete(ctx, items); !errors.As(err, &refused) || refused.Field != "items" {
+			t.Errorf("%d items: %v", len(items), err)
+		}
+	}
+	if len(st.ops) != 0 {
+		t.Fatalf("started %v", st.ops)
+	}
+	got, err := s.BatchDelete(ctx, []Item{{Path: "mem:d", IsDir: true}, {Path: "mem:f"}})
+	if err != nil || got.ID != "t1" || st.ops[0] != rcops.OperationDeleteEntries ||
+		!slices.Equal(st.forms[0].DeleteEntries.Items, []rcops.Entry{{Path: "mem:d", IsDir: true}, {Path: "mem:f"}}) {
+		t.Errorf("%+v %v %+v", got, err, st.forms)
+	}
+}

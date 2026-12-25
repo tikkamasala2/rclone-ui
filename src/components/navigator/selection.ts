@@ -61,3 +61,28 @@ export function alreadySelected(folder: string, host: Host = currentHost()) {
         description: t`“${name}” is selected, so its contents are included already. Unselect it to choose items inside it.`,
     }
 }
+
+/**
+ * Selects the listed items from the anchor to the target, both included. `previous` holds what
+ * the last range from the same anchor added, which is taken back first, so that a range can
+ * shrink. Without a listed anchor, the target alone is the range.
+ */
+export function selectRange(
+    selection: Selection,
+    items: readonly Item[],
+    anchor: string | null,
+    target: string,
+    previous: readonly string[] = [],
+    host: Host = currentHost()
+): { next: Selection; added: string[]; holder: string | undefined } {
+    const end = items.findIndex((item) => item.key === target)
+    if (end < 0) return { next: selection, added: [...previous], holder: undefined }
+    const from = items.findIndex((item) => item.key === anchor)
+    const start = from < 0 ? end : from
+    const range = items.slice(Math.min(start, end), Math.max(start, end) + 1)
+    const kept = new Map(selection)
+    for (const key of previous) kept.delete(key)
+    const { next, holder } = selectAllOf(kept, range, host)
+    const added = range.map((item) => item.key).filter((key) => next.has(key) && !kept.has(key))
+    return { next, added, holder }
+}

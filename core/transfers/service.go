@@ -246,8 +246,9 @@ func (s *Service) Start(ctx context.Context, r Spec) (Started, error) {
 		plan: plan, rec: rec, stats: stats, job: job, ranOut: ranOut,
 		owner: owner, watcher: owner != nil && rw.origin.Kind == OriginWatcher,
 		ended: make(chan struct{}), launched: make(chan struct{}),
-		quiet: r.Form.Operation == operations.OperationRename || r.Form.Operation == operations.OperationDeleteFolder,
-		prev:  map[fileKey]int64{},
+		quiet: r.Form.Operation == operations.OperationRename || r.Form.Operation == operations.OperationDeleteFolder ||
+			r.Form.Operation == operations.OperationDeleteEntries,
+		prev: map[fileKey]int64{},
 	}
 	defer close(rn.launched)
 	s.mu.Lock()

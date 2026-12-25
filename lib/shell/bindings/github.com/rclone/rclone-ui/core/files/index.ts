@@ -7,6 +7,7 @@ export {
 };
 
 export {
+    DeleteItem,
     RenameItem,
     RenameResult
 } from "./models.js";

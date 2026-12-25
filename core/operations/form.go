@@ -27,6 +27,9 @@ const (
 	OperationRename Operation = "rename"
 	// OperationDeleteFolder is a folder's deletion in the Commander, recorded as a purge.
 	OperationDeleteFolder Operation = "delete-folder"
+	// OperationDeleteEntries is the deletion of a selection of files and folders in the
+	// Commander, recorded as a delete.
+	OperationDeleteEntries Operation = "delete-entries"
 	// OperationCleanup empties a remote's trash, from the launcher.
 	OperationCleanup Operation = "cleanup"
 	// OperationMount and OperationServe run as children of their own. A form of theirs is only
@@ -38,18 +41,19 @@ const (
 // Form is an operation and its arguments. Only the field of the operation is set, or none for
 // an operation's empty form.
 type Form struct {
-	Operation    Operation     `json:"operation"`
-	Copy         *CopyArgs     `json:"copy,omitempty"`
-	Move         *MoveArgs     `json:"move,omitempty"`
-	Sync         *SyncArgs     `json:"sync,omitempty"`
-	Bisync       *BisyncArgs   `json:"bisync,omitempty"`
-	Delete       *DeleteArgs   `json:"delete,omitempty"`
-	Purge        *PurgeArgs    `json:"purge,omitempty"`
-	Download     *DownloadArgs `json:"download,omitempty"`
-	Save         *SaveArgs     `json:"save,omitempty"`
-	Rename       *RenameArgs   `json:"rename,omitempty"`
-	DeleteFolder *FolderArgs   `json:"deleteFolder,omitempty"`
-	Cleanup      *CleanupArgs  `json:"cleanup,omitempty"`
+	Operation     Operation     `json:"operation"`
+	Copy          *CopyArgs     `json:"copy,omitempty"`
+	Move          *MoveArgs     `json:"move,omitempty"`
+	Sync          *SyncArgs     `json:"sync,omitempty"`
+	Bisync        *BisyncArgs   `json:"bisync,omitempty"`
+	Delete        *DeleteArgs   `json:"delete,omitempty"`
+	Purge         *PurgeArgs    `json:"purge,omitempty"`
+	Download      *DownloadArgs `json:"download,omitempty"`
+	Save          *SaveArgs     `json:"save,omitempty"`
+	Rename        *RenameArgs   `json:"rename,omitempty"`
+	DeleteFolder  *FolderArgs   `json:"deleteFolder,omitempty"`
+	Cleanup       *CleanupArgs  `json:"cleanup,omitempty"`
+	DeleteEntries *EntriesArgs  `json:"deleteEntries,omitempty"`
 	// Mount and Serve are only read from a preset. BuildPlan refuses them.
 	Mount *MountArgs `json:"mount,omitempty"`
 	Serve *ServeArgs `json:"serve,omitempty"`
@@ -112,6 +116,7 @@ var slots = []struct {
 	{OperationRename, slotOf(func(f *Form) **RenameArgs { return &f.Rename })},
 	{OperationDeleteFolder, slotOf(func(f *Form) **FolderArgs { return &f.DeleteFolder })},
 	{OperationCleanup, slotOf(func(f *Form) **CleanupArgs { return &f.Cleanup })},
+	{OperationDeleteEntries, slotOf(func(f *Form) **EntriesArgs { return &f.DeleteEntries })},
 	{OperationMount, slotOf(func(f *Form) **MountArgs { return &f.Mount })},
 	{OperationServe, slotOf(func(f *Form) **ServeArgs { return &f.Serve })},
 }
@@ -242,6 +247,10 @@ func (a SaveArgs) Form() Form { return Form{Operation: OperationSave, Save: &a} 
 func (a RenameArgs) Form() Form { return Form{Operation: OperationRename, Rename: &a} }
 
 func (a FolderArgs) Form() Form { return Form{Operation: OperationDeleteFolder, DeleteFolder: &a} }
+
+func (a EntriesArgs) Form() Form {
+	return Form{Operation: OperationDeleteEntries, DeleteEntries: &a}
+}
 
 func (a CleanupArgs) Form() Form { return Form{Operation: OperationCleanup, Cleanup: &a} }
 

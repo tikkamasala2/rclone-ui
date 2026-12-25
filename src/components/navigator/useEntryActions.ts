@@ -1,9 +1,10 @@
-import { t } from '@lingui/core/macro'
-import { useCallback } from 'react'
+import { plural, t } from '@lingui/core/macro'
+import { useCallback, useRef } from 'react'
 import { reportError } from '../../../lib/errors'
+import { compareText } from '../../../lib/format'
 import { ask, message, openWindow, prompt } from '../../../lib/shell'
-import { deleteEntry, ELSEWHERE, onTransferEnd, renameEntry } from './fsActions'
-import type { Entry } from './types'
+import { batchDelete, deleteEntry, ELSEWHERE, onTransferEnd, renameEntry } from './fsActions'
+import type { Entry, SelectItem } from './types'
 
 type Action = 'rename' | 'delete'
 
@@ -36,10 +37,10 @@ function endMessage(action: Action, state: string, name: string): string {
     }
 }
 
-function reportUnlessCompleted(transferId: string, action: Action, entry: Entry) {
+function reportUnlessCompleted(transferId: string, textOf: (state: string) => string) {
     onTransferEnd(transferId, async (state) => {
         if (state === 'completed') return
-        const text = endMessage(action, state, entry.name)
+        const text = textOf(state)
         if (state === ELSEWHERE) {
             await message(text, { kind: 'warning' })
             return
@@ -82,7 +83,10 @@ export default function useEntryActions(
                 })
                 afterChange?.(entry)
                 if (flash.transferId && onTransfer) onTransfer(flash.transferId, entry)
-                else if (flash.transferId) reportUnlessCompleted(flash.transferId, 'rename', entry)
+                else if (flash.transferId)
+                    reportUnlessCompleted(flash.transferId, (state) =>
+                        endMessage('rename', state, entry.name)
+                    )
             } catch (error) {
                 await reportError(error, {
                     title: t`Error`,
@@ -116,7 +120,10 @@ export default function useEntryActions(
                 const flash = await deleteEntry(entry.fullPath, entry.isDir)
                 afterChange?.(entry)
                 if (flash.transferId && onTransfer) onTransfer(flash.transferId, entry)
-                else if (flash.transferId) reportUnlessCompleted(flash.transferId, 'delete', entry)
+                else if (flash.transferId)
+                    reportUnlessCompleted(flash.transferId, (state) =>
+                        endMessage('delete', state, entry.name)
+                    )
             } catch (error) {
                 await reportError(error, {
                     title: t`Error`,
@@ -128,4 +135,94 @@ export default function useEntryActions(
     )
 
     return { rename, remove }
+}
+
+function selectionEndMessage(state: string): string {
+    switch (state) {
+        case ELSEWHERE:
+            return t`The transfer deleting the selection is no longer in History.`
+        case 'failed':
+            return t`Some of the selected items could not be deleted.`
+        case 'stopped':
+            return t`Deleting the selected items was stopped.`
+        case 'interrupted':
+            return t`Deleting the selected items was interrupted.`
+        default:
+            return t`Deleting the selected items did not complete.`
+    }
+}
+
+/** What the confirmation lists: every item by its full path, folders first. */
+export function deletionList(items: readonly SelectItem[]): string {
+    const sorted = [...items].sort(
+        (a, b) =>
+            Number(b.type === 'folder') - Number(a.type === 'folder') || compareText(a.path, b.path)
+    )
+    return sorted
+        .map(({ path, type }) =>
+            type === 'folder'
+                ? t({
+                      message: `${path} (folder, with everything in it)`,
+                      comment: 'A line in the list of what is about to be deleted.',
+                  })
+                : path
+        )
+        .join('\n')
+}
+
+/**
+ * Deletes a selection after one confirmation. A single item is deleted as its row would delete
+ * it, and several by one transfer.
+ */
+export function useDeleteSelection({
+    afterDelete,
+    onTransfer,
+}: {
+    afterDelete: (paths: string[]) => void
+    onTransfer: (transferId: string) => void
+}) {
+    const busy = useRef(false)
+    return useCallback(
+        async (items: SelectItem[]) => {
+            if (busy.current || items.length === 0) return
+            busy.current = true
+            try {
+                const count = items.length
+                const question = plural(count, {
+                    one: 'Are you sure you want to permanently delete # item?',
+                    other: 'Are you sure you want to permanently delete these # items?',
+                })
+                const confirmed = await ask(`${question}\n\n${deletionList(items)}`, {
+                    title: plural(count, { one: 'Delete # item', other: 'Delete # items' }),
+                    kind: 'warning',
+                    destructive: true,
+                    okLabel: t({
+                        message: 'Delete',
+                        comment: 'Button: deletes the file or folder.',
+                    }),
+                })
+                if (!confirmed) return
+
+                let id: string | undefined
+                if (count === 1) {
+                    const [item] = items
+                    id = (await deleteEntry(item.path, item.type === 'folder')).transferId
+                } else {
+                    id = await batchDelete(
+                        items.map((item) => ({ path: item.path, isDir: item.type === 'folder' }))
+                    )
+                }
+                afterDelete(items.map((item) => item.path))
+                if (id) {
+                    onTransfer(id)
+                    reportUnlessCompleted(id, selectionEndMessage)
+                }
+            } catch (error) {
+                await reportError(error, { title: t`Error`, fallback: t`Delete failed` })
+            } finally {
+                busy.current = false
+            }
+        },
+        [afterDelete, onTransfer]
+    )
 }

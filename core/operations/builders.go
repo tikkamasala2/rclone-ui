@@ -622,6 +622,51 @@ func buildFolderDelete(p string) (Plan, error) {
 	return Plan{V: PlanVersion, Steps: []Step{{Op: OpPurge, Src: at.Root(), SrcRemote: at.Rel}}}, nil
 }
 
+func checkEntries(items []Entry) error {
+	if len(items) == 0 {
+		return errs.New("Please select a source path")
+	}
+	for _, it := range items {
+		if err := checkPaths(it.Path); err != nil {
+			return err
+		}
+		switch _, leaf := path.Split(split(it.Path).Rel); leaf {
+		case "", ".", "..":
+			return errs.Errorf("%s is the root of a remote. Choose the folders inside it.", it.Path)
+		}
+	}
+	return nil
+}
+
+// buildEntriesDelete deletes each file, and each folder with everything in it. It takes what
+// each entry is from the listing instead of asking the remote: a purge of a path that became a
+// file, or a delete of a file that became a folder, fails without deleting anything. No options
+// or filters apply, so that nothing in a selected folder is kept.
+func buildEntriesDelete(items []Entry) (Plan, error) {
+	var folders []location.Fs
+	for _, it := range items {
+		if it.IsDir {
+			folders = append(folders, split(it.Path))
+		}
+	}
+	var steps []Step
+	handled := map[Entry]bool{}
+	for _, it := range items {
+		src := split(it.Path)
+		key := Entry{Path: sourceKey(src), IsDir: it.IsDir}
+		if handled[key] || isInsideAFolderSource(src, folders) {
+			continue
+		}
+		handled[key] = true
+		op := OpDeleteFile
+		if it.IsDir {
+			op = OpPurge
+		}
+		steps = append(steps, Step{Op: op, Src: src.Root(), SrcRemote: src.Rel})
+	}
+	return Plan{V: PlanVersion, Steps: steps}, nil
+}
+
 func checkCleanup(remote string) error {
 	if strings.TrimSpace(remote) == "" {
 		return errs.New("Please choose a remote to clean up")

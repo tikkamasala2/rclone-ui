@@ -18,6 +18,33 @@ type FolderArgs struct {
 	Path string `json:"path"`
 }
 
+// EntriesArgs holds the deletion of a selection of files and folders from the Browser.
+type EntriesArgs struct {
+	Items []Entry `json:"items"`
+}
+
+// Entry is one file or folder that the Browser listed.
+type Entry struct {
+	Path  string `json:"path"`
+	IsDir bool   `json:"isDir"`
+}
+
+func (a EntriesArgs) paths() []string {
+	paths := make([]string, len(a.Items))
+	for i, it := range a.Items {
+		paths[i] = it.Path
+	}
+	return paths
+}
+
+func (a *EntriesArgs) pathFields() []*string {
+	out := make([]*string, len(a.Items))
+	for i := range a.Items {
+		out[i] = &a.Items[i].Path
+	}
+	return out
+}
+
 // CleanupArgs holds the launcher's Cleanup action, which empties a remote's trash and removes
 // old file versions.
 type CleanupArgs struct {

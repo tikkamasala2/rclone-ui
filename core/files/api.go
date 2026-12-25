@@ -49,6 +49,22 @@ func (a *API) Delete(ctx context.Context, path string, isDir bool) (transfers.St
 	return late.Call(ctx, a.s, func(s *Service) (transfers.Started, error) { return s.Delete(ctx, path, isDir) })
 }
 
+type DeleteItem struct {
+	Path  string `json:"path"`
+	IsDir bool   `json:"isDir"`
+}
+
+// BatchDelete starts one recorded transfer that deletes several files and folders, and returns it.
+func (a *API) BatchDelete(ctx context.Context, items []DeleteItem) (transfers.Started, error) {
+	return late.Call(ctx, a.s, func(s *Service) (transfers.Started, error) {
+		in := make([]Item, len(items))
+		for i, it := range items {
+			in[i] = Item{Path: it.Path, IsDir: it.IsDir}
+		}
+		return s.BatchDelete(ctx, in)
+	})
+}
+
 // BatchRename starts one recorded transfer that renames several entries, and returns it.
 func (a *API) BatchRename(ctx context.Context, items []RenameItem) (transfers.Started, error) {
 	return late.Call(ctx, a.s, func(s *Service) (transfers.Started, error) {

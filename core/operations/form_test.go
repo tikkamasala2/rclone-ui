@@ -21,6 +21,7 @@ func TestFormRoundTrip(t *testing.T) {
 		{OperationRename, `{"items":[{"path":"a:d/old","isDir":true,"newName":"new"}]}`},
 		{OperationDeleteFolder, `{"path":"/srv/old"}`},
 		{OperationCleanup, `{"remote":"gdrive:"}`},
+		{OperationDeleteEntries, `{"items":[{"path":"a:d/x","isDir":true},{"path":"a:y","isDir":false}]}`},
 		{OperationMount, `{"source":"a:x","destination":"/mnt/x","options":{"mount":{"allow_other":true},"vfs":{"vfs_cache_mode":"full"}}}`},
 		{OperationServe, `{"type":"http","source":"a:x","addr":"127.0.0.1:0","options":{"serve":{"user":"me"}}}`},
 	} {

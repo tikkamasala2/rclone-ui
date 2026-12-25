@@ -5,6 +5,31 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "@wailsio/runtime";
 
+export class DeleteItem {
+    "path": string;
+    "isDir": boolean;
+
+    /** Creates a new DeleteItem instance. */
+    constructor($$source: Partial<DeleteItem> = {}) {
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("isDir" in $$source)) {
+            this["isDir"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DeleteItem instance from a string or object.
+     */
+    static createFrom($$source: any = {}): DeleteItem {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new DeleteItem($$parsedSource as Partial<DeleteItem>);
+    }
+}
+
 export class RenameItem {
     "path": string;
     "isDir": boolean;

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
 import { coreError, reportError } from '../../../lib/errors'
 import { formOf } from '../../../lib/operations'
-import { clipboard, dataDir, openWindow, platform, save } from '../../../lib/shell'
+import { clipboard, dataDir, message, open, openWindow, platform, save } from '../../../lib/shell'
 import { track } from '../../../lib/telemetry'
 import { startTransfer } from '../../../lib/transfers'
 import {
@@ -18,9 +18,12 @@ import {
     type PanelLocation,
     publicLink,
     type UsageItem,
+    useDeleteSelection,
     useDiskUsage,
     useEntryActions,
 } from '../../components/navigator'
+import { landsOnItself } from '../../components/navigator/drops'
+import { isDeleteKey, keyIsTaken } from '../../components/navigator/keys'
 import { usePeekKey } from '../../components/navigator/peek'
 import type { Entry, SelectItem, Sort } from '../../components/navigator/types'
 import { BY_NAME, panelFolder, placeOf } from '../../components/navigator/utils'
@@ -301,6 +304,30 @@ export default function Commander() {
         }
     }, [])
 
+    const deleteMany = useDeleteSelection({ afterDelete: deselect, onTransfer: handleJobStarted })
+    const handleCopySelection = useCallback(async (items: SelectItem[]) => {
+        const destination = await open({ directory: true })
+        if (!destination) return
+        if (landsOnItself(items, destination)) {
+            await message(t`Items can’t be dropped onto themselves`, { kind: 'warning' })
+            return
+        }
+        setDropOperation({ items, destination })
+    }, [])
+    const handleRenameSelection = useCallback((items: SelectItem[]) => {
+        setBatchRenameItems(items)
+        setBatchRenameOpen(true)
+        track('batch_rename_opened', { items: items.length })
+    }, [])
+    const selectionActions = useMemo(
+        () => ({
+            onDelete: deleteMany,
+            onCopy: handleCopySelection,
+            onBatchRename: handleRenameSelection,
+        }),
+        [deleteMany, handleCopySelection, handleRenameSelection]
+    )
+
     const [active, setActive] = useState<Side>('left')
 
     const diskUsage = useDiskUsage()
@@ -376,6 +403,12 @@ export default function Commander() {
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
+            if (isDeleteKey(e, platform() === 'macos')) {
+                if (keyIsTaken(e.target)) return
+                e.preventDefault()
+                ;(active === 'left' ? leftPanelRef : rightPanelRef).current?.deleteSelection()
+                return
+            }
             if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return
             if (e.key === 'r') {
                 e.preventDefault()
@@ -423,6 +456,7 @@ export default function Commander() {
                     onShare={handleShare}
                     onRename={handleRename}
                     onDelete={handleDelete}
+                    selectionActions={selectionActions}
                     onMount={from !== null && onRemote ? () => handleMount(from) : undefined}
                     onDiskUsage={from === null ? undefined : () => handleOpenDiskUsage(side)}
                     allowedKeys={['REMOTES', 'LOCAL_FS', 'LOCAL_FS_EXTRA', 'FAVORITES']}

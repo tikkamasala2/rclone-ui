@@ -8,6 +8,8 @@ export {
     CopyArgs,
     DeleteArgs,
     DownloadArgs,
+    EntriesArgs,
+    Entry,
     FolderArgs,
     Form,
     Groups,

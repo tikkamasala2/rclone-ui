@@ -838,6 +838,10 @@ msgstr[0] "No se pudo sincronizar al menos %d archivo con %s"
 msgstr[1] "No se pudieron sincronizar al menos %d archivos con %s"
 
 #: core/files/service.go
+msgid "At most %d items can be deleted at once."
+msgstr "Puedes eliminar como máximo %d elementos a la vez."
+
+#: core/files/service.go
 msgid "At most %d items can be renamed at once."
 msgstr "Puedes renombrar como máximo %d elementos a la vez."
 
@@ -1822,6 +1826,10 @@ msgstr "No hubo actividad durante demasiado tiempo, así que la sesión se detuv
 #: app/launcher/launcher.go
 msgid "Nothing is running."
 msgstr "No hay nada en curso."
+
+#: core/files/service.go
+msgid "Nothing to delete."
+msgstr "No hay nada que eliminar."
 
 #: core/operations/builders.go
 msgid "Nothing to rename"

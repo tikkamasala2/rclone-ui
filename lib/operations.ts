@@ -4,12 +4,14 @@ export type OperationName = Exclude<`${Operations.Operation}`, ''>
 
 export type OperationSubset<T extends OperationName> = T
 
-type FieldOf<O extends OperationName> = O extends 'delete-folder' ? 'deleteFolder' : O
+type FieldOf<O extends OperationName> = O extends `delete-${infer Of}`
+    ? `delete${Capitalize<Of>}`
+    : O
 
 export type ArgsOf<O extends OperationName> = NonNullable<Operations.Form[FieldOf<O>]>
 
 function fieldOf<O extends OperationName>(operation: O): FieldOf<O> {
-    return (operation === 'delete-folder' ? 'deleteFolder' : operation) as FieldOf<O>
+    return operation.replace(/-(.)/, (_, c: string) => c.toUpperCase()) as FieldOf<O>
 }
 
 export function operationOf(operation: OperationName): Operations.Operation {

@@ -38,4 +38,6 @@ export type FilePanelHandle = {
     navigateUp: () => void
     focusSearch: () => void
     openPath: (path: string) => void
+    /** Asks to delete what is selected, on a panel that takes selection actions. */
+    deleteSelection: () => void
 }

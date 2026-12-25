@@ -805,6 +805,10 @@ msgid_plural "At least %d files couldn't be synced to %s"
 msgstr[0] "至少 %d 个文件无法同步到 %s"
 
 #: core/files/service.go
+msgid "At most %d items can be deleted at once."
+msgstr "一次最多只能删除 %d 项。"
+
+#: core/files/service.go
 msgid "At most %d items can be renamed at once."
 msgstr "一次最多只能重命名 %d 项。"
 
@@ -1789,6 +1793,10 @@ msgstr "长时间没有操作，会话已停止。"
 #: app/launcher/launcher.go
 msgid "Nothing is running."
 msgstr "没有正在运行的内容。"
+
+#: core/files/service.go
+msgid "Nothing to delete."
+msgstr "没有要删除的内容。"
 
 #: core/operations/builders.go
 msgid "Nothing to rename"

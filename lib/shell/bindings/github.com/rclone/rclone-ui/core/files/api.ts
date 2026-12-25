@@ -14,6 +14,15 @@ import * as transfers$0 from "../transfers/models.js";
 import * as $models from "./models.js";
 
 /**
+ * BatchDelete starts one recorded transfer that deletes several files and folders, and returns it.
+ */
+export function BatchDelete(items: $models.DeleteItem[]): $CancellablePromise<transfers$0.Started> {
+    return $Call.ByID(2963811843, items).then(($result: any) => {
+        return $$createType0($result);
+    });
+}
+
+/**
  * BatchRename starts one recorded transfer that renames several entries, and returns it.
  */
 export function BatchRename(items: $models.RenameItem[]): $CancellablePromise<transfers$0.Started> {

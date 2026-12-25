@@ -164,3 +164,36 @@ func TestNewerTransferIsHistory(t *testing.T) {
 		t.Errorf("retry: %v", err)
 	}
 }
+
+func TestDeleteEntriesIsOneDelete(t *testing.T) {
+	f := newFixture(t)
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "folder", "sub", "in.txt"), 2)
+	writeFile(t, filepath.Join(dir, "a.txt"), 2)
+	writeFile(t, filepath.Join(dir, "keep.txt"), 2)
+	args := operations.EntriesArgs{Items: []operations.Entry{
+		{Path: filepath.Join(dir, "folder"), IsDir: true},
+		{Path: filepath.Join(dir, "a.txt")},
+		{Path: filepath.Join(dir, "gone.txt")},
+	}}
+	started, err := f.s.Start(f.ctx, Spec{Form: formOf(t, operations.OperationDeleteEntries, args), Origin: Origin{Kind: OriginCommander}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := f.wait(started.ID)
+	if tr.Operation != "delete" || tr.State != StateFailed || tr.Error != "1 of 3 operations failed" || len(tr.Sources) != 3 {
+		t.Fatalf("delete %+v", tr)
+	}
+	left, err := os.ReadDir(dir)
+	if err != nil || len(left) != 1 || left[0].Name() != "keep.txt" {
+		t.Errorf("left %v %v", left, err)
+	}
+	f.settled()
+	if got := f.toasts(); len(got) != 0 {
+		t.Errorf("it showed %+v on the desktop", got)
+	}
+	r, err := f.s.Retryable(context.Background(), started.ID)
+	if err != nil || len(r.Items) != 1 || !strings.HasSuffix(r.Items[0].Label, "/gone.txt") {
+		t.Errorf("retryable %+v %v", r, err)
+	}
+}

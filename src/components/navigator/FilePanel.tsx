@@ -5,12 +5,18 @@ import {
     AngleDownSmall as AngleDownSmallIcon,
     AngleUpSmall as AngleUpSmallIcon,
     ChartPieSimple as ChartPieSimpleIcon,
+    Check as CheckIcon,
+    DownloadBracket as DownloadBracketIcon,
     FolderArrowDown as FolderArrowDownIcon,
     Folder as FolderIcon,
     FolderPlus as FolderPlusIcon,
     HardDrive as HardDriveIcon,
+    Pen as PenIcon,
+    ArrowRotateRight as RefreshIcon,
     Search as SearchIcon,
+    Share as ShareIcon,
     Star as StarIcon,
+    Trash as TrashIcon,
     XmarkCircle as XmarkCircleIcon,
 } from '@zappicon/react'
 import {
@@ -18,6 +24,7 @@ import {
     forwardRef,
     type DragEvent as ReactDragEvent,
     type KeyboardEvent as ReactKeyboardEvent,
+    type MouseEvent as ReactMouseEvent,
     type ReactNode,
     type PointerEvent as ReactPointerEvent,
     startTransition,
@@ -32,13 +39,14 @@ import { reportError } from '../../../lib/errors'
 import { formatBytes } from '../../../lib/format'
 import { baseName, configNameOf } from '../../../lib/paths'
 import { hasFeature, useFsInfo, useRemoteHealth } from '../../../lib/remotes'
-import { macosMajor } from '../../../lib/shell'
+import { macosMajor, platform } from '../../../lib/shell'
 import { IconTile } from '../look/IconTile'
 import { SURFACE } from '../look/Panel'
 import { StatusDot } from '../look/Status'
 import { ToneProgress } from '../look/ToneProgress'
 import { TIP } from '../look/tip'
 import { landsOnItself } from './drops'
+import FileContextMenu, { type MenuAction, type OpenMenu } from './FileContextMenu'
 import FileList, { type EmptyListing, ROW_GRID, ROWS_MIN_WIDTH } from './FileList'
 import { useToggleFavorite } from './favorites'
 import { NOTCH } from './notch'
@@ -62,6 +70,13 @@ export interface PanelRestore {
     sort: Sort
     selection: SelectItem[]
     scrollTop: number
+}
+
+/** What a panel can do with several items at once. */
+export interface SelectionActions {
+    onDelete: (items: SelectItem[]) => void
+    onCopy?: (items: SelectItem[]) => void
+    onBatchRename?: (items: SelectItem[]) => void
 }
 
 export interface PanelKeys {
@@ -177,6 +192,8 @@ const FilePanel = forwardRef<
         onShare?: (item: Entry) => void
         onRename?: (item: Entry) => void
         onDelete?: (item: Entry) => void
+        /** Turns on the context menu, shift and ⌘ click, and deleting the selection. */
+        selectionActions?: SelectionActions
         onMount?: () => void
         onDiskUsage?: () => void
         allowedKeys?: AllowedKey[]
@@ -206,6 +223,7 @@ const FilePanel = forwardRef<
         onShare,
         onRename,
         onDelete,
+        selectionActions,
         onMount,
         onDiskUsage,
         allowedKeys = ['REMOTES', 'LOCAL_FS', 'LOCAL_FS_EXTRA'],
@@ -332,6 +350,11 @@ const FilePanel = forwardRef<
         }
     }, [nav.selectedRemote, nav.cwd, onNavigate])
 
+    const deleteSelection = useCallback(() => {
+        if (isFavorites || nav.selectedPaths.size === 0) return
+        selectionActions?.onDelete(nav.getSelection())
+    }, [isFavorites, nav.selectedPaths, nav.getSelection, selectionActions])
+
     useImperativeHandle(
         ref,
         () => ({
@@ -349,8 +372,9 @@ const FilePanel = forwardRef<
             },
             focusSearch: () => searchRef.current?.focus(),
             openPath: nav.navigateTo,
+            deleteSelection,
         }),
-        [nav]
+        [nav, deleteSelection]
     )
 
     const toggleFavorite = useToggleFavorite()
@@ -437,6 +461,235 @@ const FilePanel = forwardRef<
     const handlePreviewClick = useCallback((entry: Entry) => {
         if (!entry.isDir) setPreviewItem(entry)
     }, [])
+
+    const rowAt = (target: EventTarget): Entry | undefined => {
+        const element = target as Element
+        const row =
+            element.closest('[data-row-key]') ??
+            element.closest('li')?.querySelector('[data-row-key]')
+        const key = row?.getAttribute('data-row-key')
+        return nav.visibleItems.find((item) => item.key === key)
+    }
+
+    // The row a shift click runs from, and what the last shift click from it added.
+    const range = useRef<{ anchor: string | null; added: string[] }>({ anchor: null, added: [] })
+    const anchorAt = (key: string) => {
+        range.current = { anchor: key, added: [] }
+    }
+
+    // A modified click selects, and must not reach the list, which would open the row. These run
+    // in the capture phase, before the rows' own handlers.
+    const modifiedClick = (e: ReactMouseEvent) => {
+        if (!selectionActions || (e.target as Element).closest('button')) return null
+        const entry = rowAt(e.target)
+        if (!entry) return null
+        const mac = platform() === 'macos'
+        return {
+            entry,
+            ranges: e.shiftKey,
+            toggles: mac ? e.metaKey : e.ctrlKey,
+            // ctrl click is macOS's right click.
+            menus: mac && e.ctrlKey,
+        }
+    }
+    const handleRowPointer = (e: ReactMouseEvent) => {
+        const click = modifiedClick(e)
+        if (click && (click.toggles || click.ranges || click.menus)) e.stopPropagation()
+    }
+    const handleRowClick = (e: ReactMouseEvent) => {
+        const click = modifiedClick(e)
+        if (!click) return
+        const { entry, toggles, menus, ranges } = click
+        if (ranges || toggles || menus) {
+            e.preventDefault()
+            e.stopPropagation()
+        }
+        if (ranges) {
+            const { anchor, added } = range.current
+            range.current = {
+                anchor: anchor ?? entry.key,
+                added: nav.selectBetween(anchor, entry.key, added),
+            }
+            return
+        }
+        if (menus) return
+        if (toggles) nav.handleToggleSelect(entry)
+        anchorAt(entry.key)
+    }
+
+    const [menu, setMenu] = useState<OpenMenu | null>(null)
+    const closeMenu = useCallback(() => setMenu(null), [])
+
+    const panelActions = (): MenuAction[] => {
+        const actions: MenuAction[] = []
+        if (canCreateFolder) {
+            actions.push({
+                key: 'new-folder',
+                label: t`New folder`,
+                icon: FolderPlusIcon,
+                onPress: createFolder,
+            })
+        }
+        if (nav.selectedRemote) {
+            actions.push({
+                key: 'refresh',
+                label: t({ message: 'Refresh', comment: 'Button: lists the folder again.' }),
+                icon: RefreshIcon,
+                onPress: nav.refresh,
+            })
+        }
+        return actions
+    }
+
+    const clearAction: MenuAction = {
+        key: 'clear',
+        label: t`Clear selection`,
+        icon: XmarkCircleIcon,
+        onPress: nav.clearSelection,
+    }
+
+    const selectionMenu = (actions: SelectionActions): Pick<OpenMenu, 'title' | 'sections'> => {
+        const items = nav.getSelection()
+        const count = items.length
+        const own: MenuAction[] = []
+        const { onCopy, onBatchRename, onDelete: deleteAll } = actions
+        if (onCopy) {
+            own.push({
+                key: 'copy',
+                label: t`Copy or move to folder…`,
+                icon: DownloadBracketIcon,
+                onPress: () => onCopy(items),
+            })
+        }
+        if (!isFavorites) {
+            if (onBatchRename) {
+                own.push({
+                    key: 'batch-rename',
+                    label: t`Batch rename…`,
+                    icon: PenIcon,
+                    onPress: () => onBatchRename(items),
+                })
+            }
+            own.push({
+                key: 'delete',
+                label: plural(count, { one: 'Delete # item…', other: 'Delete # items…' }),
+                icon: TrashIcon,
+                danger: true,
+                onPress: () => deleteAll(items),
+            })
+        }
+        return {
+            title: plural(count, { one: '# selected', other: '# selected' }),
+            sections: [own, [clearAction], panelActions()],
+        }
+    }
+
+    const entryMenu = (entry: Entry): Pick<OpenMenu, 'title' | 'sections'> => {
+        const own: MenuAction[] = [
+            {
+                key: 'open',
+                label: t({ message: 'Open', comment: 'Button: opens the file or folder.' }),
+                icon: entry.isDir ? FolderIcon : SearchIcon,
+                onPress: () =>
+                    entry.isDir ? nav.handleNavigate(entry) : handlePreviewClick(entry),
+            },
+        ]
+        if (!isFavorites && onDownload) {
+            own.push({
+                key: 'download',
+                label: t({ message: 'Download', comment: 'Button: saves to this computer.' }),
+                icon: DownloadBracketIcon,
+                onPress: () => onDownload(entry),
+            })
+        }
+        if (canShare && onShare) {
+            own.push({
+                key: 'share',
+                label: t({ message: 'Share', comment: 'Button: copies a public link.' }),
+                icon: ShareIcon,
+                onPress: () => onShare(entry),
+            })
+        }
+        if (entry.isDir) {
+            const favorited = nav.virtualizedItems.some(
+                (item) => !('padding' in item) && item.key === entry.key && item.isFavorited
+            )
+            own.push({
+                key: 'favorite',
+                label: favorited ? t`Remove from favorites` : t`Add to favorites`,
+                icon: StarIcon,
+                onPress: () => handleToggleFavorite(entry, favorited),
+            })
+        }
+        own.push({
+            key: 'select',
+            label: nav.selectedPaths.has(entry.key)
+                ? t({ message: 'Unselect', comment: 'Button: unselects the file or folder.' })
+                : t({ message: 'Select', comment: 'Button: selects the file or folder.' }),
+            icon: CheckIcon,
+            onPress: () => {
+                anchorAt(entry.key)
+                nav.handleToggleSelect(entry)
+            },
+        })
+        const changes: MenuAction[] = []
+        if (!isFavorites && onRename) {
+            changes.push({
+                key: 'rename',
+                label: t({
+                    message: 'Rename',
+                    comment: 'Title of the dialog that renames a file.',
+                }),
+                icon: PenIcon,
+                onPress: () => onRename(entry),
+            })
+        }
+        if (!isFavorites && onDelete) {
+            changes.push({
+                key: 'delete',
+                label: t({ message: 'Delete', comment: 'Button: deletes the file or folder.' }),
+                icon: TrashIcon,
+                danger: true,
+                onPress: () => onDelete(entry),
+            })
+        }
+        return { sections: [own, changes, panelActions()] }
+    }
+
+    const emptyMenu = (): Pick<OpenMenu, 'title' | 'sections'> => {
+        const picks: MenuAction[] = []
+        if (allowMultiple && nav.visibleItems.length > 0) {
+            picks.push({
+                key: 'select-all',
+                label: t`Select all items`,
+                icon: CheckIcon,
+                onPress: () => nav.selectAll('all'),
+            })
+        }
+        if (nav.selectedPaths.size > 0) picks.push(clearAction)
+        return { sections: [panelActions(), picks] }
+    }
+
+    const handleContextMenu = (e: ReactMouseEvent) => {
+        if (!selectionActions) return
+        e.preventDefault()
+        e.stopPropagation()
+        const entry = rowAt(e.target)
+        const content = entry
+            ? nav.selectedPaths.has(entry.key) && nav.selectedPaths.size > 1
+                ? selectionMenu(selectionActions)
+                : entryMenu(entry)
+            : emptyMenu()
+        if (content.sections.every((section) => section.length === 0)) return
+        // The menu key gives no point, so the menu opens under what has the focus.
+        const box = (e.target as Element).getBoundingClientRect()
+        const pointed = e.clientX !== 0 || e.clientY !== 0
+        setMenu({
+            ...content,
+            x: pointed ? e.clientX : box.left + 32,
+            y: pointed ? e.clientY : box.top + 16,
+        })
+    }
 
     const selectable = allowFiles ? nav.visibleItems : nav.visibleItems.filter((item) => item.isDir)
     const selectableCount = selectable.length
@@ -683,7 +936,14 @@ const FilePanel = forwardRef<
 
                         <div
                             ref={listRef}
-                            className={cn('relative flex-1 w-full overflow-hidden', ROWS_MIN_WIDTH)}
+                            className={cn(
+                                'relative flex-1 w-full overflow-hidden',
+                                selectionActions && 'select-none',
+                                ROWS_MIN_WIDTH
+                            )}
+                            onContextMenu={handleContextMenu}
+                            onPointerDownCapture={handleRowPointer}
+                            onClickCapture={handleRowClick}
                         >
                             <FileList
                                 items={nav.virtualizedItems}
@@ -739,6 +999,9 @@ const FilePanel = forwardRef<
                     remote={nav.isRemote ? configNameOf(nav.selectedRemote as string) : null}
                     onMount={onMount}
                     onDiskUsage={onDiskUsage}
+                    onDeleteSelection={
+                        selectionActions && !isFavorites ? deleteSelection : undefined
+                    }
                 />
 
                 {dropState !== 'none' && <DropHint state={dropState} folder={folderName} />}
@@ -766,6 +1029,8 @@ const FilePanel = forwardRef<
 
             {sidebarPosition === 'right' && sidebar}
 
+            <FileContextMenu menu={menu} onClose={closeMenu} />
+
             <PreviewDrawer item={previewItem} onClose={() => setPreviewItem(null)} />
         </div>
     )
@@ -782,6 +1047,7 @@ function PanelStatusBar({
     remote,
     onMount,
     onDiskUsage,
+    onDeleteSelection,
 }: {
     items: readonly Entry[]
     selectedPaths: ReadonlySet<string>
@@ -791,6 +1057,7 @@ function PanelStatusBar({
     remote: string | null
     onMount?: () => void
     onDiskUsage?: () => void
+    onDeleteSelection?: () => void
 }) {
     let folders = 0
     let selectedBytes = 0
@@ -845,6 +1112,19 @@ function PanelStatusBar({
                 </span>
             ) : (
                 <span className="truncate">{summary}</span>
+            )}
+            {selected > 0 && onDeleteSelection && (
+                <Button
+                    size="sm"
+                    variant="light"
+                    color="danger"
+                    radius="sm"
+                    className={cn(STATUS_BUTTON, 'shrink-0 text-danger')}
+                    startContent={<TrashIcon className="size-3.5 shrink-0" />}
+                    onPress={onDeleteSelection}
+                >
+                    {t({ message: 'Delete', comment: 'Button: deletes the file or folder.' })}
+                </Button>
             )}
             {status && (
                 <output className="flex items-center gap-1.5 truncate">

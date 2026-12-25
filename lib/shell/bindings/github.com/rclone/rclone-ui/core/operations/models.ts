@@ -200,6 +200,62 @@ export class DownloadArgs {
 }
 
 /**
+ * EntriesArgs holds the deletion of a selection of files and folders from the Browser.
+ */
+export class EntriesArgs {
+    "items": Entry[];
+
+    /** Creates a new EntriesArgs instance. */
+    constructor($$source: Partial<EntriesArgs> = {}) {
+        if (!("items" in $$source)) {
+            this["items"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new EntriesArgs instance from a string or object.
+     */
+    static createFrom($$source: any = {}): EntriesArgs {
+        const $$createField0_0 = $$createType3;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("items" in $$parsedSource) {
+            $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
+        }
+        return new EntriesArgs($$parsedSource as Partial<EntriesArgs>);
+    }
+}
+
+/**
+ * Entry is one file or folder that the Browser listed.
+ */
+export class Entry {
+    "path": string;
+    "isDir": boolean;
+
+    /** Creates a new Entry instance. */
+    constructor($$source: Partial<Entry> = {}) {
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("isDir" in $$source)) {
+            this["isDir"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Entry instance from a string or object.
+     */
+    static createFrom($$source: any = {}): Entry {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Entry($$parsedSource as Partial<Entry>);
+    }
+}
+
+/**
  * FolderArgs holds the deletion of a folder from the Browser.
  */
 export class FolderArgs {
@@ -240,6 +296,7 @@ export class Form {
     "rename"?: RenameArgs | null;
     "deleteFolder"?: FolderArgs | null;
     "cleanup"?: CleanupArgs | null;
+    "deleteEntries"?: EntriesArgs | null;
 
     /**
      * Mount and Serve are only read from a preset. BuildPlan refuses them.
@@ -260,19 +317,20 @@ export class Form {
      * Creates a new Form instance from a string or object.
      */
     static createFrom($$source: any = {}): Form {
-        const $$createField1_0 = $$createType3;
-        const $$createField2_0 = $$createType5;
-        const $$createField3_0 = $$createType7;
-        const $$createField4_0 = $$createType9;
-        const $$createField5_0 = $$createType11;
-        const $$createField6_0 = $$createType13;
-        const $$createField7_0 = $$createType15;
-        const $$createField8_0 = $$createType17;
-        const $$createField9_0 = $$createType19;
-        const $$createField10_0 = $$createType21;
-        const $$createField11_0 = $$createType23;
-        const $$createField12_0 = $$createType25;
-        const $$createField13_0 = $$createType27;
+        const $$createField1_0 = $$createType5;
+        const $$createField2_0 = $$createType7;
+        const $$createField3_0 = $$createType9;
+        const $$createField4_0 = $$createType11;
+        const $$createField5_0 = $$createType13;
+        const $$createField6_0 = $$createType15;
+        const $$createField7_0 = $$createType17;
+        const $$createField8_0 = $$createType19;
+        const $$createField9_0 = $$createType21;
+        const $$createField10_0 = $$createType23;
+        const $$createField11_0 = $$createType25;
+        const $$createField12_0 = $$createType27;
+        const $$createField13_0 = $$createType29;
+        const $$createField14_0 = $$createType31;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("copy" in $$parsedSource) {
             $$parsedSource["copy"] = $$createField1_0($$parsedSource["copy"]);
@@ -307,11 +365,14 @@ export class Form {
         if ("cleanup" in $$parsedSource) {
             $$parsedSource["cleanup"] = $$createField11_0($$parsedSource["cleanup"]);
         }
+        if ("deleteEntries" in $$parsedSource) {
+            $$parsedSource["deleteEntries"] = $$createField12_0($$parsedSource["deleteEntries"]);
+        }
         if ("mount" in $$parsedSource) {
-            $$parsedSource["mount"] = $$createField12_0($$parsedSource["mount"]);
+            $$parsedSource["mount"] = $$createField13_0($$parsedSource["mount"]);
         }
         if ("serve" in $$parsedSource) {
-            $$parsedSource["serve"] = $$createField13_0($$parsedSource["serve"]);
+            $$parsedSource["serve"] = $$createField14_0($$parsedSource["serve"]);
         }
         return new Form($$parsedSource as Partial<Form>);
     }
@@ -351,18 +412,18 @@ export class Groups {
      * Creates a new Groups instance from a string or object.
      */
     static createFrom($$source: any = {}): Groups {
-        const $$createField0_0 = $$createType28;
-        const $$createField1_0 = $$createType28;
-        const $$createField2_0 = $$createType28;
-        const $$createField3_0 = $$createType28;
-        const $$createField4_0 = $$createType28;
-        const $$createField5_0 = $$createType28;
-        const $$createField6_0 = $$createType28;
-        const $$createField7_0 = $$createType28;
-        const $$createField8_0 = $$createType28;
-        const $$createField9_0 = $$createType28;
-        const $$createField10_0 = $$createType31;
-        const $$createField11_0 = $$createType32;
+        const $$createField0_0 = $$createType32;
+        const $$createField1_0 = $$createType32;
+        const $$createField2_0 = $$createType32;
+        const $$createField3_0 = $$createType32;
+        const $$createField4_0 = $$createType32;
+        const $$createField5_0 = $$createType32;
+        const $$createField6_0 = $$createType32;
+        const $$createField7_0 = $$createType32;
+        const $$createField8_0 = $$createType32;
+        const $$createField9_0 = $$createType32;
+        const $$createField10_0 = $$createType35;
+        const $$createField11_0 = $$createType36;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("copy" in $$parsedSource) {
             $$parsedSource["copy"] = $$createField0_0($$parsedSource["copy"]);
@@ -548,6 +609,12 @@ export enum Operation {
     OperationDeleteFolder = "delete-folder",
 
     /**
+     * OperationDeleteEntries is the deletion of a selection of files and folders in the
+     * Commander, recorded as a delete.
+     */
+    OperationDeleteEntries = "delete-entries",
+
+    /**
      * OperationCleanup empties a remote's trash, from the launcher.
      */
     OperationCleanup = "cleanup",
@@ -610,7 +677,7 @@ export class RenameArgs {
      * Creates a new RenameArgs instance from a string or object.
      */
     static createFrom($$source: any = {}): RenameArgs {
-        const $$createField0_0 = $$createType34;
+        const $$createField0_0 = $$createType38;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("items" in $$parsedSource) {
             $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
@@ -767,41 +834,45 @@ export class SyncArgs {
 // Private type creation functions
 const $$createType0 = Groups.createFrom;
 const $$createType1 = $Create.Array($Create.Any);
-const $$createType2 = CopyArgs.createFrom;
-const $$createType3 = $Create.Nullable($$createType2);
-const $$createType4 = MoveArgs.createFrom;
+const $$createType2 = Entry.createFrom;
+const $$createType3 = $Create.Array($$createType2);
+const $$createType4 = CopyArgs.createFrom;
 const $$createType5 = $Create.Nullable($$createType4);
-const $$createType6 = SyncArgs.createFrom;
+const $$createType6 = MoveArgs.createFrom;
 const $$createType7 = $Create.Nullable($$createType6);
-const $$createType8 = BisyncArgs.createFrom;
+const $$createType8 = SyncArgs.createFrom;
 const $$createType9 = $Create.Nullable($$createType8);
-const $$createType10 = DeleteArgs.createFrom;
+const $$createType10 = BisyncArgs.createFrom;
 const $$createType11 = $Create.Nullable($$createType10);
-const $$createType12 = PurgeArgs.createFrom;
+const $$createType12 = DeleteArgs.createFrom;
 const $$createType13 = $Create.Nullable($$createType12);
-const $$createType14 = DownloadArgs.createFrom;
+const $$createType14 = PurgeArgs.createFrom;
 const $$createType15 = $Create.Nullable($$createType14);
-const $$createType16 = SaveArgs.createFrom;
+const $$createType16 = DownloadArgs.createFrom;
 const $$createType17 = $Create.Nullable($$createType16);
-const $$createType18 = RenameArgs.createFrom;
+const $$createType18 = SaveArgs.createFrom;
 const $$createType19 = $Create.Nullable($$createType18);
-const $$createType20 = FolderArgs.createFrom;
+const $$createType20 = RenameArgs.createFrom;
 const $$createType21 = $Create.Nullable($$createType20);
-const $$createType22 = CleanupArgs.createFrom;
+const $$createType22 = FolderArgs.createFrom;
 const $$createType23 = $Create.Nullable($$createType22);
-const $$createType24 = MountArgs.createFrom;
+const $$createType24 = CleanupArgs.createFrom;
 const $$createType25 = $Create.Nullable($$createType24);
-const $$createType26 = ServeArgs.createFrom;
+const $$createType26 = EntriesArgs.createFrom;
 const $$createType27 = $Create.Nullable($$createType26);
-var $$createType28 = (function $$initCreateType28(...args: any[]): any {
-    if ($$createType28 === $$initCreateType28) {
-        $$createType28 = $$createType29;
-    }
-    return $$createType28(...args);
-});
-const $$createType29 = $Create.Map($Create.Any, $Create.Any);
-const $$createType30 = BisyncSwitches.createFrom;
+const $$createType28 = MountArgs.createFrom;
+const $$createType29 = $Create.Nullable($$createType28);
+const $$createType30 = ServeArgs.createFrom;
 const $$createType31 = $Create.Nullable($$createType30);
-const $$createType32 = $Create.Map($Create.Any, $$createType28);
-const $$createType33 = RenameItem.createFrom;
-const $$createType34 = $Create.Array($$createType33);
+var $$createType32 = (function $$initCreateType32(...args: any[]): any {
+    if ($$createType32 === $$initCreateType32) {
+        $$createType32 = $$createType33;
+    }
+    return $$createType32(...args);
+});
+const $$createType33 = $Create.Map($Create.Any, $Create.Any);
+const $$createType34 = BisyncSwitches.createFrom;
+const $$createType35 = $Create.Nullable($$createType34);
+const $$createType36 = $Create.Map($Create.Any, $$createType32);
+const $$createType37 = RenameItem.createFrom;
+const $$createType38 = $Create.Array($$createType37);

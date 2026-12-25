@@ -26,6 +26,7 @@ func TestEnds(t *testing.T) {
 		{"rename", `{"items":[{"path":"one:x","newName":"y"},{"path":"one:z","newName":"w"}]}`, []string{"one:x", "one:z"}, ""},
 		{"delete-folder", `{"path":"/srv/old"}`, []string{"/srv/old"}, ""},
 		{"cleanup", `{"remote":"gdrive:"}`, []string{"gdrive:"}, ""},
+		{"delete-entries", `{"items":[{"path":"one:d","isDir":true},{"path":"one:f"}]}`, []string{"one:d", "one:f"}, ""},
 		{"mount", `{"source":"one:x","destination":"/mnt/x"}`, []string{"one:x"}, "/mnt/x"},
 		{"serve", `{"type":"http","source":"one:x"}`, []string{"one:x"}, ""},
 	} {
