@@ -160,7 +160,11 @@ type Board struct {
 	// were done before this board, which it has no items of.
 	wasRestored bool
 	before      int
-	movable     bool
+	// filesCopied counts the settled files that were copied, not only compared.
+	filesCopied int
+	// doneBefore has the steps that were done before this board.
+	doneBefore map[int]bool
+	movable    bool
 	// rank is the place of each item in a restored order, for the files that are listed later,
 	// and ranked names the steps that such a file is in.
 	rank   map[string]int
@@ -194,6 +198,7 @@ func NewBoard(p Plan) *Board {
 	b := &Board{
 		byID: map[string]*boardItem{}, limit: max(p.Concurrency, 0), wake: make(chan struct{}),
 		movable: !p.Whole() && p.Concurrency != 1, unpausable: true, kept: map[string]ItemState{},
+		doneBefore: map[int]bool{},
 	}
 	may := p.mayExpand()
 	for i, s := range p.Steps {
@@ -449,6 +454,9 @@ func (b *Board) Settle(id string, err error) {
 	if f := it.of; f != nil {
 		delete(b.byID, id)
 		delete(b.rank, id)
+		if w := it.Item.file; err == nil && w != nil && w.copied {
+			b.filesCopied++
+		}
 		// An order that Skip keeps may still hold the item.
 		it.Item.file, it.before = nil, nil
 		f.open--
@@ -1286,6 +1294,7 @@ func (b *Board) Restore(s BoardState) {
 	for _, i := range s.Done {
 		if i >= 0 && i < len(b.steps) {
 			b.steps[i].State = ItemDone
+			b.doneBefore[i] = true
 			s.Finished--
 		}
 	}

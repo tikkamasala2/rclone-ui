@@ -163,7 +163,7 @@ func progressOf(seq int64, stats *accounting.StatsInfo, done []accounting.Transf
 		Seq: seq, State: string(StateRunning),
 		Bytes: stats.GetBytes(), TotalBytes: st.TotalBytes, Speed: st.Speed,
 		Files: stats.GetTransfers(), TotalFiles: st.TotalTransfers,
-		Errors: stats.GetErrors(), Checks: stats.GetChecks(), Listed: st.Listed,
+		Errors: stats.GetErrors(), Checks: stats.GetChecks(), Listed: st.Listed, Deletes: deletesOf(stats),
 		Transferring: []bus.TransferringFile{}, Checking: []bus.CheckingFile{},
 		Transferred: []bus.TransferredFile{},
 	}
@@ -191,6 +191,14 @@ func progressOf(seq int64, stats *accounting.StatsInfo, done []accounting.Transf
 	slices.SortStableFunc(files, func(a, b accounting.TransferSnapshot) int {
 		return b.CompletedAt.Compare(a.CompletedAt)
 	})
+	// A moved file is there twice, once for the move and once for the copy that it is made of.
+	seen := map[fileKey]bool{}
+	files = slices.DeleteFunc(files, func(snap accounting.TransferSnapshot) bool {
+		k := fileKey{snap.SrcFs, snap.Name, ""}
+		again := seen[k]
+		seen[k] = true
+		return again
+	})
 	for _, snap := range files[:min(len(files), liveTransferred)] {
 		f := bus.TransferredFile{Name: snap.Name, Size: snap.Size, Bytes: snap.Bytes}
 		if snap.Error != nil {
@@ -216,12 +224,15 @@ func ofBoard(p *bus.TransferProgress, plan operations.Plan, board *operations.Bo
 	p.SizesKnown = true
 	if ofItems(plan, board) {
 		running, _ := board.List(operations.Filter{States: []operations.ItemState{operations.ItemRunning}}, 0, 0)
-		whole, _ := board.WholeFolders()
+		whole, folders := board.WholeFolders()
 		p.SizesKnown = c.SizesKnown && !c.Growing && whole == 0
 		p.ItemsDone, p.Items = c.Done, c.Done+c.Failed+c.Running+c.Waiting+c.Held+c.Listing
-		settled := c.Done + c.Failed
-		p.Files = int64(settled)
-		p.TotalFiles = int64(settled + c.Running + c.Waiting + c.Held + c.Listing)
+		if folders > 0 {
+			p.Files, p.TotalFiles = filesOf(plan, stats), 0
+		} else {
+			done, all := board.FileCount()
+			p.Files, p.TotalFiles = int64(done), int64(all)
+		}
 		total := p.Bytes + c.WaitingBytes + c.HeldBytes
 		for _, t := range p.Transferring {
 			total += max(t.Size-t.Bytes, 0)
@@ -252,6 +263,17 @@ func ofBoard(p *bus.TransferProgress, plan operations.Plan, board *operations.Bo
 	if p.Paused {
 		p.ETASeconds = nil
 	}
+}
+
+// filesOf counts the files that rclone has transferred. It counts by name, so of two folders that
+// have a file of the same name in progress it misses one. Each file that it moves also counts as
+// a rename, whatever its name.
+func filesOf(plan operations.Plan, stats *accounting.StatsInfo) int64 {
+	n := stats.GetTransfers()
+	if !slices.ContainsFunc(plan.Steps, func(s operations.Step) bool { return s.Op != operations.OpMove && s.Op != operations.OpMoveFile }) {
+		n = max(n, stats.Renames(0))
+	}
+	return n
 }
 
 // ofItems reports whether a transfer's totals come from its board.

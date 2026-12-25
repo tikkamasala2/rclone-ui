@@ -73,8 +73,9 @@ type TransferProgress struct {
 	Speed        float64            `json:"speed"`
 	ETASeconds   *int64             `json:"eta"` // seconds; null when unknown
 	Pct          int                `json:"pct"`
-	Files        int64              `json:"files"`
-	TotalFiles   int64              `json:"totalFiles"`
+	Files        int64              `json:"files"`             // done
+	TotalFiles   int64              `json:"totalFiles"`        // 0 while folders that rclone runs as one hide it
+	Deletes      int64              `json:"deletes,omitempty"` // files and folders
 	Errors       int64              `json:"errors"`
 	Checks       int64              `json:"checks"`
 	Listed       int64              `json:"listed"`

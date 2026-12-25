@@ -547,6 +547,8 @@ type fileWork struct {
 	// check is set when rclone's comparison is still to be made, for what it may change.
 	check  bool
 	listed time.Time
+	// copied is set once the file is copied, which a comparison may make needless.
+	copied bool
 }
 
 // run transfers the item id and settles it.
@@ -609,6 +611,7 @@ func (w *fileWork) transfer(ctx context.Context) error {
 	}
 	f.touch(w.remote)
 	_, err := rcops.Copy(ctx, f.dst, dst, src.Remote(), src)
+	w.copied = err == nil
 	return err
 }
 

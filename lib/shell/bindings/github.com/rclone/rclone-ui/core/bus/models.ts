@@ -246,8 +246,21 @@ export class TransferProgress {
      */
     "eta": number | null;
     "pct": number;
+
+    /**
+     * done
+     */
     "files": number;
+
+    /**
+     * 0 while folders that rclone runs as one hide it
+     */
     "totalFiles": number;
+
+    /**
+     * files and folders
+     */
+    "deletes"?: number;
     "errors": number;
     "checks": number;
     "listed": number;
@@ -363,18 +376,18 @@ export class TransferProgress {
      * Creates a new TransferProgress instance from a string or object.
      */
     static createFrom($$source: any = {}): TransferProgress {
-        const $$createField12_0 = $$createType2;
-        const $$createField13_0 = $$createType4;
-        const $$createField14_0 = $$createType6;
+        const $$createField13_0 = $$createType2;
+        const $$createField14_0 = $$createType4;
+        const $$createField15_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("transferring" in $$parsedSource) {
-            $$parsedSource["transferring"] = $$createField12_0($$parsedSource["transferring"]);
+            $$parsedSource["transferring"] = $$createField13_0($$parsedSource["transferring"]);
         }
         if ("checking" in $$parsedSource) {
-            $$parsedSource["checking"] = $$createField13_0($$parsedSource["checking"]);
+            $$parsedSource["checking"] = $$createField14_0($$parsedSource["checking"]);
         }
         if ("transferred" in $$parsedSource) {
-            $$parsedSource["transferred"] = $$createField14_0($$parsedSource["transferred"]);
+            $$parsedSource["transferred"] = $$createField15_0($$parsedSource["transferred"]);
         }
         return new TransferProgress($$parsedSource as Partial<TransferProgress>);
     }

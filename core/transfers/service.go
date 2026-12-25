@@ -594,6 +594,11 @@ func (s *Service) finish(rn *running) {
 	s.mu.Lock()
 	summary := endSummary(summaryOf(rn.stats, job.Duration), cmp.Or(rn.atStop, rn.live), state)
 	s.mu.Unlock()
+	// rclone counts by name, so it misses one of two copied folders' files that have the same.
+	// The board has each file of a split folder, but none of a folder that ran as one.
+	if _, whole := rn.board.WholeFolders(); whole == 0 {
+		summary.Transfers = max(summary.Transfers, int64(rn.board.Copied()))
+	}
 	finalStats, _ := json.Marshal(summary)
 	snaps := rn.stats.Transferred()
 	failures, failedAll := rn.rec.Failures()
@@ -723,12 +728,14 @@ func (s *Service) writeEnd(ctx context.Context, tx *sql.Tx, id string, final *St
 	return forgetBoard(ctx, tx, id, *final)
 }
 
+// DeletedDirs and Renames add their argument and return the total.
+func deletesOf(stats *accounting.StatsInfo) int64 { return stats.GetDeletes() + stats.DeletedDirs(0) }
+
 func summaryOf(stats *accounting.StatsInfo, duration float64) Summary {
 	return Summary{
 		Bytes: stats.GetBytes(), TotalBytes: rclone.StatsOf(stats, true).TotalBytes,
 		Transfers: stats.GetTransfers(), Checks: stats.GetChecks(), Errors: stats.GetErrors(),
-		// DeletedDirs and Renames add their argument and return the total.
-		Deletes: stats.GetDeletes() + stats.DeletedDirs(0), Renames: stats.Renames(0),
+		Deletes: deletesOf(stats), Renames: stats.Renames(0),
 		DurationMs: int64(duration*1000 + 0.5),
 	}
 }

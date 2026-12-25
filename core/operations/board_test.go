@@ -560,3 +560,16 @@ func TestBoardIgnoresThePauseUntilTheNext(t *testing.T) {
 		t.Fatal("the pause doesn't stop a purge")
 	}
 }
+
+// A folder that was done before a restart is no folder of this board's run: rclone counts none of
+// its files now, and it may well have been split.
+func TestWholeFoldersLeavesOutWhatWasDone(t *testing.T) {
+	p := Plan{V: 1, Concurrency: 2, Steps: []Step{
+		{Op: OpCopy, Src: "/a", Dst: "/to/a"}, {Op: OpCopy, Src: "/b", Dst: "/to/b"},
+	}}
+	b := NewBoard(p)
+	b.Restore(BoardState{V: boardVersion, Done: []int{0}, Finished: 1})
+	if open, all := b.WholeFolders(); open != 0 || all != 0 {
+		t.Errorf("%d of %d whole folders", open, all)
+	}
+}

@@ -115,7 +115,7 @@ type transferProgress struct {
 	BytesPerSecond int64  `json:"bytes_per_second"`
 	ETASeconds     *int64 `json:"eta_seconds,omitempty" jsonschema:"the time left, when rclone can tell"`
 	Files          int64  `json:"files"`
-	TotalFiles     int64  `json:"total_files"`
+	TotalFiles     int64  `json:"total_files,omitempty" jsonschema:"missing while the files of whole folders aren't counted"`
 	Errors         int64  `json:"errors,omitempty"`
 }
 
@@ -667,7 +667,7 @@ func (s *Server) transferDetailOf(ctx context.Context, d transfers.Detail) (tran
 	}
 	if st := d.Stats; st != nil {
 		out.Totals = &transferTotals{
-			Bytes: st.Bytes, FilesTransferred: st.Transfers, FilesChecked: st.Checks, Deleted: st.Deletes,
+			Bytes: st.Bytes, FilesTransferred: filesTransferred(d.Transfer), FilesChecked: st.Checks, Deleted: st.Deletes,
 			Renamed: st.Renames, Errors: st.Errors, DurationSeconds: float64(st.DurationMs) / 1000,
 		}
 	}
@@ -682,6 +682,15 @@ func (s *Server) transferDetailOf(ctx context.Context, d transfers.Detail) (tran
 		return transferDetail{}, err
 	}
 	return out, nil
+}
+
+// filesTransferred is History's count of an ended transfer's files. rclone counts by name, so of
+// several moved folders it can miss files, each of which also counts as a rename.
+func filesTransferred(t transfers.Transfer) int64 {
+	if t.Operation == operations.OperationMove && len(t.Sources) > 1 {
+		return max(t.Stats.Transfers, t.Stats.Renames)
+	}
+	return t.Stats.Transfers
 }
 
 func (s *Server) transferFilesOf(ctx context.Context, id string, outcome transfers.Outcome, limit int) (transferFiles, error) {

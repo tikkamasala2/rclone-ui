@@ -332,9 +332,11 @@ export class FilesPage {
     "more": boolean;
 
     /**
-     * Total is the number of files with this outcome that the ledger stores for the transfer.
+     * Total is the number of files with this outcome that the ledger stores for the transfer, and
+     * Capped is set when it keeps only the newest of them.
      */
     "total": number;
+    "capped"?: boolean;
 
     /** Creates a new FilesPage instance. */
     constructor($$source: Partial<FilesPage> = {}) {

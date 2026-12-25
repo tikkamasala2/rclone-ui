@@ -203,8 +203,10 @@ type File struct {
 type FilesPage struct {
 	Items []File `json:"items"`
 	More  bool   `json:"more"`
-	// Total is the number of files with this outcome that the ledger stores for the transfer.
-	Total int `json:"total"`
+	// Total is the number of files with this outcome that the ledger stores for the transfer, and
+	// Capped is set when it keeps only the newest of them.
+	Total  int  `json:"total"`
+	Capped bool `json:"capped,omitempty"`
 }
 
 type EndedPage struct {

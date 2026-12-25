@@ -167,8 +167,15 @@ var historyColumns = []struct{ name, file, op string }{
 		OR (json_valid(t.args) AND json_extract(t.args, '$.items[0].isDir')), 0)
 		OR t.operation = 'purge' OR substr(t.source, -1) = '/'`},
 	{"files", "1", `COALESCE(NULLIF(CASE WHEN t.action = 'deleted' THEN json_extract(t.stats, '$.deletes')
+		WHEN t.operation = 'move' AND t.sources > 1 THEN MAX(json_extract(t.stats, '$.transfers'), json_extract(t.stats, '$.renames'))
+		WHEN t.operation = 'move' THEN json_extract(t.stats, '$.transfers')
 		ELSE json_extract(t.stats, '$.transfers') + json_extract(t.stats, '$.renames') END, 0),
-		(SELECT COUNT(*) FROM transfer_files c WHERE c.transfer_id = t.id AND c.outcome = 'transferred'))`},
+		(SELECT COUNT(*) FROM transfer_files c WHERE c.transfer_id = t.id AND c.outcome = 'transferred'
+			AND NOT (c.what IS 'deleting' AND t.operation = 'move'))
+		+ CASE WHEN t.operation = 'move' THEN (SELECT COUNT(*) FROM (
+			SELECT name FROM transfer_files WHERE transfer_id = t.id AND outcome = 'transferred' AND what IS 'deleting'
+			EXCEPT SELECT name FROM transfer_files
+				WHERE transfer_id = t.id AND outcome = 'transferred' AND what IS NOT 'deleting')) ELSE 0 END)`},
 	{"sources", "t.sources", "t.sources"},
 	{"size", "CASE WHEN f.size >= 0 THEN f.size END",
 		"CASE WHEN json_extract(t.stats, '$.transfers') > 0 THEN json_extract(t.stats, '$.bytes') END"},

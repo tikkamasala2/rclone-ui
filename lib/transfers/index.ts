@@ -192,7 +192,8 @@ export function useTransferFiles(
         [query.data]
     )
     const total = query.data?.pages[0]?.total ?? 0
-    return { files, total, query }
+    const capped = !!query.data?.pages[0]?.capped
+    return { files, total, capped, query }
 }
 
 export type LiveNumbers = Readonly<Bus.TransfersProgressData['items']>

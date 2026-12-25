@@ -172,9 +172,12 @@ function amountOf(transfer: Transfer): string[] {
     return parts
 }
 
-/** "3 of 45+ files", for a total that is still growing. */
+/** "3 of 45+ files", for a total that is still growing, or "3 files" without one. */
 export function countOf(live: Pick<TransferProgress, 'files' | 'totalFiles'>): string {
-    const done = formatNumber(live.files)
+    const { files } = live
+    // Beside a folder that rclone runs as one, nothing says how many there are.
+    if (live.totalFiles === 0) return plural(files, { one: '# file', other: '# files' })
+    const done = formatNumber(files)
     const all = `${formatNumber(live.totalFiles)}+`
     return t`${done} of ${all} files`
 }

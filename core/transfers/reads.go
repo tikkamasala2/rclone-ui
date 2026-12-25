@@ -293,11 +293,20 @@ func (s *Service) Files(ctx context.Context, id string, q FilesQuery) (FilesPage
 	}
 	var page FilesPage
 	err := s.db.Read(ctx, func(tx *sql.Tx) error {
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM transfer_files
-			WHERE transfer_id = ? AND outcome = ?`, id, q.Outcome).Scan(&page.Total); err != nil {
+		where, args := `transfer_id = ? AND outcome = ?`, []any{id, q.Outcome}
+		var stored int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM transfer_files WHERE `+where, args...).Scan(&stored); err != nil {
 			return err
 		}
-		where, args := `transfer_id = ? AND outcome = ?`, []any{id, q.Outcome}
+		page.Capped = stored >= maxKept
+		// The row for a move's source delete is left out when the file has a row of its own, as in
+		// History.
+		where += ` AND NOT (what IS 'deleting' AND (SELECT operation FROM transfers WHERE id = transfer_id) = 'move'
+			AND name IN (SELECT name FROM transfer_files WHERE transfer_id = ? AND outcome = ? AND what IS NOT 'deleting'))`
+		args = append(args, id, q.Outcome)
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM transfer_files WHERE `+where, args...).Scan(&page.Total); err != nil {
+			return err
+		}
 		if q.Before != "" {
 			at, rowid, err := parseFileCursor(q.Before)
 			if err != nil {

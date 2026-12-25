@@ -43,6 +43,7 @@ import {
     finishingWords,
 } from '../../components/transfers/summary'
 import { WINDOWS, type WindowLook } from '../../routes'
+import { countWords, filesDone } from './counts'
 import { formatWhen, operationLabel, originOf, standingOf, timingOf } from './describe'
 import { progressFigure } from './progress'
 import { ArrowRotateLeftIcon, lookOfOperation, ORIGINS, STANDING_KIND } from './rows'
@@ -275,7 +276,7 @@ function Figures({
 }: {
     transfer: Transfers.Transfer
     live: Bus.TransferProgress | null | undefined
-    counts: { transferred: number; failed: number; checked: number }
+    counts: { files: string; failed: number; checked: number }
     tone: Tone
 }) {
     const timing = timingOf(transfer, live)
@@ -303,7 +304,7 @@ function Figures({
         const all = live?.totalFiles ? `${formatNumber(live.totalFiles)}${more}` : ''
         figures.push({
             label: files,
-            value: formatNumber(counts.transferred),
+            value: counts.files,
             sub:
                 all && !deletion
                     ? t({
@@ -314,7 +315,7 @@ function Figures({
                     : undefined,
         })
     } else if (deletion) {
-        figures.push({ label: deleted, value: formatNumber(deletes || counts.transferred) })
+        figures.push({ label: deleted, value: counts.files })
     } else {
         figures.push({
             label: t({
@@ -323,7 +324,7 @@ function Figures({
             }),
             value: formatBytes(bytes),
         })
-        figures.push({ label: files, value: formatNumber(counts.transferred) })
+        figures.push({ label: files, value: counts.files })
         figures.push({
             label: t({ message: 'Checked', context: 'files' }),
             value: formatNumber(counts.checked),
@@ -336,7 +337,8 @@ function Figures({
             tone: counts.failed > 0 ? 'danger' : undefined,
         })
     }
-    if (!open && !deletion && deletes > 0) {
+    // A move deletes each source that it has copied.
+    if (!open && !deletion && transfer.operation !== 'move' && deletes > 0) {
         figures.push({ label: deleted, value: formatNumber(deletes) })
     }
     if (timing) figures.push({ label: timing.label, value: timing.value })
@@ -615,7 +617,7 @@ function Details({
     // A sync also deletes files, which are listed with the ones it copied, each marked.
     const done = deletion
         ? deletedWord
-        : (transfer.stats?.deletes ?? 0) > 0
+        : transfer.operation !== 'move' && (transfer.stats?.deletes ?? 0) > 0
           ? t({ message: 'Files', comment: 'Above how many files a transfer has moved.' })
           : t({ message: 'Transferred', context: 'files' })
 
@@ -650,12 +652,11 @@ function Details({
     const transferring = numbers?.transferring ?? []
     const checking = numbers?.checking ?? []
 
+    const listed = Math.max(files.transferred.length, transferred.total)
+    const moved = filesDone(transfer, numbers, { total: listed, capped: transferred.capped })
     const counts = {
-        transferred: Math.max(
-            files.transferred.length,
-            transferred.total,
-            numbers?.files ?? transfer.stats?.transfers ?? 0
-        ),
+        files: countWords(moved),
+        transferred: Math.max(listed, moved.count),
         failed: Math.max(files.failed.length, failed.total),
         checked: Math.max(
             files.checked.length,
