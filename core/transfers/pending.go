@@ -249,6 +249,40 @@ func (s *Service) Pending(q PendingQuery) PendingPage {
 	return page
 }
 
+// PendingRef says of an item what a selection needs to act on it.
+type PendingRef struct {
+	ItemRef
+	State   operations.ItemState `json:"state"`
+	Movable bool                 `json:"movable"`
+}
+
+type PendingRefs struct {
+	Refs  []PendingRef `json:"refs"`
+	Total int          `json:"total"`
+}
+
+// PendingRefs lists every item that q picks, in Pending's order and whatever its page, up to as
+// many as one action takes.
+func (s *Service) PendingRefs(q PendingQuery) PendingRefs {
+	filter := operations.Filter{States: pendingStates, Search: strings.TrimSpace(q.Search)}
+	out := PendingRefs{Refs: []PendingRef{}}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ids, _ := s.openOrder()
+	for _, id := range ids {
+		if q.Transfer != "" && id != q.Transfer {
+			continue
+		}
+		room := maxRefs - len(out.Refs)
+		items, total := s.open[id].board.List(filter, 0, max(room, 1))
+		for _, it := range items[:min(len(items), room)] {
+			out.Refs = append(out.Refs, PendingRef{ItemRef{Transfer: id, Item: it.ID}, it.State, it.Movable})
+		}
+		out.Total += total
+	}
+	return out
+}
+
 // refsOf groups refs by transfer, in the order given, without repeats.
 func refsOf(refs []ItemRef) (order []string, items map[string][]string, err error) {
 	if len(refs) > maxRefs {
@@ -372,6 +406,19 @@ func (s *Service) Skip(ctx context.Context, refs []ItemRef) (Changed, error) {
 		return nil
 	})
 	return Changed{n.Changed + items.Changed, n.Gone + items.Gone}, err
+}
+
+// Unskip puts removed items back, while their transfer is open.
+func (s *Service) Unskip(refs []ItemRef) (Changed, error) {
+	return s.act(refs, func(p *pending, ids []string, n *Changed) []*pending {
+		// A waiting transfer with nothing left has left the queue, and is ending.
+		if !s.queue.has(p.rw.id) && s.running[p.rw.id] == nil {
+			n.Gone += len(ids)
+			return nil
+		}
+		n.add(p.board.Unskip(ids))
+		return nil
+	})
 }
 
 // Prioritize moves items within their transfer, and whole transfers among the waiting ones. An

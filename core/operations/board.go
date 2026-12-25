@@ -79,6 +79,9 @@ type boardItem struct {
 	start bool
 	// extra is set while the item runs beyond the slot limit.
 	extra bool
+	// was and before are what Skip found, for Unskip: the state, and the pending order.
+	was    ItemState
+	before []int
 }
 
 // Board holds the items of one transfer, and hands them out to Plan.Run. It never calls out
@@ -99,6 +102,8 @@ type Board struct {
 	taken bool
 	// exempt is set by IgnorePause, until the next pause.
 	exempt bool
+	// over is set once Next has said that there is no more. Nothing can be put back then.
+	over bool
 	// unpausable plans delete, rename or clean up, which the global pause doesn't stop.
 	unpausable bool
 	wake       chan struct{} // closed and replaced at every change
@@ -195,6 +200,7 @@ func (b *Board) Next(ctx context.Context) (Item, bool) {
 	for {
 		b.mu.Lock()
 		if ctx.Err() != nil || len(b.pending) == 0 && len(b.running) == 0 {
+			b.over = true
 			b.mu.Unlock()
 			return Item{}, false
 		}
@@ -327,16 +333,18 @@ func (b *Board) HoldWaiting(on bool) bool {
 	return true
 }
 
-// Skip takes items out of the queue for good.
+// Skip takes items out of the queue. Unskip can put them back while the plan runs.
 func (b *Board) Skip(ids []string) (changed, gone []string) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	before := slices.Clone(b.pending)
 	for _, id := range ids {
 		i, ok := b.pendingItem(id)
 		if !ok || !b.movable {
 			gone = append(gone, id)
 			continue
 		}
+		b.items[i].was, b.items[i].before = b.items[i].State, before
 		b.items[i].State, b.items[i].start = ItemSkipped, false
 		b.pending = slices.DeleteFunc(b.pending, func(p int) bool { return p == i })
 		changed = append(changed, id)

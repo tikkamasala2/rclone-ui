@@ -32,8 +32,9 @@ function show(tone: Tone, icon: typeof CheckIcon, color: 'success' | 'warning') 
         })
 }
 
+/** Returns the toast's key, for closeToast. */
 export function toastSuccess(title: string, description?: string, action?: ReactNode) {
-    show('green', CheckIcon, 'success')(title, description, action)
+    return show('green', CheckIcon, 'success')(title, description, action) ?? ''
 }
 
 export function toastWarning(title: string, description?: string, action?: ReactNode) {

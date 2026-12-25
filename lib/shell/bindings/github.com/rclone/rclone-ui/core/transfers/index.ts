@@ -26,6 +26,8 @@ export {
     PendingItem,
     PendingPage,
     PendingQuery,
+    PendingRef,
+    PendingRefs,
     QueueMove,
     QueueState,
     Ref,

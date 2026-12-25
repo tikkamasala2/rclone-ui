@@ -99,6 +99,11 @@ msgstr "{0, plural, one {and # more} other {and # more}}"
 msgid "{0, plural, one {Path copied} other {# paths copied}}"
 msgstr "{0, plural, one {Path copied} other {# paths copied}}"
 
+#. placeholder {0}: group.held
+#: src/components/transfers/menu.ts
+msgid "{0, plural, one {Resume # paused item} other {Resume # paused items}}"
+msgstr "{0, plural, one {Resume # paused item} other {Resume # paused items}}"
+
 #. placeholder {0}: ruleCount(answers.mapper)
 #: src/pages/Wizard/flow.ts
 msgid "{0, plural, one {Yes, with # rule} other {Yes, with # rules}}"
@@ -183,9 +188,17 @@ msgstr "{count, plural, one {# day} other {# days}}"
 msgid "{count, plural, one {# file} other {# files}}"
 msgstr "{count, plural, one {# file} other {# files}}"
 
+#: src/components/transfers/menu.ts
+msgid "{count, plural, one {# had already started} other {# had already started}}"
+msgstr "{count, plural, one {# had already started} other {# had already started}}"
+
 #: lib/format.ts
 msgid "{count, plural, one {# hour} other {# hours}}"
 msgstr "{count, plural, one {# hour} other {# hours}}"
+
+#: src/components/transfers/QueuePane.tsx
+msgid "{count, plural, one {# item resumed} other {# items resumed}}"
+msgstr "{count, plural, one {# item resumed} other {# items resumed}}"
 
 #: src/components/navigator/FileList.tsx
 #: src/components/operation/summary.ts
@@ -272,6 +285,10 @@ msgstr "{count, plural, one {Permanently delete the files matching your filters 
 #: src/components/operation/confirmations.ts
 msgid "{count, plural, one {Purge this # path? It is removed with everything in it, and this can't be undone.} other {Purge these # paths? Each is removed with everything in it, and this can't be undone.}}"
 msgstr "{count, plural, one {Purge this # path? It is removed with everything in it, and this can't be undone.} other {Purge these # paths? Each is removed with everything in it, and this can't be undone.}}"
+
+#: src/components/transfers/menu.ts
+msgid "{count, plural, one {Remove # item from the queue? A transfer with nothing left ends, so this can't be undone.} other {Remove # items from the queue? A transfer with nothing left ends, so this can't be undone.}}"
+msgstr "{count, plural, one {Remove # item from the queue? A transfer with nothing left ends, so this can't be undone.} other {Remove # items from the queue? A transfer with nothing left ends, so this can't be undone.}}"
 
 #: src/components/transfers/menu.ts
 msgid "{count, plural, one {Remove # item from the queue? It won't be started.} other {Remove # items from the queue? They won't be started.}}"
@@ -425,6 +442,10 @@ msgstr "{listed, plural, one {# listed} other {# listed}}"
 msgid "{listedCount, plural, one {Listing… # entry} other {Listing… # entries}}"
 msgstr "{listedCount, plural, one {Listing… # entry} other {Listing… # entries}}"
 
+#: src/components/transfers/QueuePane.tsx
+msgid "{lost, plural, one {# item couldn't be put back: its transfer has ended.} other {# items couldn't be put back: their transfer has ended.}}"
+msgstr "{lost, plural, one {# item couldn't be put back: its transfer has ended.} other {# items couldn't be put back: their transfer has ended.}}"
+
 #. The time a transfer still needs, in minutes.
 #: src/components/transfers/summary.ts
 msgid "{min} min left"
@@ -561,6 +582,10 @@ msgstr "{reason}\n"
 msgid "{remote} {size}"
 msgstr "{remote} {size}"
 
+#: src/components/transfers/QueuePane.tsx
+msgid "{removed, plural, one {# item removed from the queue} other {# items removed from the queue}}"
+msgstr "{removed, plural, one {# item removed from the queue} other {# items removed from the queue}}"
+
 #. The last item of a list of website names, for the ones not named: "Instagram, TikTok, and 2 more".
 #: src/pages/downloadSites.ts
 msgid "{rest, plural, one {# more} other {# more}}"
@@ -631,6 +656,10 @@ msgstr "{size} free"
 #: src/components/transfers/summary.ts
 msgid "{size}/s"
 msgstr "{size}/s"
+
+#: src/components/transfers/TransferTable.tsx
+msgid "{some} of {all} selected"
+msgstr "{some} of {all} selected"
 
 #: src/pages/Notifications/index.tsx
 msgid "{total, plural, one {It is on.} other {All # are on.}}"
@@ -2614,6 +2643,10 @@ msgstr "Deleted the automount of {source}"
 msgid "Deletes a folder and everything in it, in one go."
 msgstr "Deletes a folder and everything in it, in one go."
 
+#: src/components/transfers/QueuePane.tsx
+msgid "Deletes can't be paused."
+msgstr "Deletes can't be paused."
+
 #: src/pages/Delete.tsx
 msgid "Deletes the files in the paths you pick, and keeps their folders."
 msgstr "Deletes the files in the paths you pick, and keeps their folders."
@@ -4298,6 +4331,10 @@ msgstr "It runs at set times while Rclone UI is open or in the background."
 msgid "It runs at those times. Each run shows in History."
 msgstr "It runs at those times. Each run shows in History."
 
+#: src/components/transfers/QueuePane.tsx
+msgid "It starts when the transfer's turn comes."
+msgstr "It starts when the transfer's turn comes."
+
 #: src/components/operation/CommandModal.tsx
 msgid "It uses the rclone on your PATH. Settings for the whole app, such as the bandwidth limit, are left out."
 msgstr "It uses the rclone on your PATH. Settings for the whole app, such as the bandwidth limit, are left out."
@@ -5480,6 +5517,10 @@ msgstr "Nothing matches"
 #: src/components/navigator/FilePanel.tsx
 msgid "Nothing named “{term}” in this folder or its sub-folders."
 msgstr "Nothing named “{term}” in this folder or its sub-folders."
+
+#: src/components/transfers/QueuePane.tsx
+msgid "Nothing starts until you resume all transfers."
+msgstr "Nothing starts until you resume all transfers."
 
 #: src/components/navigator/CompareDrawer.tsx
 msgid "Nothing to compare — both folders are empty."
@@ -7201,6 +7242,10 @@ msgstr "Resume {name}"
 msgid "Resume after logout or restart"
 msgstr "Resume after logout or restart"
 
+#: src/components/transfers/menu.ts
+msgid "Resume paused items"
+msgstr "Resume paused items"
+
 #: src/components/transfers/PauseButton.tsx
 msgid "Resume transfers"
 msgstr "Resume transfers"
@@ -7853,6 +7898,10 @@ msgstr "Select type or search"
 #: src/components/transfers/TransferTable.tsx
 msgid "Selected items"
 msgstr "Selected items"
+
+#: src/components/transfers/TransferTable.tsx
+msgid "Selecting…"
+msgstr "Selecting…"
 
 #: src/pages/Guides/guides.ts
 msgid "send"
@@ -9650,6 +9699,10 @@ msgstr "Under **Save to**, choose a folder on this computer or on a remote."
 #: src/pages/Guides/guides.ts
 msgid "Under **Type**, choose how it’s served. **WebDAV** opens in Finder and File Explorer, **HTTP** in a browser, and **DLNA** on TVs and media players."
 msgstr "Under **Type**, choose how it’s served. **WebDAV** opens in Finder and File Explorer, **HTTP** in a browser, and **DLNA** on TVs and media players."
+
+#: src/components/transfers/QueuePane.tsx
+msgid "Undo"
+msgstr "Undo"
 
 #: src/pages/Notifications/NotificationTargetDrawer.tsx
 msgid "Unencrypted URL. The webhook payload will be sent in plaintext."

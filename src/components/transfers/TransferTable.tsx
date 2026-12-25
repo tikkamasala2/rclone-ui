@@ -73,8 +73,11 @@ import {
 } from './columns'
 import {
     barCommands,
+    type Chosen,
     type Command,
     commandLabel,
+    endsATransfer,
+    groupCommandLabel,
     groupMenu,
     has,
     historyMenu,
@@ -109,7 +112,7 @@ type Common = {
     label: string
     /** The list is near its end, so the next page can be loaded. */
     onEndReached?: () => void
-    /** Asked before more than one item is removed from the queue. */
+    /** Asked before a removal that can't be undone. */
     confirmRemove?: (count: number) => Promise<boolean>
     className?: string
 }
@@ -120,6 +123,11 @@ type QueueProps = Common & {
     groups: readonly QueueGroup[]
     /** How many items there are, when `items` is only the first pages. */
     total?: number
+    /** Every item, loaded or not, once `onSelectingAll(true)` has asked for them. */
+    everything?: { refs: readonly Chosen[]; total: number }
+    /** The selection reaches beyond the loaded items, or no longer does. */
+    onSelectingAll?: (on: boolean) => void
+    /** Of an item that isn't loaded, only what `Chosen` has is set. */
     onItemCommand: (command: Command, items: QueueItem[]) => void
     onGroupCommand: (command: Command, group: QueueGroup) => void
     /** Said under "Nothing is waiting": how to start something. */
@@ -143,7 +151,7 @@ export type TransferTableProps = QueueProps | DoneProps
 type Icon = ComponentType<{ className?: string; variant?: 'filled' | 'regular' }>
 
 /** Outlined, these look like a checkbox or two bars of text. */
-const FILLED: ReadonlySet<Command> = new Set<Command>(['pause', 'resume', 'stop'])
+const FILLED: ReadonlySet<Command> = new Set<Command>(['pause', 'resume', 'resumeHeld', 'stop'])
 
 const variantOf = (command: Command) => (FILLED.has(command) ? 'filled' : 'regular')
 
@@ -155,6 +163,7 @@ const ICONS: Record<Command, Icon> = {
     startNow: PlayCircleIcon,
     pause: PauseIcon,
     resume: PlayIcon,
+    resumeHeld: PlayIcon,
     show: DiagramTreeIcon,
     copyPath: LinkSimpleIcon,
     details: InfoCircleIcon,
@@ -185,8 +194,8 @@ function heightOf(line: Line): number {
     return line.kind === 'date' || line.kind === 'end' ? DATE_HEIGHT : ROW_HEIGHT
 }
 
-function askToRemove(count: number): Promise<boolean> {
-    return ask(removeQuestion(count), {
+function askToRemove(count: number, final: boolean): Promise<boolean> {
+    return ask(removeQuestion(count, final), {
         kind: 'warning',
         okLabel: t({ message: 'Remove', context: 'button that removes items from the queue' }),
         destructive: true,
@@ -257,15 +266,49 @@ export default function TransferTable(props: TransferTableProps) {
         [view, items]
     )
 
-    const [picked, setSelection] = useState<Selection>(NOTHING)
+    const [picked, setPicked] = useState<Selection>(NOTHING)
+    // `wide` while the selection reaches beyond the loaded items, and `every` from asking for all
+    // of them until they are here. `beyond` counts the ones past what one action takes.
+    const [wide, setWide] = useState(false)
+    const [every, setEvery] = useState(false)
+    const [beyond, setBeyond] = useState(0)
+    const everything = props.view === 'queue' && wide ? props.everything : undefined
+    const awaiting = wide && !everything
     // An item that left the list is no longer selected.
     const selection = useMemo<Selection>(() => {
         const present = new Set(loadedKeys)
-        return {
-            keys: new Set([...picked.keys].filter((key) => present.has(key))),
-            anchor: picked.anchor,
-        }
-    }, [picked, loadedKeys])
+        const all = everything?.refs.map(itemKey) ?? []
+        for (const key of all) present.add(key)
+        const keys = every && everything ? all : [...picked.keys].filter((key) => present.has(key))
+        return { keys: new Set(keys), anchor: picked.anchor }
+    }, [picked, loadedKeys, everything, every])
+
+    /** Selects what a click or a key did. Only adding or taking out keeps what isn't loaded. */
+    const setSelection = (next: Selection, keep = false) => {
+        setPicked(next)
+        setEvery(false)
+        setBeyond(0)
+        if (!keep || next.keys.size === 0) setWide(false)
+    }
+    const selectAll = () => {
+        setPicked(allOf(loadedKeys))
+        setEvery(!complete)
+        setBeyond(0)
+        setWide(!complete)
+    }
+    // Once, so that what is added later isn't selected too.
+    useEffect(() => {
+        if (!every || !everything) return
+        setPicked(allOf(everything.refs.map(itemKey)))
+        setBeyond(everything.total - everything.refs.length)
+        setEvery(false)
+    }, [every, everything])
+    const onSelectingAll = props.view === 'queue' ? props.onSelectingAll : undefined
+    const asked = useRef(onSelectingAll)
+    useLayoutEffect(() => {
+        asked.current = onSelectingAll
+    })
+    useEffect(() => asked.current?.(wide), [wide])
 
     const [focus, setFocus] = useState<string | null>(null)
     const wantsFocus = useRef(false)
@@ -371,14 +414,24 @@ export default function TransferTable(props: TransferTableProps) {
         if (i >= 0) virtualizer.scrollToIndex(i, { align: 'auto' })
     }
 
-    const itemsOf = (keys: ReadonlySet<string>): QueueItem[] =>
-        (items as readonly QueueItem[]).filter((i) => keys.has(itemKey(i)))
+    /** In the list's order. An item that isn't loaded has only what `Chosen` has. */
+    const itemsOf = (keys: ReadonlySet<string>): QueueItem[] => {
+        const loaded = items as readonly QueueItem[]
+        if (!everything) return loaded.filter((i) => keys.has(itemKey(i)))
+        const byKey = new Map(loaded.map((i) => [itemKey(i), i]))
+        return everything.refs
+            .filter((ref) => keys.has(itemKey(ref)))
+            .map((ref) => byKey.get(itemKey(ref)) ?? (ref as QueueItem))
+    }
     const historyOf = (keys: ReadonlySet<string>): HistoryItem[] =>
         (items as readonly HistoryItem[]).filter((i) => keys.has(i.key))
 
-    const remove = async (count: number, run: () => void) => {
-        if (count > 1 && !(await (props.confirmRemove ?? askToRemove)(count))) return
+    /** Asks only about a removal that can't be undone. */
+    const remove = async (count: number, final: boolean, run: () => void) => {
+        if (final && !(await (props.confirmRemove?.(count) ?? askToRemove(count, final)))) return
         run()
+        // What an undo puts back isn't selected again.
+        setSelection(NOTHING)
     }
 
     const runItems = (command: Command, keys: ReadonlySet<string>) => {
@@ -391,7 +444,8 @@ export default function TransferTable(props: TransferTableProps) {
         if (command === 'remove') {
             const pending = chosen.filter(isPending)
             if (pending.length === 0) return
-            remove(pending.length, () => props.onItemCommand(command, pending))
+            const final = endsATransfer(pending, props.groups)
+            remove(pending.length, final, () => props.onItemCommand(command, pending))
             return
         }
         // Pause and Resume of a mixed selection each take the items that they apply to.
@@ -405,7 +459,8 @@ export default function TransferTable(props: TransferTableProps) {
     const runGroup = (command: Command, group: QueueGroup) => {
         if (props.view !== 'queue') return
         if (command === 'remove') {
-            remove(group.total - group.done, () => props.onGroupCommand(command, group))
+            // A waiting transfer that is removed is stopped, which nothing undoes.
+            remove(group.total - group.done, true, () => props.onGroupCommand(command, group))
         } else {
             props.onGroupCommand(command, group)
         }
@@ -463,7 +518,10 @@ export default function TransferTable(props: TransferTableProps) {
             sections: sections.map((section) =>
                 section.map((command) => ({
                     key: command,
-                    label: commandLabel(command),
+                    label:
+                        line.kind === 'group'
+                            ? groupCommandLabel(command, line.group)
+                            : commandLabel(command),
                     icon: ICONS[command],
                     danger: command === 'remove' || command === 'stop',
                     onPress: () => run(command),
@@ -479,6 +537,8 @@ export default function TransferTable(props: TransferTableProps) {
         const line = lines.find((l) => l.key === row.dataset.line)
         const asked = keyCommand(event.nativeEvent, platform() === 'macos')
         if (!line || !asked) return
+        // What isn't here yet can't be acted on.
+        if (awaiting && asked.kind === 'remove') return
         if (asked.kind === 'clear' && selection.keys.size === 0) return
         event.preventDefault()
         event.stopPropagation()
@@ -501,14 +561,16 @@ export default function TransferTable(props: TransferTableProps) {
             }
             case 'toggle':
                 if (line.kind === 'group') toggleGroup(line.group.transfer)
-                else setSelection(clicked(selection, itemKeys, line.key, { toggle: true }))
+                else setSelection(clicked(selection, itemKeys, line.key, { toggle: true }), true)
                 break
             case 'open':
                 if (line.kind === 'group') toggleGroup(line.group.transfer)
                 else runItems('details', new Set([line.key]))
                 break
             case 'all':
-                setSelection(allOf(itemKeys))
+                // Done rows are selected as far as they are loaded.
+                if (view === 'queue') selectAll()
+                else setSelection(allOf(itemKeys))
                 break
             case 'clear':
                 setSelection(NOTHING)
@@ -544,17 +606,26 @@ export default function TransferTable(props: TransferTableProps) {
         wantsFocus.current = true
         setFocus(line.key)
         if (line.kind !== 'item' && line.kind !== 'history') return
+        const toggle = mac ? event.metaKey : event.ctrlKey
         setSelection(
-            clicked(selection, itemKeys, line.key, {
-                toggle: mac ? event.metaKey : event.ctrlKey,
-                range: event.shiftKey,
-            })
+            clicked(selection, itemKeys, line.key, { toggle, range: event.shiftKey }),
+            toggle
         )
     }
 
     const empty = lines.length === 0
     const chosen = view === 'queue' && selection.keys.size > 0 ? itemsOf(selection.keys) : []
     const selected = selection.keys.size
+    const selectedWords = () => {
+        if (awaiting) return t`Selecting…`
+        // One action takes only so many items.
+        if (beyond > 0) {
+            const some = formatNumber(selected)
+            const all = formatNumber(selected + beyond)
+            return t`${some} of ${all} selected`
+        }
+        return plural(selected, { one: '# selected', other: '# selected' })
+    }
 
     return (
         <div
@@ -745,9 +816,9 @@ export default function TransferTable(props: TransferTableProps) {
                     className="flex items-center h-8 gap-1 px-3 text-xs border-t shrink-0 border-divider"
                 >
                     <span className="mr-auto font-medium truncate text-primary tabular-nums">
-                        {plural(selected, { one: '# selected', other: '# selected' })}
+                        {selectedWords()}
                     </span>
-                    {barCommands(chosen).map((command) => {
+                    {(awaiting ? [] : barCommands(chosen)).map((command) => {
                         const Icon = ICONS[command]
                         const name = commandLabel(command)
                         return (
@@ -1017,17 +1088,20 @@ function QueueRow({
 
 function RowButton({
     command,
+    label,
     subject,
     tabbable,
     onPress,
 }: {
     command: Command
+    /** When the command's own name doesn't say enough. */
+    label?: string
     subject: string
     tabbable: boolean
     onPress: () => void
 }) {
     const Icon = ICONS[command]
-    const action = commandLabel(command)
+    const action = label ?? commandLabel(command)
     return (
         <button
             type="button"
@@ -1065,7 +1139,7 @@ function GroupRow({
         ? baseName(group.destination) || group.destination
         : undefined
     const sections = groupMenu(group)
-    const commands = (['resume', 'pause', 'stop', 'remove'] as const).filter((c) =>
+    const commands = (['resume', 'resumeHeld', 'pause', 'stop', 'remove'] as const).filter((c) =>
         has(sections, c)
     )
     const Chevron = collapsed ? AngleRightSmallIcon : AngleDownSmallIcon
@@ -1106,6 +1180,7 @@ function GroupRow({
                 <RowButton
                     key={command}
                     command={command}
+                    label={groupCommandLabel(command, group)}
                     subject={title}
                     tabbable={tabbable}
                     onPress={() => onCommand(command)}

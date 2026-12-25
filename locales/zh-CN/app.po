@@ -99,6 +99,11 @@ msgstr "{0, plural, other {及其他 # 项}}"
 msgid "{0, plural, one {Path copied} other {# paths copied}}"
 msgstr "{0, plural, other {已复制 # 个路径}}"
 
+#. placeholder {0}: group.held
+#: src/components/transfers/menu.ts
+msgid "{0, plural, one {Resume # paused item} other {Resume # paused items}}"
+msgstr "{0, plural, other {继续 # 个已暂停的项目}}"
+
 #. placeholder {0}: ruleCount(answers.mapper)
 #: src/pages/Wizard/flow.ts
 msgid "{0, plural, one {Yes, with # rule} other {Yes, with # rules}}"
@@ -183,9 +188,17 @@ msgstr "{count, plural, other {# 天}}"
 msgid "{count, plural, one {# file} other {# files}}"
 msgstr "{count, plural, other {# 个文件}}"
 
+#: src/components/transfers/menu.ts
+msgid "{count, plural, one {# had already started} other {# had already started}}"
+msgstr "{count, plural, other {有 # 项已经开始}}"
+
 #: lib/format.ts
 msgid "{count, plural, one {# hour} other {# hours}}"
 msgstr "{count, plural, other {# 小时}}"
+
+#: src/components/transfers/QueuePane.tsx
+msgid "{count, plural, one {# item resumed} other {# items resumed}}"
+msgstr "{count, plural, other {已继续 # 项}}"
 
 #: src/components/navigator/FileList.tsx
 #: src/components/operation/summary.ts
@@ -272,6 +285,10 @@ msgstr "{count, plural, other {要永久删除这 # 个路径中符合筛选条�
 #: src/components/operation/confirmations.ts
 msgid "{count, plural, one {Purge this # path? It is removed with everything in it, and this can't be undone.} other {Purge these # paths? Each is removed with everything in it, and this can't be undone.}}"
 msgstr "{count, plural, other {要清除这 # 个路径吗？每个路径及其中的全部内容都会被删除，且无法撤销。}}"
+
+#: src/components/transfers/menu.ts
+msgid "{count, plural, one {Remove # item from the queue? A transfer with nothing left ends, so this can't be undone.} other {Remove # items from the queue? A transfer with nothing left ends, so this can't be undone.}}"
+msgstr "{count, plural, other {从队列中移除 # 项？没有剩余内容的传输会结束，因此无法撤销。}}"
 
 #: src/components/transfers/menu.ts
 msgid "{count, plural, one {Remove # item from the queue? It won't be started.} other {Remove # items from the queue? They won't be started.}}"
@@ -425,6 +442,10 @@ msgstr "{listed, plural, other {已列出 # 项}}"
 msgid "{listedCount, plural, one {Listing… # entry} other {Listing… # entries}}"
 msgstr "{listedCount, plural, other {正在列出… # 个项目}}"
 
+#: src/components/transfers/QueuePane.tsx
+msgid "{lost, plural, one {# item couldn't be put back: its transfer has ended.} other {# items couldn't be put back: their transfer has ended.}}"
+msgstr "{lost, plural, other {有 # 项无法放回：所属传输已结束。}}"
+
 #. The time a transfer still needs, in minutes.
 #: src/components/transfers/summary.ts
 msgid "{min} min left"
@@ -561,6 +582,10 @@ msgstr "{reason}\n"
 msgid "{remote} {size}"
 msgstr "{remote} {size}"
 
+#: src/components/transfers/QueuePane.tsx
+msgid "{removed, plural, one {# item removed from the queue} other {# items removed from the queue}}"
+msgstr "{removed, plural, other {已从队列中移除 # 项}}"
+
 #. The last item of a list of website names, for the ones not named: "Instagram, TikTok, and 2 more".
 #: src/pages/downloadSites.ts
 msgid "{rest, plural, one {# more} other {# more}}"
@@ -631,6 +656,10 @@ msgstr "{size} 可用"
 #: src/components/transfers/summary.ts
 msgid "{size}/s"
 msgstr "{size}/s"
+
+#: src/components/transfers/TransferTable.tsx
+msgid "{some} of {all} selected"
+msgstr "已选择 {some} 项，共 {all} 项"
 
 #: src/pages/Notifications/index.tsx
 msgid "{total, plural, one {It is on.} other {All # are on.}}"
@@ -2614,6 +2643,10 @@ msgstr "已删除 {source} 的自动挂载"
 msgid "Deletes a folder and everything in it, in one go."
 msgstr "一次性删除文件夹及其中的全部内容。"
 
+#: src/components/transfers/QueuePane.tsx
+msgid "Deletes can't be paused."
+msgstr "删除操作无法暂停。"
+
 #: src/pages/Delete.tsx
 msgid "Deletes the files in the paths you pick, and keeps their folders."
 msgstr "删除所选路径中的文件，保留文件夹。"
@@ -4298,6 +4331,10 @@ msgstr "在 Rclone UI 打开或在后台运行期间，按设定的时间运行�
 msgid "It runs at those times. Each run shows in History."
 msgstr "它会在这些时间运行，每次运行都会显示在历史记录中。"
 
+#: src/components/transfers/QueuePane.tsx
+msgid "It starts when the transfer's turn comes."
+msgstr "轮到该传输时才会开始。"
+
 #: src/components/operation/CommandModal.tsx
 msgid "It uses the rclone on your PATH. Settings for the whole app, such as the bandwidth limit, are left out."
 msgstr "使用 PATH 中的 rclone。不包含整个应用的设置，例如带宽限制。"
@@ -5480,6 +5517,10 @@ msgstr "没有匹配项"
 #: src/components/navigator/FilePanel.tsx
 msgid "Nothing named “{term}” in this folder or its sub-folders."
 msgstr "此文件夹及其子文件夹中没有名为“{term}”的项目。"
+
+#: src/components/transfers/QueuePane.tsx
+msgid "Nothing starts until you resume all transfers."
+msgstr "在你继续所有传输之前，不会开始任何内容。"
 
 #: src/components/navigator/CompareDrawer.tsx
 msgid "Nothing to compare — both folders are empty."
@@ -7201,6 +7242,10 @@ msgstr "恢复“{name}”"
 msgid "Resume after logout or restart"
 msgstr "注销或重启后恢复运行"
 
+#: src/components/transfers/menu.ts
+msgid "Resume paused items"
+msgstr "继续已暂停的项目"
+
 #: src/components/transfers/PauseButton.tsx
 msgid "Resume transfers"
 msgstr "继续传输"
@@ -7853,6 +7898,10 @@ msgstr "选择类型或搜索"
 #: src/components/transfers/TransferTable.tsx
 msgid "Selected items"
 msgstr "所选项目"
+
+#: src/components/transfers/TransferTable.tsx
+msgid "Selecting…"
+msgstr "正在选择…"
 
 #: src/pages/Guides/guides.ts
 msgid "send"
@@ -9650,6 +9699,10 @@ msgstr "在**保存到**中，选择这台电脑或远程存储上的文件夹�
 #: src/pages/Guides/guides.ts
 msgid "Under **Type**, choose how it’s served. **WebDAV** opens in Finder and File Explorer, **HTTP** in a browser, and **DLNA** on TVs and media players."
 msgstr "在**类型**中选择共享方式。**WebDAV** 可在访达和文件资源管理器中打开，**HTTP** 可在浏览器中打开，**DLNA** 可在电视和媒体播放器上打开。"
+
+#: src/components/transfers/QueuePane.tsx
+msgid "Undo"
+msgstr "撤销"
 
 #: src/pages/Notifications/NotificationTargetDrawer.tsx
 msgid "Unencrypted URL. The webhook payload will be sent in plaintext."

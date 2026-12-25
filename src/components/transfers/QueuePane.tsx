@@ -1,9 +1,9 @@
 /** What the open transfers still have to do, and what the user can change about it. */
-import { Button, cn } from '@heroui/react'
+import { Button, closeToast, cn } from '@heroui/react'
 import { plural, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { Pause as PauseIcon } from '@zappicon/react'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { formatErrorMessage, onErrorDialog } from '../../../lib/errors'
 import { ask, clipboard } from '../../../lib/shell'
 import {
@@ -14,37 +14,107 @@ import {
     skipItems,
     startItemsNow,
     stopTransfer,
+    unskipItems,
     useLiveNumbers,
     usePending,
+    usePendingRefs,
     useQueueState,
 } from '../../../lib/transfers'
 import { folderOf, plainPath } from '../../../lib/transfers/history'
-import { toastSuccess } from '../toast'
+import { toastSuccess, toastWarning } from '../toast'
 import { changeQueue } from './act'
-import type { Command } from './menu'
-import type { QueueGroup, QueueItem } from './rows'
+import { type Chosen, type Command, endsATransfer, goneWords } from './menu'
+import { pauseLimit, type QueueGroup, type QueueItem } from './rows'
 import { withLive } from './summary'
 import TransferTable from './TransferTable'
 
-/** Does what a menu entry or button asks, for items or whole transfers. */
-function change(command: Command, refs: ItemRef[]) {
+function call(command: Command, refs: ItemRef[]) {
     switch (command) {
         case 'startNext':
-            return changeQueue(() => prioritizeItems(refs, 'top'))
+            return prioritizeItems(refs, 'top')
         case 'up':
         case 'down':
         case 'bottom':
-            return changeQueue(() => prioritizeItems(refs, command))
+            return prioritizeItems(refs, command)
         case 'startNow':
-            return changeQueue(() => startItemsNow(refs))
+            return startItemsNow(refs)
         case 'pause':
         case 'resume':
-            return changeQueue(() => holdItems(refs, command === 'pause'))
+        case 'resumeHeld':
+            return holdItems(refs, command === 'pause')
         case 'remove':
-            return changeQueue(() => skipItems(refs))
+            return skipItems(refs)
         default:
             return
     }
+}
+
+/** Why a change came too late, or could never work. `group` is the one item's or transfer's. */
+function tooLate(command: Command, refs: ItemRef[], gone: number, group?: QueueGroup) {
+    if (command === 'pause' && group) {
+        if (group.action === 'deleted') return t`Deletes can't be paused.`
+        const why = refs.some((r) => r.item === '') && pauseLimit(group)
+        if (why) return why
+    }
+    return goneWords(gone)
+}
+
+/** Does what a menu entry or button asks, for items or whole transfers. */
+async function change(
+    command: Command,
+    refs: ItemRef[],
+    groups: readonly QueueGroup[],
+    undoable = false
+) {
+    const group = groups.find((g) => g.transfer === refs[0]?.transfer)
+    let changed = 0
+    await changeQueue(async () => {
+        const result = await call(command, refs)
+        if (!result) return
+        changed = result.changed
+        if (result.gone > 0) toastWarning(tooLate(command, refs, result.gone, group))
+        else if (command === 'pause' && group?.runningFolder && refs[0]?.item === '') {
+            // The rest is paused.
+            const why = pauseLimit(group)
+            if (why) toastWarning(why)
+        }
+        if (command === 'remove' && undoable && result.changed > 0) {
+            offerUndo(refs, result.changed)
+        }
+    })
+    return changed
+}
+
+/** A toast whose button puts the removed items back where they were. */
+function offerUndo(refs: ItemRef[], removed: number) {
+    let used = false
+    const undo = () => {
+        if (used) return
+        used = true
+        closeToast(key)
+        changeQueue(async () => {
+            const { changed } = await unskipItems(refs)
+            const lost = removed - changed
+            if (lost > 0) {
+                toastWarning(
+                    plural(lost, {
+                        one: "# item couldn't be put back: its transfer has ended.",
+                        other: "# items couldn't be put back: their transfer has ended.",
+                    })
+                )
+            }
+        })
+    }
+    const key = toastSuccess(
+        plural(removed, {
+            one: '# item removed from the queue',
+            other: '# items removed from the queue',
+        }),
+        undefined,
+        <Button size="sm" variant="flat" className="shrink-0" onPress={undo}>
+            <Trans>Undo</Trans>
+        </Button>
+    )
 }
 
 /** A stop takes what waits with it, so it asks first when there is any. */
@@ -80,6 +150,11 @@ export default function QueuePane({
 }) {
     const { items, groups, total, query } = usePending()
     const { queue } = useQueueState()
+    const [selectingAll, setSelectingAll] = useState(false)
+    const { all, query: allQuery } = usePendingRefs(selectingAll)
+    useEffect(() => {
+        if (allQuery.error) toastWarning(formatErrorMessage(allQuery.error))
+    }, [allQuery.error])
     const live = useLiveNumbers()
 
     const queued = groups as QueueGroup[]
@@ -109,14 +184,30 @@ export default function QueuePane({
         } else {
             change(
                 command,
-                chosen.map(({ transfer, item }) => ({ transfer, item }))
+                chosen.map(({ transfer, item }) => ({ transfer, item })),
+                queued,
+                !endsATransfer(chosen, queued)
             )
         }
     }
     const onGroupCommand = (command: Command, group: QueueGroup) => {
         if (command === 'details') onDetails(group.transfer)
         else if (command === 'stop') stop(group)
-        else change(command, [{ transfer: group.transfer, item: '' }])
+        else if (command === 'resumeHeld') resumeHeld(group)
+        else change(command, [{ transfer: group.transfer, item: '' }], queued)
+    }
+
+    /** Releases the items that were paused one by one, and says when they will start. */
+    const resumeHeld = async (group: QueueGroup) => {
+        const count = group.held
+        const whole = [{ transfer: group.transfer, item: '' }]
+        if ((await change('resumeHeld', whole, queued)) === 0) return
+        const later = queue?.paused
+            ? t`Nothing starts until you resume all transfers.`
+            : group.queuePosition > 0
+              ? t`It starts when the transfer's turn comes.`
+              : undefined
+        toastSuccess(plural(count, { one: '# item resumed', other: '# items resumed' }), later)
     }
 
     const more = () => {
@@ -171,6 +262,8 @@ export default function QueuePane({
                     items={rows}
                     groups={shownGroups}
                     total={total}
+                    everything={all as { refs: Chosen[]; total: number } | undefined}
+                    onSelectingAll={setSelectingAll}
                     onItemCommand={onItemCommand}
                     onGroupCommand={onGroupCommand}
                     onEndReached={more}

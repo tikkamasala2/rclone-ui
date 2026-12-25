@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { barCommands, commandLabel, groupMenu, historyMenu, hoverCommands, itemMenu } from './menu'
+import {
+    barCommands,
+    commandLabel,
+    endsATransfer,
+    groupCommandLabel,
+    groupMenu,
+    historyMenu,
+    hoverCommands,
+    itemMenu,
+} from './menu'
 import {
     type HistoryItem,
     type ItemState,
@@ -133,6 +142,30 @@ describe('transfer menu', () => {
         expect(pauseLimit(folder)).toContain('once it has started')
         expect(pauseLimit(group({ action: 'synced', pausable: false }))).toContain('between files')
         expect(pauseLimit(group())).toBeNull()
+    })
+})
+
+describe('paused items of a transfer', () => {
+    it('are resumed by their own entry, which says how many', () => {
+        const some = group({ held: 3 })
+        expect(all(groupMenu(some))).toEqual(['pause', 'resumeHeld', 'details', 'stop'])
+        expect(groupCommandLabel('resumeHeld', some)).toBe('Resume 3 paused items')
+        expect(all(groupMenu(group({ held: 3, wholeHeld: true })))).not.toContain('resumeHeld')
+    })
+})
+
+describe('removal', () => {
+    const chosen = [item('waiting'), item('held')]
+
+    it('can be undone while the transfer has something left', () => {
+        expect(endsATransfer(chosen, [group({ waiting: 2, held: 1, total: 3 })])).toBe(false)
+        expect(endsATransfer(chosen, [group({ held: 1, running: 1, total: 3 })])).toBe(false)
+        // A folder is still being listed.
+        expect(endsATransfer(chosen, [group({ held: 1, total: 3 })])).toBe(false)
+    })
+
+    it('can’t once it leaves the transfer with nothing', () => {
+        expect(endsATransfer(chosen, [group({ held: 1, total: 2 })])).toBe(true)
     })
 })
 

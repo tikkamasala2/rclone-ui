@@ -256,6 +256,16 @@ func (a *API) Skip(ctx context.Context, refs []ItemRef) (Changed, error) {
 	return late.Call(ctx, a.s, func(s *Service) (Changed, error) { return s.Skip(ctx, refs) })
 }
 
+// Unskip puts removed items back, while their transfer is open.
+func (a *API) Unskip(ctx context.Context, refs []ItemRef) (Changed, error) {
+	return late.Call(ctx, a.s, func(s *Service) (Changed, error) { return s.Unskip(refs) })
+}
+
+// PendingRefs lists every item of a search, for a selection of all of them.
+func (a *API) PendingRefs(ctx context.Context, q PendingQuery) (PendingRefs, error) {
+	return late.Call(ctx, a.s, func(s *Service) (PendingRefs, error) { return s.PendingRefs(q), nil })
+}
+
 // Prioritize moves items within their transfer, and whole transfers within the queue.
 func (a *API) Prioritize(ctx context.Context, refs []ItemRef, to QueueMove) (Changed, error) {
 	return late.Call(ctx, a.s, func(s *Service) (Changed, error) { return s.Prioritize(refs, to) })

@@ -941,6 +941,71 @@ export class PendingQuery {
 }
 
 /**
+ * PendingRef says of an item what a selection needs to act on it.
+ */
+export class PendingRef {
+    "transfer": string;
+    "item": string;
+    "state": operations$0.ItemState;
+    "movable": boolean;
+
+    /** Creates a new PendingRef instance. */
+    constructor($$source: Partial<PendingRef> = {}) {
+        if (!("transfer" in $$source)) {
+            this["transfer"] = "";
+        }
+        if (!("item" in $$source)) {
+            this["item"] = "";
+        }
+        if (!("state" in $$source)) {
+            this["state"] = operations$0.ItemState.$zero;
+        }
+        if (!("movable" in $$source)) {
+            this["movable"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PendingRef instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PendingRef {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PendingRef($$parsedSource as Partial<PendingRef>);
+    }
+}
+
+export class PendingRefs {
+    "refs": PendingRef[];
+    "total": number;
+
+    /** Creates a new PendingRefs instance. */
+    constructor($$source: Partial<PendingRefs> = {}) {
+        if (!("refs" in $$source)) {
+            this["refs"] = [];
+        }
+        if (!("total" in $$source)) {
+            this["total"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PendingRefs instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PendingRefs {
+        const $$createField0_0 = $$createType21;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("refs" in $$parsedSource) {
+            $$parsedSource["refs"] = $$createField0_0($$parsedSource["refs"]);
+        }
+        return new PendingRefs($$parsedSource as Partial<PendingRefs>);
+    }
+}
+
+/**
  * QueueMove says where to move a waiting transfer among the waiting ones.
  */
 export enum QueueMove {
@@ -1010,7 +1075,7 @@ export class QueueState {
      * Creates a new QueueState instance from a string or object.
      */
     static createFrom($$source: any = {}): QueueState {
-        const $$createField7_0 = $$createType21;
+        const $$createField7_0 = $$createType23;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("unpausable" in $$parsedSource) {
             $$parsedSource["unpausable"] = $$createField7_0($$parsedSource["unpausable"]);
@@ -1148,7 +1213,7 @@ export class Retryable {
      * Creates a new Retryable instance from a string or object.
      */
     static createFrom($$source: any = {}): Retryable {
-        const $$createField0_0 = $$createType23;
+        const $$createField0_0 = $$createType25;
         const $$createField1_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("items" in $$parsedSource) {
@@ -1448,10 +1513,10 @@ export class Transfer {
      * Creates a new Transfer instance from a string or object.
      */
     static createFrom($$source: any = {}): Transfer {
-        const $$createField7_0 = $$createType24;
+        const $$createField7_0 = $$createType26;
         const $$createField10_0 = $$createType11;
-        const $$createField12_0 = $$createType26;
-        const $$createField13_0 = $$createType28;
+        const $$createField12_0 = $$createType28;
+        const $$createField13_0 = $$createType30;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("sources" in $$parsedSource) {
             $$parsedSource["sources"] = $$createField7_0($$parsedSource["sources"]);
@@ -1523,12 +1588,14 @@ const $$createType16 = PendingItem.createFrom;
 const $$createType17 = $Create.Array($$createType16);
 const $$createType18 = PendingGroup.createFrom;
 const $$createType19 = $Create.Array($$createType18);
-const $$createType20 = Unpausable.createFrom;
+const $$createType20 = PendingRef.createFrom;
 const $$createType21 = $Create.Array($$createType20);
-const $$createType22 = RetryItem.createFrom;
+const $$createType22 = Unpausable.createFrom;
 const $$createType23 = $Create.Array($$createType22);
-const $$createType24 = $Create.Array($Create.Any);
-const $$createType25 = Summary.createFrom;
-const $$createType26 = $Create.Nullable($$createType25);
-const $$createType27 = bus$0.TransferProgress.createFrom;
+const $$createType24 = RetryItem.createFrom;
+const $$createType25 = $Create.Array($$createType24);
+const $$createType26 = $Create.Array($Create.Any);
+const $$createType27 = Summary.createFrom;
 const $$createType28 = $Create.Nullable($$createType27);
+const $$createType29 = bus$0.TransferProgress.createFrom;
+const $$createType30 = $Create.Nullable($$createType29);

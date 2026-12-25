@@ -95,6 +95,23 @@ export async function startItemsNow(refs: ItemRef[]): Promise<Transfers.Changed>
     return api.StartItems(refs)
 }
 
+/** Puts removed items back, while their transfer is open. */
+export async function unskipItems(refs: ItemRef[]): Promise<Transfers.Changed> {
+    return api.Unskip(refs)
+}
+
+/** Every item of the open transfers, loaded or not, for a selection of all of them. */
+export function usePendingRefs(enabled: boolean, { transfer = '', search = '' } = {}) {
+    const query = useQuery({
+        queryKey: coreKey('transfers', 'PendingRefs', { transfer, search }),
+        queryFn: () => api.PendingRefs({ transfer, search, offset: 0, limit: 0 }),
+        enabled,
+        // A selection that was given up must not come back stale.
+        gcTime: 0,
+    })
+    return { all: enabled ? query.data : undefined, query }
+}
+
 export function useQueueState() {
     const query = useQuery({
         queryKey: coreKey('transfers', 'Queue'),
