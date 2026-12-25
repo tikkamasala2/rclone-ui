@@ -61,7 +61,7 @@ import PathBreadcrumb from './PathBreadcrumb'
 import PreviewDrawer from './preview/PreviewDrawer'
 import RemoteSidebar from './RemoteSidebar'
 import TreeList, { type TreeMemory } from './TreeList'
-import { type EntryRow, marks, relativeName, rowDrop } from './tree'
+import { type EntryRow, marks, type Renamed, relativeName, rowDrop } from './tree'
 import type { AllowedKey, Entry, FilePanelHandle, SelectItem, Sort } from './types'
 import useCreateFolder from './useCreateFolder'
 import useExpansion from './useExpansion'
@@ -194,7 +194,8 @@ const FilePanel = forwardRef<
         onDrop?: (items: SelectItem[], destination: string) => void
         onDownload?: (item: Entry) => void
         onShare?: (item: Entry) => void
-        onRename?: (item: Entry) => void
+        /** Its promise, where it gives one, settles when the rename is over, with the new name. */
+        onRename?: (item: Entry) => unknown
         onDelete?: (item: Entry) => void
         /** Turns on the context menu, shift and ⌘ click, and deleting the selection. */
         selectionActions?: SelectionActions
@@ -540,6 +541,22 @@ const FilePanel = forwardRef<
         return nav.visibleItems.find((item) => item.key === key)
     }
 
+    // A renamed row is another row, so the tree is told where the focus belongs.
+    const [renamed, setRenamed] = useState<Renamed | null>(null)
+    const renameRow = useMemo(() => {
+        if (!onRename) return undefined
+        return async (entry: Entry) => {
+            const row = treeEntries.rows.get(entry.key)
+            const name = await onRename(entry)
+            if (!row) return
+            setRenamed({
+                parentKey: row.parentKey,
+                key: row.key,
+                name: typeof name === 'string' ? name : entry.name,
+            })
+        }
+    }, [onRename, treeEntries])
+
     // A nested row's name alone doesn't say which it is, so the question names its path.
     const deleteRow = useMemo(() => {
         if (!onDelete) return undefined
@@ -755,7 +772,7 @@ const FilePanel = forwardRef<
                     comment: 'Title of the dialog that renames a file.',
                 }),
                 icon: PenIcon,
-                onPress: () => onRename(entry),
+                onPress: () => (showTree ? renameRow : onRename)?.(entry),
             })
         }
         if (!isFavorites && deleteRow) {
@@ -1092,7 +1109,9 @@ const FilePanel = forwardRef<
                                     onToggleFavorite={handleToggleFavorite}
                                     onDownload={onDownload}
                                     onShare={canShare ? onShare : undefined}
-                                    onRename={onRename}
+                                    onRename={renameRow}
+                                    renamed={renamed}
+                                    onRenamedFollowed={() => setRenamed(null)}
                                     onDelete={deleteRow}
                                     dropTarget={rowTarget}
                                     onDragOver={onDrop ? handleRowDragOver : undefined}

@@ -87,6 +87,7 @@ export default function useEntryActions(
                     reportUnlessCompleted(flash.transferId, (state) =>
                         endMessage('rename', state, entry.name)
                     )
+                return newName
             } catch (error) {
                 await reportError(error, {
                     title: t`Error`,

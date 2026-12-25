@@ -9,6 +9,7 @@ import {
     type KeyboardEvent as ReactKeyboardEvent,
     type RefObject,
     useCallback,
+    useEffect,
     useLayoutEffect,
     useMemo,
     useRef,
@@ -17,7 +18,15 @@ import {
 import { movedIndex } from '../transfers/selection'
 import { ROW_HEIGHT, startDrag } from './FileList'
 import { DEEPEST, EntryTreeRow, type RowHandlers, StatusTreeRow } from './TreeRow'
-import { type EntryRow, extendTarget, type TreeRow, treeKey, typeAhead } from './tree'
+import {
+    type EntryRow,
+    extendTarget,
+    type Renamed,
+    renamedRow,
+    type TreeRow,
+    treeKey,
+    typeAhead,
+} from './tree'
 import type { Entry } from './types'
 import { dragStateRef } from './utils'
 
@@ -31,6 +40,12 @@ export interface TreeMemory {
 }
 
 const TYPE_RESET = 1000
+
+/** How often, and for how long, a renamed row is looked for. */
+const RENAMED_EVERY = 100
+const RENAMED_WAIT = 5000
+/** How long after its old row went that its parent gets the focus. */
+const RENAMED_GONE = 1000
 
 export default function TreeList({
     rows,
@@ -48,6 +63,8 @@ export default function TreeList({
     onExtend,
     onFocusMove,
     dropTarget,
+    renamed,
+    onRenamedFollowed,
     ...actions
 }: {
     rows: readonly TreeRow[]
@@ -69,6 +86,9 @@ export default function TreeList({
     onFocusMove: (to: Entry) => void
     /** The folder row that a drag is over. */
     dropTarget: { key: string; refused: boolean } | null
+    /** A row that the focus goes back to, once a rename's dialog and listing are done. */
+    renamed: Renamed | null
+    onRenamedFollowed: () => void
 } & Omit<RowHandlers, 'onDragStart' | 'onDragEnd'>) {
     const scroller = useRef<HTMLDivElement>(null)
     // The focused row's key, with the folder it was focused in: another folder starts at its top.
@@ -203,6 +223,50 @@ export default function TreeList({
         pending.current = undefined
         virtualizer.scrollToIndex(index, { align: 'auto' })
     }
+
+    // The dialog closes and the folder is listed again in their own time, so this looks until
+    // the focus is free and the row is there.
+    const follow = useRef({ rows, moveTo })
+    const followed = useRef(onRenamedFollowed)
+    useLayoutEffect(() => {
+        follow.current = { rows, moveTo }
+        followed.current = onRenamedFollowed
+    })
+    useEffect(() => {
+        if (!renamed) return
+        let waited = 0
+        let gone = 0
+        // Once: a list that is mounted again must not take the focus for an old rename.
+        const stop = () => {
+            clearInterval(timer)
+            followed.current()
+        }
+        const timer = setInterval(() => {
+            const active = document.activeElement
+            if (active?.closest('[role="dialog"], [role="alertdialog"]')) return
+            const { rows, moveTo } = follow.current
+            waited += RENAMED_EVERY
+            // The user went somewhere else.
+            const at = active?.closest<HTMLElement>('[data-tree-row]')?.dataset.treeRow
+            const elsewhere =
+                active !== document.body &&
+                (at === undefined || (at !== renamed.key && at !== renamed.parentKey))
+            if (elsewhere) {
+                stop()
+                return
+            }
+            let index = renamedRow(rows, renamed)
+            if (index < 0) {
+                if (rows.some((row) => row.key === renamed.key)) gone = 0
+                else gone += RENAMED_EVERY
+                if (gone < RENAMED_GONE && waited < RENAMED_WAIT) return
+                index = rows.findIndex((row) => row.key === renamed.parentKey)
+            }
+            stop()
+            if (index >= 0) moveTo(index)
+        }, RENAMED_EVERY)
+        return () => clearInterval(timer)
+    }, [renamed])
 
     const typed = useRef({ text: '', at: 0 })
     const handleKeyDown = (event: ReactKeyboardEvent) => {

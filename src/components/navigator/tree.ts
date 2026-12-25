@@ -226,6 +226,25 @@ export function extendTarget(rows: readonly TreeRow[], from: number, to: number)
     return -1
 }
 
+/** The row that had the focus when it was renamed, and the name to find it by afterwards. */
+export interface Renamed {
+    parentKey: string | null
+    /** The row's key before. */
+    key: string
+    name: string
+}
+
+/**
+ * Where a renamed row is now: the row of that name beside where it was, which is the row itself
+ * when the rename didn't happen. -1 while there is none. This only places the focus: a path is
+ * never made from the name.
+ */
+export function renamedRow(rows: readonly TreeRow[], { parentKey, name }: Renamed): number {
+    return rows.findIndex(
+        (row) => row.kind === 'entry' && row.parentKey === parentKey && row.entry.name === name
+    )
+}
+
 /**
  * The row that typing finds: the next whose name starts with what was typed, from the focused
  * one on. One letter typed again and again goes from match to match. -1 when nothing matches.

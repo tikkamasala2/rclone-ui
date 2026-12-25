@@ -9,6 +9,7 @@ import {
     folderCwd,
     marks,
     relativeName,
+    renamedRow,
     rowDrop,
     type TreeRow,
     treeKey,
@@ -250,4 +251,13 @@ test('a selection that lands on a status row goes to an entry’s row', () => {
     expect(extendTarget(last, 1, 2)).toBe(1)
     expect(extendTarget(last, 2, 2)).toBe(1)
     expect(extendTarget([last[2]], 0, 0)).toBe(-1)
+})
+
+test('a renamed row is found by its name beside where it was', () => {
+    const rows = rowsOf('r:a/sub')
+    const was = { parentKey: 'r:a/sub', key: 'r:a/sub/old.txt', name: 'x.txt' }
+    // The nested x.txt, not the panel's own.
+    expect(rows[renamedRow(rows, was)].key).toBe('r:a/sub/x.txt')
+    expect(rows[renamedRow(rows, { ...was, parentKey: null })].key).toBe('r:a/x.txt')
+    expect(renamedRow(rows, { ...was, name: 'old.txt' })).toBe(-1)
 })
