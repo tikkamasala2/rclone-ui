@@ -324,6 +324,8 @@ function StorageMeter({
 }) {
     const usage = usageOf(health)
     const box = 'look-meter flex flex-col justify-center w-40 gap-1.5 shrink-0 tabular-nums text-xs'
+    // Its lines are cut short in a long language, so hovering says them in full.
+    const whole = (el: HTMLDivElement | null) => el?.setAttribute('title', el.innerText)
 
     if (health?.state === 'checking') {
         return (
@@ -338,7 +340,7 @@ function StorageMeter({
     const used = formatSize(usage.used)
     if (usage.ratio === undefined) {
         return (
-            <div className={box}>
+            <div ref={whole} className={box}>
                 <Trans comment='How much a remote stores, on two lines: "12 GB" and "used, no size limit given".'>
                     <span className="font-medium text-foreground">{used}</span>
                     <span className="text-default-500">used, no size limit given</span>
@@ -351,7 +353,7 @@ function StorageMeter({
     const total = formatSize(usage.total ?? 0)
     const free = formatSize(usage.free ?? 0)
     return (
-        <div className={box}>
+        <div ref={whole} className={box}>
             <span className="flex items-baseline justify-between gap-2">
                 <Trans comment='How much a remote stores, at the two ends of a line: "1.2 GB" and "of 15 GB".'>
                     <span className="font-medium text-foreground">{used}</span>

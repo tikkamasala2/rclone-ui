@@ -216,6 +216,15 @@ button.transform-gpu:is(.h-10, .h-12).px-0 {
     width: var(--look-control-md);
     padding-inline: 0;
 }
+/* A ring for the keyboard. Pages turn HeroUI's own off with `data-focus-visible="false"`, so this
+   follows the browser's :focus-visible, which a click doesn't set. Controls that draw their own
+   say so in their classes, and text fields keep their focus line. */
+:is(button, a[href], summary, [role="button"], [role="separator"]):not(
+    [class*="focus-visible:"]
+):focus-visible {
+    outline: 2px solid hsl(var(--heroui-primary));
+    outline-offset: 2px;
+}
 button.transform-gpu svg {
     max-width: 16px;
     max-height: 16px;
@@ -294,8 +303,12 @@ button[data-slot="trigger"].shadow-xs {
 }
 
 /* The value on a set option's chip. */
-button[data-slot="trigger"].rounded-full > .opacity-70 {
+button[data-slot="trigger"].rounded-full .opacity-70 {
     opacity: 1;
+}
+/* A set chip's name and value, light enough on its tint. */
+.dark button.rounded-full.text-primary-700 {
+    color: hsl(var(--heroui-primary));
 }
 
 /* 6 · Segmented tabs, switches, checks ------------------------------------------------------ */
@@ -511,6 +524,14 @@ section[role="dialog"].min-h-\[100dvh\] {
 [data-look="list-row"] > .look-meter > span {
     line-height: 14px;
 }
+/* One line each, so that a long translation stays inside the row. */
+[data-look="list-row"] > .look-meter > span,
+[data-look="list-row"] > .look-meter > span > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 /* Option groups: one line each. */
 [data-slot="base"] > [data-slot="heading"] > [data-slot="trigger"] {
     min-height: 34px;
@@ -665,10 +686,25 @@ li > span.look-gloss.rounded-full.to-indigo-600 {
 button.transform-gpu[data-look="dialog-error"] {
     background: var(--look-accent-fill);
 }
-/* The floating toolbars of the folder picker. */
-.dark [data-filled] .bg-content1 {
+/* What floats over a list, as the folder picker's toolbars: as flat as a menu. */
+.look-float,
+.look-drag-label {
+    box-shadow: var(--heroui-box-shadow-medium);
+}
+button.transform-gpu.look-float {
+    border-radius: 9999px;
+    background: hsl(var(--heroui-content1));
+}
+.dark .look-float,
+.dark button.transform-gpu.look-float {
     background: hsl(var(--heroui-content2));
 }
-.dark .dark\:bg-zinc-800\/85 {
+.dark .look-float-bar {
     background: hsl(var(--heroui-content2) / 0.85);
+}
+/* The whole name of a row's file, shown while it is dragged over. */
+.look-drag-label {
+    border-radius: 5px;
+    background: hsl(var(--heroui-content2));
+    color: hsl(var(--heroui-foreground));
 }

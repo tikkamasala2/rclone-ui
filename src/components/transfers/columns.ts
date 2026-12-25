@@ -34,6 +34,9 @@ export const WIDE_AT = 720
 /** From this width on, the sidebar's status has room for the speed. */
 export const ROOMY_AT = 360
 
+/** Narrower than this, the queue has no Size column: the name's tooltip has the size instead. */
+export const SIZE_AT = 400
+
 const NAME = 'minmax(0, 1fr)'
 
 /** `durations` is false when the done list's rows have no time taken, which hides its column. */
@@ -41,11 +44,15 @@ export function columnsFor(view: View, width: number, durations = true): Column[
     const wide = width >= WIDE_AT
     if (view === 'queue') {
         if (!wide) {
+            const name: Column = { id: 'name', track: NAME }
+            // As wide as each row's words, so that none is cut in any language.
+            if (width < SIZE_AT) {
+                return [name, { id: 'status', track: 'fit-content(60%)', end: true }]
+            }
             return [
-                { id: 'name', track: NAME },
-                // Room for "195.31 KB", where the name can spare it.
-                { id: 'size', track: width >= 300 ? '4.75rem' : '4.25rem', end: true },
-                { id: 'status', track: width >= ROOMY_AT ? '9rem' : '4.75rem', end: true },
+                name,
+                { id: 'size', track: '4.75rem', end: true },
+                { id: 'status', track: '9rem', end: true },
             ]
         }
         return [
@@ -58,11 +65,12 @@ export function columnsFor(view: View, width: number, durations = true): Column[
         ]
     }
     if (!wide) {
-        return [
+        const list: Column[] = [
             { id: 'name', track: NAME, sort: 'name' },
             { id: 'size', track: '4.75rem', end: true, sort: 'size' },
             { id: 'time', track: '4.5rem', end: true, sort: 'finished' },
         ]
+        return width < ROOMY_AT ? list.filter((column) => column.id !== 'size') : list
     }
     const done: Column[] = [
         { id: 'name', track: 'minmax(0, 2fr)', sort: 'name' },

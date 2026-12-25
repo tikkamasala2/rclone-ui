@@ -946,7 +946,9 @@ function QueueRow({
 }) {
     const name = shownName(item.name, item.folder)
     const running = item.state === 'running'
-    const speed = running && item.speed ? `${formatBytes(item.speed)}/s` : ''
+    const speed =
+        running && item.speed && !item.finishingSince ? `${formatBytes(item.speed)}/s` : ''
+    const size = item.size >= 0 ? formatBytes(item.size) : ''
     const hover = hoverCommands(item)
     const under = hover.length > 0 && UNDER_ACTIONS
     const share = shareOf(item)
@@ -971,7 +973,12 @@ function QueueRow({
                         />
                         <span
                             className="truncate text-[13px] leading-5"
-                            title={[item.source, item.destination].filter(Boolean).join(' → ')}
+                            title={[
+                                [item.source, item.destination].filter(Boolean).join(' → '),
+                                size,
+                            ]
+                                .filter(Boolean)
+                                .join('\n')}
                         >
                             {name}
                         </span>
@@ -998,7 +1005,7 @@ function QueueRow({
             case 'size':
                 return (
                     <div role="gridcell" key={column.id} className={cn(CELL, 'text-right', under)}>
-                        {item.size >= 0 ? formatBytes(item.size) : ''}
+                        {size}
                     </div>
                 )
             case 'speed':
@@ -1251,6 +1258,7 @@ function HistoryRow({
               : plural(count, { one: '# file', other: '# files' })
     const danger = failed && 'text-danger-600 dark:text-danger-500'
     const today = new Date(item.endedAt).toDateString() === new Date().toDateString()
+    const size = item.size !== null && item.size >= 0 ? formatBytes(item.size) : ''
 
     const cell = (column: Column): ReactNode => {
         switch (column.id) {
@@ -1275,7 +1283,7 @@ function HistoryRow({
                         />
                         <span
                             className={cn('truncate text-[13px] leading-5', danger)}
-                            title={[`${word}: ${paths}`, files, item.error]
+                            title={[`${word}: ${paths}`, size, files, item.error]
                                 .filter(Boolean)
                                 .join('\n')}
                         >
@@ -1310,11 +1318,7 @@ function HistoryRow({
             case 'size':
                 return (
                     <div role="gridcell" key={column.id} className={cn(CELL, 'text-right')}>
-                        {item.size !== null && item.size >= 0
-                            ? formatBytes(item.size)
-                            : files
-                              ? files
-                              : '—'}
+                        {size || files || '—'}
                     </div>
                 )
             case 'took':

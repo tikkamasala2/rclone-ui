@@ -5,10 +5,17 @@ const ids = (...args: Parameters<typeof columnsFor>) => columnsFor(...args).map(
 
 describe('columns', () => {
     it('has the sidebar’s columns while narrow', () => {
-        for (const width of [280, 420, 719]) {
+        for (const width of [420, 719]) {
             expect(ids('queue', width)).toEqual(['name', 'size', 'status'])
             expect(ids('done', width)).toEqual(['name', 'size', 'time'])
         }
+    })
+
+    it('leaves the size to the tooltip when there is no room for it', () => {
+        expect(ids('queue', 280)).toEqual(['name', 'status'])
+        expect(ids('queue', 360)).toEqual(['name', 'status'])
+        expect(ids('done', 280)).toEqual(['name', 'time'])
+        expect(ids('done', 360)).toEqual(['name', 'size', 'time'])
     })
 
     it('has the History window’s columns when wide', () => {
@@ -27,15 +34,12 @@ describe('columns', () => {
         expect(ids('done', 1200, false)).toEqual(['name', 'action', 'paths', 'size', 'finished'])
     })
 
-    it('gives the status room for the speed only from 360 px', () => {
-        const status = (width: number) => columnsFor('queue', width).at(-1)?.track
-        expect(status(280)).not.toBe(status(420))
-    })
-
-    it('leaves the name what the fixed columns don’t take at 280 px', () => {
-        const fixed = gridTemplate(columnsFor('queue', 280)).match(/[\d.]+rem/g) ?? []
-        const rem = fixed.reduce((sum, track) => sum + Number.parseFloat(track), 0)
-        expect(280 - rem * 16).toBeGreaterThan(110)
+    // A fixed track cut "Finishing · 3 min" short.
+    it('fits the status to its words while narrow, and never past most of the row', () => {
+        for (const width of [280, 360]) {
+            expect(gridTemplate(columnsFor('queue', width))).toBe('minmax(0, 1fr) fit-content(60%)')
+        }
+        expect(columnsFor('queue', 420).at(-1)?.track).toBe('9rem')
     })
 
     it('names every column, and sorts only the done list', () => {

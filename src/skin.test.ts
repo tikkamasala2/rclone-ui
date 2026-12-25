@@ -104,6 +104,11 @@ describe.each<Mode>(['light', 'dark'])('the %s colors', (mode) => {
         ['danger text on a selected row', c.danger.DEFAULT, selected],
         ['warning text', c.warning.DEFAULT, content1],
         ['success text', c.success.DEFAULT, content1],
+        [
+            "a set chip's words",
+            light ? c.primary[700] : c.primary.DEFAULT,
+            over(c.primary.DEFAULT, 0.2, content1),
+        ],
     ])('%s reads (4.5)', (_name, text, surface) => {
         expect(contrast(text, surface)).toBeGreaterThanOrEqual(4.5)
     })
