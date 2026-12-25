@@ -1,4 +1,5 @@
 import './global.css'
+import './skin.css'
 import { HeroUIProvider, ToastProvider } from '@heroui/react'
 import { i18n } from '@lingui/core'
 import { I18nProvider } from '@lingui/react'
