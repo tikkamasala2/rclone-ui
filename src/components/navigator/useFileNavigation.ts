@@ -1,9 +1,16 @@
 import { plural, t } from '@lingui/core/macro'
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+    type RefObject,
+    startTransition,
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react'
 import { useDebounce } from 'use-debounce'
 import type { Browse } from '../../../lib/core/types'
-import { compareText, foldCase, formatNumber } from '../../../lib/format'
-import { locale } from '../../../lib/i18n'
+import { foldCase, formatNumber } from '../../../lib/format'
 import { onLive, onResync } from '../../../lib/live'
 import { pathProblem } from '../../../lib/paths'
 import { useReconnectOffer } from '../../../lib/reconnect'
@@ -25,6 +32,7 @@ import {
     toEntries,
 } from './listing'
 import { listingKey } from './listingKey'
+import { entryOrder } from './order'
 import {
     addTo,
     alreadySelected,
@@ -58,8 +66,6 @@ import {
     VIRTUAL_PADDING_COUNT,
 } from './utils'
 
-const exactCollator = new Intl.Collator(locale())
-
 export interface PanelStatus {
     kind: 'active' | 'warning'
     text: string
@@ -78,6 +84,7 @@ export default function useFileNavigation({
     allowFiles = true,
     allowMultiple = true,
     isActive = true,
+    rowsRef,
 }: {
     initialRemote?: string | 'UI_LOCAL_FS'
     initialPath?: string
@@ -88,6 +95,8 @@ export default function useFileNavigation({
     allowFiles?: boolean
     allowMultiple?: boolean
     isActive?: boolean
+    /** The rows that a range and "select all" run over, when the list shows more than these. */
+    rowsRef?: RefObject<readonly Entry[] | null>
 }) {
     const favoritePaths = useFavorites()
     const home = homeDir()
@@ -175,6 +184,13 @@ export default function useFileNavigation({
             ? listingError(listing.error, listing.notFound)
             : null)
     const isLoading = showLoading && waiting && !refreshing
+    // The folder whose rows `items` holds.
+    const shownFolder =
+        isFavorites || !listingEnabled || (current && listing.phase === 'failed')
+            ? null
+            : waiting || refreshing
+              ? held.at
+              : location
 
     const refreshListing = listing.refresh
     useReconnectOffer(listing.reconnect, refreshListing)
@@ -263,50 +279,7 @@ export default function useFileNavigation({
         const filtered = normalizedSearchTerm
             ? base.filter((item) => foldCase(item.name).includes(lower))
             : base
-        const direction = sortDescriptor.direction === 'ascending' ? 1 : -1
-
-        return [...filtered].sort((a, b) => {
-            if (a.isDir !== b.isDir) return a.isDir ? -1 : 1
-
-            const aName = a.displayName ?? a.name
-            const bName = b.displayName ?? b.name
-            const nameComparison =
-                compareText(aName, bName) ||
-                exactCollator.compare(aName, bName) ||
-                exactCollator.compare(a.key, b.key)
-
-            if (sortDescriptor.column === 'name') return nameComparison * direction
-
-            const aValue =
-                sortDescriptor.column === 'size'
-                    ? typeof a.size === 'number' && a.size >= 0
-                        ? a.size
-                        : undefined
-                    : a.modTime
-                      ? Date.parse(a.modTime)
-                      : undefined
-            const bValue =
-                sortDescriptor.column === 'size'
-                    ? typeof b.size === 'number' && b.size >= 0
-                        ? b.size
-                        : undefined
-                    : b.modTime
-                      ? Date.parse(b.modTime)
-                      : undefined
-            const normalizedA = aValue !== undefined && Number.isFinite(aValue) ? aValue : undefined
-            const normalizedB = bValue !== undefined && Number.isFinite(bValue) ? bValue : undefined
-
-            if (normalizedA === undefined && normalizedB !== undefined) return 1
-            if (normalizedA !== undefined && normalizedB === undefined) return -1
-            if (
-                normalizedA !== undefined &&
-                normalizedB !== undefined &&
-                normalizedA !== normalizedB
-            ) {
-                return (normalizedA - normalizedB) * direction
-            }
-            return nameComparison
-        })
+        return [...filtered].sort(entryOrder(sortDescriptor))
     }, [items, recursiveSearchActive, recursiveSearchItems, searchTerm, sortDescriptor])
 
     const handleSort = useCallback((column: Sort['column']) => {
@@ -490,7 +463,9 @@ export default function useFileNavigation({
     const selectBetween = useCallback(
         (anchor: string | null, target: string, previous: readonly string[]): string[] => {
             if (!allowMultiple) return []
-            const wanted = visibleItems.filter((item) => allowFiles || item.isDir)
+            const wanted = (rowsRef?.current ?? visibleItems).filter(
+                (item) => allowFiles || item.isDir
+            )
             const { next, added, holder } = selectRange(selected, wanted, anchor, target, previous)
             if (holder) {
                 const { title, description } = alreadySelected(holder)
@@ -499,7 +474,7 @@ export default function useFileNavigation({
             setSelected(next)
             return added
         },
-        [allowFiles, allowMultiple, visibleItems, selected]
+        [allowFiles, allowMultiple, visibleItems, selected, rowsRef]
     )
 
     const getSelection = useCallback(
@@ -523,7 +498,7 @@ export default function useFileNavigation({
 
     const selectAll = useCallback(
         (type: 'files' | 'folders' | 'all') => {
-            const wanted = visibleItems.filter(
+            const wanted = (rowsRef?.current ?? visibleItems).filter(
                 (item) =>
                     (allowFiles || item.isDir) &&
                     (type === 'all' || (type === 'files' ? !item.isDir : item.isDir))
@@ -535,7 +510,7 @@ export default function useFileNavigation({
             }
             startTransition(() => setSelected(next))
         },
-        [allowFiles, visibleItems, selected]
+        [allowFiles, visibleItems, selected, rowsRef]
     )
 
     const hasInitializedRef = useRef(false)
@@ -653,6 +628,7 @@ export default function useFileNavigation({
         pathInput,
         items,
         visibleItems,
+        shownFolder,
         virtualizedItems,
         isLoading,
         isRefreshing: refreshing,
