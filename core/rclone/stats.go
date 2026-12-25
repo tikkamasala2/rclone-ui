@@ -16,11 +16,12 @@ type Stats struct {
 }
 
 type StatsTransfer struct {
-	Name       string  `json:"name"`
-	Size       int64   `json:"size"`
-	Bytes      int64   `json:"bytes"`
-	Percentage int     `json:"percentage"`
-	Speed      float64 `json:"speed"`
+	Name       string `json:"name"`
+	Size       int64  `json:"size"`
+	Bytes      int64  `json:"bytes"`
+	Percentage int    `json:"percentage"`
+	// Speed is the recent average, as the total's is. rclone's "speed" is since the file started.
+	Speed float64 `json:"speedAvg"`
 }
 
 func StatsOf(stats *accounting.StatsInfo, short bool) Stats {

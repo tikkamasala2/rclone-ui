@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/rclone/rclone/fs/accounting"
 	"github.com/rclone/rclone/fs/rc"
@@ -76,5 +77,31 @@ func keysOf(t *testing.T, typ reflect.Type, out rc.Params, path string) {
 			}
 			keysOf(t, f.Type.Elem(), list[0], path+key+"[0].")
 		}
+	}
+}
+
+// A file's speed follows what it does now, as the total does: it isn't the average since the start.
+func TestSpeedOfAFileIsRecent(t *testing.T) {
+	ctx := context.Background()
+	stats := accounting.NewStats(ctx)
+	tr := stats.NewTransferRemoteSize("stalled.bin", 1<<20, nil, nil)
+	acc := tr.Account(ctx, io.NopCloser(strings.NewReader(strings.Repeat("x", 1<<20))))
+	defer func() {
+		_ = acc.Close()
+		tr.Done(ctx, nil)
+	}()
+	speed := func() float64 { return StatsOf(stats, false).Transferring[0].Speed }
+	if _, err := io.CopyN(io.Discard, acc, 512<<10); err != nil {
+		t.Fatal(err)
+	}
+	if got := speed(); got != 0 {
+		t.Fatalf("%v before the first second is over", got)
+	}
+	// rclone measures once a second.
+	time.Sleep(1500 * time.Millisecond)
+	first := speed()
+	time.Sleep(time.Second)
+	if stalled := speed(); first <= 0 || stalled > first*0.55 || stalled <= 0 {
+		t.Fatalf("%v, then %v after a second without data", first, stalled)
 	}
 }
