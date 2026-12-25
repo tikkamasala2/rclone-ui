@@ -17,7 +17,13 @@ import { type ComponentType, type ReactNode, useCallback, useEffect, useState } 
 import { formatBytes, formatNumber } from '../../../lib/format'
 import { usePref, usePrefsLoaded } from '../../../lib/prefs'
 import { ask } from '../../../lib/shell'
-import { openHistory, useLiveNumbers, useTracked } from '../../../lib/transfers'
+import {
+    openHistory,
+    stoppable,
+    useActiveTransfers,
+    useLiveNumbers,
+    useTracked,
+} from '../../../lib/transfers'
 import { splitFiles } from '../../../lib/transfers/details'
 import { IconTile } from '../../components/look/IconTile'
 import { SURFACE } from '../../components/look/Panel'
@@ -26,6 +32,7 @@ import { ToneProgress } from '../../components/look/ToneProgress'
 import { TIP } from '../../components/look/tip'
 import type { Tone } from '../../components/look/tones'
 import { onTransferEnd, PlacesMenu } from '../../components/navigator'
+import StopAllButton from '../../components/StopAllButton'
 
 // The tooltip says why the button is disabled, and the wrapping div keeps it working while the
 // button is disabled.
@@ -241,6 +248,9 @@ export default function TransfersBar({
     }, [])
 
     const isRunning = running.length > 0
+    // Stop all covers every transfer of the app, so the bar also tells of the ones started elsewhere.
+    const { transfers: active } = useActiveTransfers()
+    const elsewhere = isRunning ? 0 : stoppable(active).length
     const isChecking = isRunning && transferring.length === 0 && checking.length > 0
 
     return (
@@ -328,6 +338,16 @@ export default function TransfersBar({
                                 </span>
                             )}
                         </>
+                    ) : elsewhere > 0 ? (
+                        <span className="flex items-center gap-2 truncate">
+                            <StatusDot kind="active" />
+                            <span className="truncate">
+                                {plural(elsewhere, {
+                                    one: '# transfer running outside this window',
+                                    other: '# transfers running outside this window',
+                                })}
+                            </span>
+                        </span>
                     ) : hasTransfers ? (
                         <span className="flex items-center gap-2 truncate">
                             <StatusDot kind={failed > 0 ? 'danger' : 'success'} />
@@ -344,6 +364,9 @@ export default function TransfersBar({
                 </div>
 
                 <div className="flex items-center gap-0.5 shrink-0">
+                    <div onClick={(e) => e.stopPropagation()}>
+                        <StopAllButton transfers={active} />
+                    </div>
                     <Tooltip content={t`Open History`} {...TIP} closeDelay={0}>
                         <Button
                             isIconOnly={true}

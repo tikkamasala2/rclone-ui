@@ -915,6 +915,7 @@ msgstr "并排浏览远程存储和这台电脑。"
 #: app/interaction/prompt_zenity.go
 #: app/launcher/launcher.go
 #: app/quit.go
+#: app/stopall.go
 #: app/updateflow.go
 msgid "Cancel"
 msgstr "取消"
@@ -2567,6 +2568,7 @@ msgstr "停止 %s。"
 msgid "Stop %s?"
 msgstr "要停止 %s 吗？"
 
+#: app/stopall.go
 #: app/trayrunning.go
 msgid "Stop All"
 msgstr "全部停止"
@@ -2576,6 +2578,7 @@ msgid "Stop All Serves"
 msgstr "停止全部服务"
 
 #: app/launcher/engine/providers/running.go
+#: app/tray/tray.go
 msgid "Stop All Transfers"
 msgstr "停止全部传输"
 
@@ -2596,6 +2599,10 @@ msgstr "停止传输"
 msgid "Stop all %d serves?"
 msgid_plural "Stop all %d serves?"
 msgstr[0] "要停止全部 %d 个服务吗？"
+
+#: app/stopall.go
+msgid "Stop all transfers?"
+msgstr "停止全部传输？"
 
 #: app/launcher/view/darwin/view.go
 msgid "Stop everything"
@@ -3049,6 +3056,10 @@ msgstr "这看起来不是机器人令牌。请输入 BotFather 发给你的令�
 msgid "This host is not Windows, so %[1]s: would be read as a remote called %[1]s. Use a path that starts with /."
 msgstr "这台电脑不是 Windows 系统，因此 %[1]s: 会被当作名为 %[1]s 的远程存储。请使用以 / 开头的路径。"
 
+#: app/stopall.go
+msgid "This includes runs of watchers or schedules. They stay on, so they can run again."
+msgstr "其中包括监视器或定时任务的运行。它们仍处于开启状态，因此可能再次运行。"
+
 #: app/update/update.go
 msgid "This is a portable copy of Rclone UI, which doesn't update itself. Download the new release's portable zip, and replace rcui.exe, winfsp.msi and the bin folder with the ones in it. Your data folder and rclone.conf stay as they are."
 msgstr "这是便携版 Rclone UI，不会自动更新。请下载新版本的便携版 zip，并用其中的文件替换 rcui.exe、winfsp.msi 和 bin 文件夹。你的数据文件夹和 rclone.conf 保持不变。"
@@ -3145,6 +3156,11 @@ msgstr "此定时任务已被删除。"
 #: core/serves/serves.go
 msgid "This serve is not running any more."
 msgstr "此服务已不再运行。"
+
+#: app/stopall.go
+msgid "This stops %d running or queued transfer. Work that is already done isn't undone."
+msgid_plural "This stops all %d running and queued transfers. Work that is already done isn't undone."
+msgstr[0] "这将停止全部 %d 个正在运行和排队中的传输。已完成的操作不会撤销。"
 
 #: core/templates/service.go
 msgid "This template has no paths to run for this operation: apply it in its form."

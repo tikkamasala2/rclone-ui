@@ -254,6 +254,14 @@ msgstr "{count, plural, other {要永久删除这 # 个路径中符合筛选条�
 msgid "{count, plural, one {Purge this # path? It is removed with everything in it, and this can't be undone.} other {Purge these # paths? Each is removed with everything in it, and this can't be undone.}}"
 msgstr "{count, plural, other {要清除这 # 个路径吗？每个路径及其中的全部内容都会被删除，且无法撤销。}}"
 
+#: src/components/StopAllButton.tsx
+msgid "{count, plural, one {Stopped # transfer} other {Stopped # transfers}}"
+msgstr "{count, plural, other {已停止 # 个传输}}"
+
+#: src/components/StopAllButton.tsx
+msgid "{count, plural, one {This stops # running or queued transfer. Work that is already done isn't undone.} other {This stops all # running and queued transfers. Work that is already done isn't undone.}}"
+msgstr "{count, plural, other {这将停止全部 # 个正在运行和排队中的传输。已完成的操作不会撤销。}}"
+
 #. Two sentences about the list: "All 3 are on. 1 needs attention."
 #: src/pages/Notifications/index.tsx
 msgid "{count} {attention}"
@@ -311,6 +319,10 @@ msgstr "{doneWords}，<0>{failedWords}</0>"
 #: src/pages/History/describe.ts
 msgid "{duration} left"
 msgstr "剩余 {duration}"
+
+#: src/pages/Commander/TransfersBar.tsx
+msgid "{elsewhere, plural, one {# transfer running outside this window} other {# transfers running outside this window}}"
+msgstr "{elsewhere, plural, other {本窗口之外有 # 个传输正在运行}}"
 
 #: src/pages/Commander/TransfersBar.tsx
 msgid "{failed, plural, one {# failed} other {# failed}}"
@@ -2083,6 +2095,10 @@ msgstr "无法保存配置"
 
 #: src/pages/History/TransferDetails.tsx
 msgid "Could not stop the transfer"
+msgstr "无法停止传输"
+
+#: src/components/StopAllButton.tsx
+msgid "Could not stop the transfers"
 msgstr "无法停止传输"
 
 #: src/pages/Remotes/RemoteEditDrawer.tsx
@@ -8056,6 +8072,18 @@ msgstr "步骤"
 msgid "Stop"
 msgstr "停止"
 
+#: src/components/StopAllButton.tsx
+msgid "Stop all"
+msgstr "全部停止"
+
+#: src/components/StopAllButton.tsx
+msgid "Stop All"
+msgstr "全部停止"
+
+#: src/components/StopAllButton.tsx
+msgid "Stop all transfers?"
+msgstr "停止全部传输？"
+
 #: src/pages/Launcher/index.tsx
 msgid "Stop everything"
 msgstr "全部停止"
@@ -8858,6 +8886,10 @@ msgstr "这个文件夹是空的。"
 msgid "This host is not Windows, so {name}: would be read as a remote called {name}. Use a path that starts with /."
 msgstr "这台电脑不是 Windows，{name}: 会被当作名为 {name} 的远程存储。请使用以 / 开头的路径。"
 
+#: src/components/StopAllButton.tsx
+msgid "This includes runs of watchers or schedules. They stay on, so they can run again."
+msgstr "其中包括监视器或定时任务的运行。它们仍处于开启状态，因此可能再次运行。"
+
 #: src/pages/History/TransferDetails.tsx
 msgid "This is a dry-run operation. No files were actually transferred."
 msgstr "这是一次试运行，实际上没有传输任何文件。"
@@ -9198,6 +9230,7 @@ msgctxt "file type"
 msgid "Unknown"
 msgstr "未知"
 
+#: src/components/StopAllButton.tsx
 #: src/pages/History/TransferDetails.tsx
 #: src/pages/Notifications/NotificationTargetDrawer.tsx
 #: src/pages/Notifications/TargetRow.tsx

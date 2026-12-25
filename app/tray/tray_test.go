@@ -51,6 +51,10 @@ func TestLayout(t *testing.T) {
 			"Open | - | Serves (2) ▸ | - | Guide | GitHub | Quit", -1},
 		{"mounts and serves", state{running: []Item{mounts, serves}},
 			"Open | - | Mounts (1) ▸ | Serves (2) ▸ | - | Guide | GitHub | Quit", -1},
+		{"a transfer to stop", state{history: transfers.history, transfers: transfers.transfers, stoppable: true},
+			"Open | - | History (2 running · 27%) ▸ | Stop All Transfers | - | Guide | GitHub | Quit", 2},
+		{"only a transfer without a row", state{stoppable: true},
+			"Open | - | Stop All Transfers | - | Guide | GitHub | Quit", -1},
 		{"all three", all,
 			"Open | - | History (2 running · 27%) ▸ | Mounts (1) ▸ | Serves (2) ▸ | - | Guide | GitHub | Quit", 2},
 	} {

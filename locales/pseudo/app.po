@@ -254,6 +254,14 @@ msgstr ""
 msgid "{count, plural, one {Purge this # path? It is removed with everything in it, and this can't be undone.} other {Purge these # paths? Each is removed with everything in it, and this can't be undone.}}"
 msgstr ""
 
+#: src/components/StopAllButton.tsx
+msgid "{count, plural, one {Stopped # transfer} other {Stopped # transfers}}"
+msgstr ""
+
+#: src/components/StopAllButton.tsx
+msgid "{count, plural, one {This stops # running or queued transfer. Work that is already done isn't undone.} other {This stops all # running and queued transfers. Work that is already done isn't undone.}}"
+msgstr ""
+
 #. Two sentences about the list: "All 3 are on. 1 needs attention."
 #: src/pages/Notifications/index.tsx
 msgid "{count} {attention}"
@@ -310,6 +318,10 @@ msgstr ""
 #. How long a transfer has left: "3 min left".
 #: src/pages/History/describe.ts
 msgid "{duration} left"
+msgstr ""
+
+#: src/pages/Commander/TransfersBar.tsx
+msgid "{elsewhere, plural, one {# transfer running outside this window} other {# transfers running outside this window}}"
 msgstr ""
 
 #: src/pages/Commander/TransfersBar.tsx
@@ -2081,6 +2093,10 @@ msgstr ""
 
 #: src/pages/History/TransferDetails.tsx
 msgid "Could not stop the transfer"
+msgstr ""
+
+#: src/components/StopAllButton.tsx
+msgid "Could not stop the transfers"
 msgstr ""
 
 #: src/pages/Remotes/RemoteEditDrawer.tsx
@@ -8052,6 +8068,18 @@ msgstr ""
 msgid "Stop"
 msgstr ""
 
+#: src/components/StopAllButton.tsx
+msgid "Stop all"
+msgstr ""
+
+#: src/components/StopAllButton.tsx
+msgid "Stop All"
+msgstr ""
+
+#: src/components/StopAllButton.tsx
+msgid "Stop all transfers?"
+msgstr ""
+
 #: src/pages/Launcher/index.tsx
 msgid "Stop everything"
 msgstr ""
@@ -8850,6 +8878,10 @@ msgstr ""
 msgid "This host is not Windows, so {name}: would be read as a remote called {name}. Use a path that starts with /."
 msgstr ""
 
+#: src/components/StopAllButton.tsx
+msgid "This includes runs of watchers or schedules. They stay on, so they can run again."
+msgstr ""
+
 #: src/pages/History/TransferDetails.tsx
 msgid "This is a dry-run operation. No files were actually transferred."
 msgstr ""
@@ -9190,6 +9222,7 @@ msgctxt "file type"
 msgid "Unknown"
 msgstr ""
 
+#: src/components/StopAllButton.tsx
 #: src/pages/History/TransferDetails.tsx
 #: src/pages/Notifications/NotificationTargetDrawer.tsx
 #: src/pages/Notifications/TargetRow.tsx

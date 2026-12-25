@@ -138,6 +138,7 @@ type ui struct {
 	agents *agents.Server
 
 	quitMu        sync.Mutex
+	stoppingAll   sync.Mutex
 	quitting      atomic.Bool
 	sessionEnding atomic.Bool
 
@@ -311,7 +312,8 @@ func (u *ui) setup() error {
 				}
 			}()
 		},
-		Quit: func() { go u.quit(false) },
+		StopTransfers: func() { go u.stopAllTransfers() },
+		Quit:          func() { go u.quit(false) },
 	}, platform.IsLinuxMint())
 	u.store.Subscribe(u.showInTray)
 	menus.Set(u.app)

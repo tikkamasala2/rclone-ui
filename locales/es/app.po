@@ -254,6 +254,14 @@ msgstr "{count, plural, one {¿Eliminar definitivamente los archivos de esta rut
 msgid "{count, plural, one {Purge this # path? It is removed with everything in it, and this can't be undone.} other {Purge these # paths? Each is removed with everything in it, and this can't be undone.}}"
 msgstr "{count, plural, one {¿Purgar esta ruta? Se eliminará con todo su contenido. No se puede deshacer.} other {¿Purgar estas # rutas? Cada una se eliminará con todo su contenido. No se puede deshacer.}}"
 
+#: src/components/StopAllButton.tsx
+msgid "{count, plural, one {Stopped # transfer} other {Stopped # transfers}}"
+msgstr "{count, plural, one {Se detuvo # transferencia} other {Se detuvieron # transferencias}}"
+
+#: src/components/StopAllButton.tsx
+msgid "{count, plural, one {This stops # running or queued transfer. Work that is already done isn't undone.} other {This stops all # running and queued transfers. Work that is already done isn't undone.}}"
+msgstr "{count, plural, one {Se detendrá # transferencia en curso o en cola. El trabajo ya hecho no se deshace.} other {Se detendrán las # transferencias en curso y en cola. El trabajo ya hecho no se deshace.}}"
+
 #. Two sentences about the list: "All 3 are on. 1 needs attention."
 #: src/pages/Notifications/index.tsx
 msgid "{count} {attention}"
@@ -311,6 +319,10 @@ msgstr "{doneWords}, <0>{failedWords}</0>"
 #: src/pages/History/describe.ts
 msgid "{duration} left"
 msgstr "{duration} para terminar"
+
+#: src/pages/Commander/TransfersBar.tsx
+msgid "{elsewhere, plural, one {# transfer running outside this window} other {# transfers running outside this window}}"
+msgstr "{elsewhere, plural, one {# transferencia en curso fuera de esta ventana} other {# transferencias en curso fuera de esta ventana}}"
 
 #: src/pages/Commander/TransfersBar.tsx
 msgid "{failed, plural, one {# failed} other {# failed}}"
@@ -2084,6 +2096,10 @@ msgstr "No se pudo guardar la configuración"
 #: src/pages/History/TransferDetails.tsx
 msgid "Could not stop the transfer"
 msgstr "No se pudo detener la transferencia"
+
+#: src/components/StopAllButton.tsx
+msgid "Could not stop the transfers"
+msgstr "No se pudieron detener las transferencias"
 
 #: src/pages/Remotes/RemoteEditDrawer.tsx
 msgid "Could not update remote"
@@ -8056,6 +8072,18 @@ msgstr "Pasos"
 msgid "Stop"
 msgstr "Detener"
 
+#: src/components/StopAllButton.tsx
+msgid "Stop all"
+msgstr "Detener todo"
+
+#: src/components/StopAllButton.tsx
+msgid "Stop All"
+msgstr "Detener todo"
+
+#: src/components/StopAllButton.tsx
+msgid "Stop all transfers?"
+msgstr "¿Detener todas las transferencias?"
+
 #: src/pages/Launcher/index.tsx
 msgid "Stop everything"
 msgstr "Detener todo"
@@ -8858,6 +8886,10 @@ msgstr "Esta carpeta está vacía."
 msgid "This host is not Windows, so {name}: would be read as a remote called {name}. Use a path that starts with /."
 msgstr "Este equipo no usa Windows, así que {name}: se leería como un remoto llamado {name}. Usa una ruta que empiece por /."
 
+#: src/components/StopAllButton.tsx
+msgid "This includes runs of watchers or schedules. They stay on, so they can run again."
+msgstr "Incluye ejecuciones de observadores o tareas programadas. Siguen activos, así que pueden volver a ejecutarse."
+
 #: src/pages/History/TransferDetails.tsx
 msgid "This is a dry-run operation. No files were actually transferred."
 msgstr "Esto fue una simulación: no se transfirió ningún archivo."
@@ -9198,6 +9230,7 @@ msgctxt "file type"
 msgid "Unknown"
 msgstr "Desconocido"
 
+#: src/components/StopAllButton.tsx
 #: src/pages/History/TransferDetails.tsx
 #: src/pages/Notifications/NotificationTargetDrawer.tsx
 #: src/pages/Notifications/TargetRow.tsx

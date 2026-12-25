@@ -21,6 +21,7 @@ import (
 
 	"github.com/rclone/rclone-ui/core/bus"
 	"github.com/rclone/rclone-ui/core/errs"
+	"github.com/rclone/rclone-ui/core/internal/late"
 	"github.com/rclone/rclone-ui/core/internal/testutil"
 	"github.com/rclone/rclone-ui/core/notifications"
 	"github.com/rclone/rclone-ui/core/operations"
@@ -170,6 +171,34 @@ func TestStopAll(t *testing.T) {
 	}
 	if n, err := f.s.StopAll(f.ctx); err != nil || n != 0 {
 		t.Fatalf("with nothing open: stopped %d: %v", n, err)
+	}
+	f.settled()
+}
+
+func TestAPIStopAll(t *testing.T) {
+	f := newFixture(t)
+	src := t.TempDir()
+	writeFile(t, filepath.Join(src, "big.bin"), 2<<20)
+	args := operations.CopyArgs{
+		Sources: []string{filepath.Join(src, "big.bin")}, Destination: memory(),
+		Options: groupsOf("config", `{"bwlimit_file":"10K"}`),
+	}
+	var ids []string
+	for _, origin := range []Origin{page, {Kind: OriginSchedule, ID: "s1", Name: "Nightly"}} {
+		started, err := f.s.Start(f.ctx, Spec{Form: formOf(t, "copy", args), Origin: origin})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, started.ID)
+	}
+	api := NewAPI(late.Of(f.s), nil)
+	if n, err := api.StopAll(f.ctx); err != nil || n != 2 {
+		t.Fatalf("stopped %d: %v", n, err)
+	}
+	for _, id := range ids {
+		if tr := f.wait(id); tr.State != StateStopped {
+			t.Errorf("%s: state %s, want stopped", id, tr.State)
+		}
 	}
 	f.settled()
 }

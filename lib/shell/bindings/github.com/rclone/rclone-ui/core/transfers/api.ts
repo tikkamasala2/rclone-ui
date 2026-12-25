@@ -155,6 +155,14 @@ export function Stop(id: string): $CancellablePromise<void> {
 }
 
 /**
+ * StopAll stops every queued and running transfer, watchers' and schedules' runs included, and
+ * returns how many it stopped.
+ */
+export function StopAll(): $CancellablePromise<number> {
+    return $Call.ByID(3473395948);
+}
+
+/**
  * Tracked returns the current state of the transfers that a page started, each with its most
  * recent files.
  */

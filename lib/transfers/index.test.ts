@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Bus } from '../core/types'
-import { keepLeft, type LiveNumbers } from './index'
+import type { Bus, Transfers } from '../core/types'
+import { includesAutomatic, keepLeft, type LiveNumbers, stoppable } from './index'
 
 const numbers = (bytes: number): Bus.TransferProgress => ({
     seq: 1,
@@ -44,5 +44,21 @@ describe('keepLeft', () => {
         keepLeft(held, { b: numbers(2) }, {}, 2)
         const live = keepLeft(held, { c: numbers(3) }, {}, 2)
         expect(Object.keys(live).sort()).toEqual(['b', 'c'])
+    })
+})
+
+const transfer = (state: string, kind = 'page') =>
+    ({ state, origin: { kind } }) as unknown as Transfers.Transfer
+
+describe('stop all', () => {
+    it('covers the queued and the running transfers', () => {
+        const all = ['queued', 'running', 'stopped', 'completed'].map((state) => transfer(state))
+        expect(stoppable(all).map(({ state }) => state)).toEqual(['queued', 'running'])
+    })
+
+    it("tells a watcher's or a schedule's run from the user's own", () => {
+        expect(includesAutomatic([transfer('running')])).toBe(false)
+        expect(includesAutomatic([transfer('running'), transfer('running', 'watcher')])).toBe(true)
+        expect(includesAutomatic([transfer('queued', 'schedule')])).toBe(true)
     })
 })

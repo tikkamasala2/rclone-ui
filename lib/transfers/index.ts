@@ -96,6 +96,21 @@ export async function stopTransfer(id: string): Promise<void> {
     await api.Stop(id)
 }
 
+/** Stops every queued and running transfer, and resolves with how many it stopped. */
+export async function stopAllTransfers(): Promise<number> {
+    return api.StopAll()
+}
+
+/** The transfers that Stop All would stop: the queued and the running ones. */
+export function stoppable(transfers: Transfers.Transfer[]): Transfers.Transfer[] {
+    return transfers.filter(({ state }) => state === 'queued' || state === 'running')
+}
+
+/** Whether any of them is a run of a watcher or a schedule, or a retry of one. */
+export function includesAutomatic(transfers: Transfers.Transfer[]): boolean {
+    return transfers.some(({ origin }) => origin.kind === 'watcher' || origin.kind === 'schedule')
+}
+
 const FILES_PAGE = 200
 
 export function useTransferFiles(

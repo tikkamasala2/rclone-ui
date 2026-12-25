@@ -948,6 +948,7 @@ msgstr "Explora tus remotos y este equipo, uno al lado del otro."
 #: app/interaction/prompt_zenity.go
 #: app/launcher/launcher.go
 #: app/quit.go
+#: app/stopall.go
 #: app/updateflow.go
 msgid "Cancel"
 msgstr "Cancelar"
@@ -2604,6 +2605,7 @@ msgstr "Detiene %s."
 msgid "Stop %s?"
 msgstr "¿Detener %s?"
 
+#: app/stopall.go
 #: app/trayrunning.go
 msgid "Stop All"
 msgstr "Detener todo"
@@ -2613,6 +2615,7 @@ msgid "Stop All Serves"
 msgstr "Detener todos los servidores"
 
 #: app/launcher/engine/providers/running.go
+#: app/tray/tray.go
 msgid "Stop All Transfers"
 msgstr "Detener todas las transferencias"
 
@@ -2634,6 +2637,10 @@ msgid "Stop all %d serves?"
 msgid_plural "Stop all %d serves?"
 msgstr[0] "¿Detener %d servidor?"
 msgstr[1] "¿Detener los %d servidores?"
+
+#: app/stopall.go
+msgid "Stop all transfers?"
+msgstr "¿Detener todas las transferencias?"
 
 #: app/launcher/view/darwin/view.go
 msgid "Stop everything"
@@ -3089,6 +3096,10 @@ msgstr "No parece un token de bot. Escribe el token que te envió BotFather, por
 msgid "This host is not Windows, so %[1]s: would be read as a remote called %[1]s. Use a path that starts with /."
 msgstr "Este equipo no usa Windows, así que %[1]s: se leería como un remoto llamado %[1]s. Usa una ruta que empiece por /."
 
+#: app/stopall.go
+msgid "This includes runs of watchers or schedules. They stay on, so they can run again."
+msgstr "Incluye ejecuciones de observadores o tareas programadas. Siguen activos, así que pueden volver a ejecutarse."
+
 #: app/update/update.go
 msgid "This is a portable copy of Rclone UI, which doesn't update itself. Download the new release's portable zip, and replace rcui.exe, winfsp.msi and the bin folder with the ones in it. Your data folder and rclone.conf stay as they are."
 msgstr "Esta es una copia portable de Rclone UI, que no se actualiza sola. Descarga el zip portable de la nueva versión y reemplaza rcui.exe, winfsp.msi y la carpeta bin por los que trae. Tu carpeta de datos y rclone.conf se quedan como están."
@@ -3185,6 +3196,12 @@ msgstr "Se eliminó esta tarea programada."
 #: core/serves/serves.go
 msgid "This serve is not running any more."
 msgstr "Este servidor ya no está en marcha."
+
+#: app/stopall.go
+msgid "This stops %d running or queued transfer. Work that is already done isn't undone."
+msgid_plural "This stops all %d running and queued transfers. Work that is already done isn't undone."
+msgstr[0] "Se detendrá %d transferencia en curso o en cola. El trabajo ya hecho no se deshace."
+msgstr[1] "Se detendrán las %d transferencias en curso y en cola. El trabajo ya hecho no se deshace."
 
 #: core/templates/service.go
 msgid "This template has no paths to run for this operation: apply it in its form."

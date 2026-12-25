@@ -1,6 +1,7 @@
 package transfers
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -9,6 +10,7 @@ import (
 	"log/slog"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -913,6 +915,10 @@ func (s *Service) StopAll(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	// The queued ones go first, so that none of them starts in the place of one stopped here.
+	slices.SortStableFunc(active, func(a, b Transfer) int {
+		return cmp.Compare(queuedFirst(a), queuedFirst(b))
+	})
 	var errs []error
 	n := 0
 	for _, t := range active {
@@ -924,6 +930,13 @@ func (s *Service) StopAll(ctx context.Context) (int, error) {
 		}
 	}
 	return n, errors.Join(errs...)
+}
+
+func queuedFirst(t Transfer) int {
+	if t.State == StateQueued {
+		return 0
+	}
+	return 1
 }
 
 func (s *Service) Interrupted() int { return int(s.interrupted.Load()) }

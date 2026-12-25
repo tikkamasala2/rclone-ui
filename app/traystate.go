@@ -18,17 +18,22 @@ func (u *ui) showInTray(changed corestate.Part) {
 		u.tray.SetRunning(runningItems(s.Mounts, s.Serves, u.runningAction))
 	}
 	if changed&(corestate.Transfers|corestate.Progress) != 0 {
-		u.tray.SetTransfers(trayTransfers(s.Transfers))
+		u.setTrayTransfers(s.Transfers)
 	}
 }
 
 func (u *ui) languageChanged() {
 	s := u.store.Snapshot()
-	u.tray.SetTransfers(trayTransfers(s.Transfers))
+	u.setTrayTransfers(s.Transfers)
 	u.tray.SetRunning(runningItems(s.Mounts, s.Serves, u.runningAction))
 	// AppKit builds the menu bar on the main thread.
 	application.InvokeAsync(func() { menus.Set(u.app) })
 	u.launcher.LanguageChanged()
+}
+
+func (u *ui) setTrayTransfers(ts []transfers.Transfer) {
+	history, rows := trayTransfers(ts)
+	u.tray.SetTransfers(history, rows, len(stoppable(ts)) > 0)
 }
 
 func trayTransfers(ts []transfers.Transfer) (string, []tray.Transfer) {

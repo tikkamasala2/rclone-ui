@@ -37,8 +37,10 @@ type Actions struct {
 	// Open runs for the menu's Open item. ShowLauncher is used when it is nil.
 	Open       func()
 	OpenWindow func(url string)
-	GitHub     func()
-	Quit       func()
+	// StopTransfers runs for Stop All Transfers, which asks before it stops anything.
+	StopTransfers func()
+	GitHub        func()
+	Quit          func()
 }
 
 type Tray struct {
@@ -73,6 +75,8 @@ type Transfer struct {
 type state struct {
 	history   string
 	transfers []Transfer
+	// stoppable is whether any transfer is queued or running, the ones without a row included.
+	stoppable bool
 	running   []Item
 }
 
@@ -98,6 +102,9 @@ func layout(s state, a Actions) (items []Item, history int) {
 		}
 		rows = append(rows, Item{Separator: true}, Item{Label: i18n.T("Open History"), OnClick: func() { a.OpenWindow("/history") }})
 		items = append(items, Item{Label: s.history, Children: rows})
+	}
+	if s.stoppable {
+		items = append(items, Item{Label: i18n.T("Stop All Transfers"), OnClick: a.StopTransfers})
 	}
 	items = append(items, s.running...)
 	if len(items) > section {
@@ -172,19 +179,20 @@ func (t *Tray) setMenu() {
 // place, because on macOS and Windows an open menu keeps its old items until it is opened again.
 // The menu and the icon wait for the main thread, and the caller may hold a lock that the main
 // thread needs.
-func (t *Tray) SetTransfers(history string, rows []Transfer) {
+func (t *Tray) SetTransfers(history string, rows []Transfer, stoppable bool) {
 	t.rebuild.Lock()
 	defer t.rebuild.Unlock()
 	t.mu.Lock()
 	dot := t.state.dot()
-	t.state.history, t.state.transfers = history, rows
+	t.state.history, t.state.transfers, t.state.stoppable = history, rows, stoppable
 	t.mu.Unlock()
 	if dot != (len(rows) > 0) {
 		go t.applyIcon()
 	}
 	cur := t.cur
 	switch {
-	case !slices.EqualFunc(cur.state.transfers, rows, func(a, b Transfer) bool { return a.ID == b.ID }):
+	case cur.state.stoppable != stoppable,
+		!slices.EqualFunc(cur.state.transfers, rows, func(a, b Transfer) bool { return a.ID == b.ID }):
 		go t.setMenu()
 	case cur.history != nil:
 		t.cur.state.history, t.cur.state.transfers = history, rows

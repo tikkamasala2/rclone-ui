@@ -44,6 +44,7 @@ import { Panel } from '../../components/look/Panel'
 import { SectionTitle } from '../../components/look/SectionTitle'
 import { StatusDot } from '../../components/look/Status'
 import { WindowHeader } from '../../components/look/WindowHeader'
+import StopAllButton from '../../components/StopAllButton'
 import { WINDOWS } from '../../routes'
 import { byDay, operationLabel } from './describe'
 import { type Handoff, nextHandoff } from './handoff'
@@ -286,6 +287,7 @@ export default function HistoryList({
                                     </span>
                                 </span>
                             }
+                            actions={<StopAllButton transfers={active} />}
                             className="px-1"
                         />
                         <ul className="flex flex-col gap-3">

@@ -200,6 +200,12 @@ func (a *API) Stop(ctx context.Context, id string) error {
 	return a.s.Do(ctx, func(s *Service) error { return s.Stop(ctx, id) })
 }
 
+// StopAll stops every queued and running transfer, watchers' and schedules' runs included, and
+// returns how many it stopped.
+func (a *API) StopAll(ctx context.Context) (int, error) {
+	return late.Call(ctx, a.s, func(s *Service) (int, error) { return s.StopAll(ctx) })
+}
+
 // Retryable returns the parts of an ended transfer that can be retried, with the errors in the
 // app's language.
 func (a *API) Retryable(ctx context.Context, id string) (Retryable, error) {
