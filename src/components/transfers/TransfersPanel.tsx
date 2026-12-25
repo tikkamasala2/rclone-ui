@@ -179,6 +179,7 @@ export default function TransfersPanel({
                     <>
                         {summary && !underBar && (
                             <p
+                                data-look="summary"
                                 className={cn(
                                     'px-4 pb-1.5 text-xs truncate shrink-0 text-default-500 tabular-nums'
                                 )}

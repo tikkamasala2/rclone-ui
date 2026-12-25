@@ -558,6 +558,83 @@ section[role="dialog"].min-h-\[100dvh\] {
     letter-spacing: -0.01em;
 }
 
+/* R5, R6 · Transfers ---------------------------------------------------------------------- */
+[data-transfers] [role="tablist"] {
+    background: var(--look-control);
+}
+[data-transfers] [role="tab"] {
+    border-radius: 5px;
+}
+[data-transfers] [role="tab"][aria-selected="true"] {
+    box-shadow: 0 0 0 1px var(--look-line);
+}
+/* A count is no call for attention. */
+[data-transfers] [role="tab"] > span,
+[data-look="transfers-bar"] button span.rounded-full {
+    background: var(--look-control);
+    color: hsl(var(--heroui-default-500));
+    font-weight: 500;
+}
+[data-transfers] [role="tab"] > span {
+    background: none;
+}
+[data-look="summary"] {
+    padding-block: 2px 10px;
+}
+[data-transfers] [role="row"][aria-expanded] > [role="gridcell"],
+[data-transfers] [role="row"].font-semibold {
+    background: hsl(var(--heroui-content2));
+}
+/* As light as the file list's selected row, so the grey text on it stays readable. */
+.dark [data-transfers] div:focus-within > [role="grid"] [aria-selected="true"] > div > div {
+    background: hsl(var(--heroui-primary) / 0.18);
+}
+/* The dot of failures, on the picked filter's inverted ground. */
+[data-transfers] button[aria-pressed="true"] > .bg-danger {
+    background: #ff8079;
+}
+.dark [data-transfers] button[aria-pressed="true"] > .bg-danger {
+    background: #c42b2b;
+}
+/* The pause notices. */
+[data-transfers] [role="status"] {
+    min-height: 28px;
+    padding-block: 2px;
+}
+
+[data-look="transfers-bar"] > div:first-child {
+    background: hsl(var(--heroui-content2));
+}
+/* Red words, not a red pill. */
+button.transform-gpu[data-look="stop-all"] {
+    background: none;
+    color: hsl(var(--heroui-danger));
+}
+button.transform-gpu[data-look="stop-all"][data-hover="true"] {
+    background: hsl(var(--heroui-danger) / 0.12);
+    opacity: 1;
+}
+
+/* A bar of unknown length, as of a file that is finishing: the whole track is tinted, so it
+   never looks empty while the moving part is out of sight. */
+[data-look="progress"]:not([aria-valuenow]),
+[role="presentation"]:has(> [data-progress="unknown"]) {
+    background: hsl(var(--heroui-primary) / 0.3);
+}
+/* Without motion: still stripes, which can't be read as a share. */
+@media (prefers-reduced-motion: reduce) {
+    [data-look="progress"]:not([aria-valuenow]) > div,
+    [role="presentation"] > [data-progress="unknown"] {
+        left: 0;
+        width: 100%;
+        background: repeating-linear-gradient(
+            90deg,
+            hsl(var(--heroui-primary)) 0 6px,
+            transparent 6px 10px
+        );
+    }
+}
+
 @media (prefers-contrast: more) {
     :root {
         --look-line: rgb(0 0 0 / 0.45);

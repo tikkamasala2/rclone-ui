@@ -43,7 +43,8 @@ export function columnsFor(view: View, width: number, durations = true): Column[
         if (!wide) {
             return [
                 { id: 'name', track: NAME },
-                { id: 'size', track: '4.25rem', end: true },
+                // Room for "195.31 KB", where the name can spare it.
+                { id: 'size', track: width >= 300 ? '4.75rem' : '4.25rem', end: true },
                 { id: 'status', track: width >= ROOMY_AT ? '9rem' : '4.75rem', end: true },
             ]
         }

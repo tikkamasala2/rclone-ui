@@ -19,7 +19,7 @@ import { transferName } from './describe'
 import { ArrowRotateLeftIcon, lookOfOperation } from './rows'
 import { BackBar, GeneralErrors, RetryRefused, TransferNotFound } from './TransferDetails'
 
-const ROW_HEIGHT = 56
+const ROW_HEIGHT = 44
 
 const keyOf = (item: Transfers.RetryItem) => JSON.stringify(item.key)
 
@@ -259,7 +259,7 @@ function FailedFiles({
                         title={<PathLabel path={item.label} />}
                         description={<span title={item.error}>{errorReason(item.error)}</span>}
                         classNames={{
-                            base: 'h-14 px-3 rounded-none border-b border-divider',
+                            base: 'h-11 py-1 px-3 rounded-none border-b border-divider',
                             wrapper: 'min-w-0',
                             title: 'w-full min-w-0 font-medium',
                             description: 'truncate text-danger-600 dark:text-danger-500',

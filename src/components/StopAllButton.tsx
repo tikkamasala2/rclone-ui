@@ -98,8 +98,11 @@ export default function StopAllButton({ transfers }: { transfers: Core.Transfers
             radius="md"
             isLoading={stopping}
             onPress={stop}
-            startContent={stopping ? undefined : <StopIcon className="size-3.5 shrink-0" />}
+            startContent={
+                stopping ? undefined : <StopIcon className="size-3.5 shrink-0" variant="filled" />
+            }
             data-focus-visible="false"
+            data-look="stop-all"
         >
             <Trans>Stop all</Trans>
         </Button>

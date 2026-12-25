@@ -915,7 +915,7 @@ function Details({
                             {files.failed.map((item, itemIndex) => (
                                 <li
                                     key={item.name || `item-${itemIndex}`}
-                                    className="flex flex-col gap-0.5 px-4 py-2.5"
+                                    className="flex flex-col gap-0.5 px-4 py-1.5"
                                 >
                                     <span className="text-sm truncate">{item.name}</span>
                                     <span
@@ -989,7 +989,7 @@ function Details({
 
 function FileRow({ name, children }: { name: string; children?: ReactNode }) {
     return (
-        <li className="flex items-center justify-between gap-4 px-4 py-2.5">
+        <li className="flex items-center justify-between gap-4 px-4 py-1 min-h-7">
             <span className="flex-1 min-w-0 text-sm truncate" title={name}>
                 {name}
             </span>

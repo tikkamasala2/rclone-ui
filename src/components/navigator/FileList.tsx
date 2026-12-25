@@ -250,12 +250,11 @@ export default function FileList({
                 align-items: center;
                 gap: 8px;
                 max-width: 280px;
-                padding: 6px 14px 6px 8px;
-                background: linear-gradient(#38bdf8, #2563eb);
+                padding: 3px 10px 3px 4px;
+                background: var(--look-accent-fill);
                 color: white;
-                border-radius: 999px;
-                font: 600 13px/18px system-ui, sans-serif;
-                box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 8px 20px -6px rgb(37 99 235 / 0.6);
+                border-radius: 6px;
+                font: 500 13px/18px system-ui, sans-serif;
                 white-space: nowrap;
                 pointer-events: none;
             `
@@ -263,8 +262,8 @@ export default function FileList({
             badge.style.cssText = `
                 min-width: 20px;
                 padding: 0 6px;
-                border-radius: 999px;
-                background: rgb(255 255 255 / 0.25);
+                border-radius: 4px;
+                background: rgb(255 255 255 / 0.22);
                 text-align: center;
                 font-variant-numeric: tabular-nums;
             `
