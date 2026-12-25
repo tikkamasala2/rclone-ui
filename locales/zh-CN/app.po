@@ -104,6 +104,11 @@ msgstr "{0, plural, other {及其他 # 项}}"
 msgid "{0, plural, one {Checking # file} other {Checking # files}}"
 msgstr "{0, plural, other {正在检查 # 个文件}}"
 
+#. placeholder {0}: items.length
+#: src/components/transfers/DonePane.tsx
+msgid "{0, plural, one {Path copied} other {# paths copied}}"
+msgstr "{0, plural, other {已复制 # 个路径}}"
+
 #. placeholder {0}: transferring.length
 #: src/pages/Commander/TransfersBar.tsx
 msgid "{0, plural, one {Transferring # file} other {Transferring # files}}"
@@ -199,6 +204,7 @@ msgstr "{count, plural, other {# 小时}}"
 
 #: src/components/navigator/FileList.tsx
 #: src/components/operation/summary.ts
+#: src/components/transfers/TransferTable.tsx
 #: src/pages/Commander/introScenes.tsx
 msgid "{count, plural, one {# item} other {# items}}"
 msgstr "{count, plural, other {# 个项目}}"
@@ -397,11 +403,6 @@ msgstr "{found, plural, other {正在搜索… # 个匹配项}}"
 #: src/components/navigator/RemoteSidebar.tsx
 msgid "{free} free of {total}"
 msgstr "{free} 可用，共 {total}"
-
-#. The paths of a transfer, read aloud: "Photos to gdrive:Photos".
-#: src/pages/History/rows.tsx
-msgid "{from} to {to}"
-msgstr "{from} 到 {to}"
 
 #. The time a transfer still needs, in hours and minutes.
 #: src/pages/Commander/TransfersBar.tsx
@@ -1148,7 +1149,8 @@ msgid "All"
 msgstr "全部"
 
 #. Every transfer.
-#: src/pages/History/shown.ts
+#. Every transfer.
+#: src/components/transfers/DonePane.tsx
 msgctxt "History tab"
 msgid "All"
 msgstr "全部"
@@ -1315,6 +1317,10 @@ msgstr "作为网络文件夹"
 #: src/pages/Wizard/flow.ts
 msgid "As an S3 bucket"
 msgstr "作为 S3 存储桶"
+
+#: src/components/transfers/DonePane.tsx
+msgid "Ascending"
+msgstr "升序"
 
 #: src/pages/Guides/guides.ts
 msgid "Ask Claude Code, Claude Desktop or Cursor to find, copy and sync your files for you."
@@ -1726,7 +1732,6 @@ msgstr "选择一个位置"
 msgid "Choose a remote"
 msgstr "选择远程存储"
 
-#: src/pages/History/rows.tsx
 #: src/pages/History/TransferDetails.tsx
 msgid "Choose failed files to retry"
 msgstr "选择要重试的失败文件"
@@ -1783,12 +1788,15 @@ msgctxt "operation in a transfer list"
 msgid "Cleanup"
 msgstr "清理"
 
+#: src/components/transfers/DonePane.tsx
+msgid "Clear filters"
+msgstr "清除筛选"
+
 #: src/pages/Wizard/flow.ts
 msgid "Clear out {somewhere}."
 msgstr "清空 {somewhere}。"
 
 #: src/components/list/ListWindow.tsx
-#: src/pages/History/HistoryList.tsx
 #: src/pages/Remotes/index.tsx
 msgid "Clear search"
 msgstr "清空搜索"
@@ -2227,6 +2235,10 @@ msgstr "清理失败"
 msgid "Couldn't copy"
 msgstr "复制失败"
 
+#: src/components/transfers/DonePane.tsx
+msgid "Couldn't copy the path"
+msgstr "无法复制路径"
+
 #: src/components/transfers/rows.ts
 msgid "Couldn't delete"
 msgstr "删除失败"
@@ -2279,10 +2291,6 @@ msgstr "无法加载模板"
 msgid "Couldn't load the transfer"
 msgstr "无法加载传输"
 
-#: src/pages/History/HistoryList.tsx
-msgid "Couldn't load the transfers"
-msgstr "无法加载传输列表"
-
 #: src/components/list/ListWindow.tsx
 msgid "Couldn't load the watchers"
 msgstr "无法加载监视器"
@@ -2305,6 +2313,7 @@ msgstr "无法打开操作"
 
 #: src/components/CommandsDropdown.tsx
 #: src/components/TransferQueue.tsx
+#: src/components/transfers/DonePane.tsx
 #: src/pages/History/HistoryList.tsx
 msgid "Couldn't open the window"
 msgstr "无法打开窗口"
@@ -2316,6 +2325,10 @@ msgstr "无法读取隧道状态"
 #: src/components/transfers/rows.ts
 msgid "Couldn't rename"
 msgstr "重命名失败"
+
+#: src/components/transfers/DonePane.tsx
+msgid "Couldn't save the setting"
+msgstr "无法保存设置"
 
 #. The server that lets AI agents connect could not start. The reason follows.
 #: src/pages/Settings/AgentsGroup.tsx
@@ -2618,6 +2631,11 @@ msgstr "一次性删除文件夹及其中的全部内容。"
 msgid "Deletes the files in the paths you pick, and keeps their folders."
 msgstr "删除所选路径中的文件，保留文件夹。"
 
+#. The files that are being deleted now.
+#: src/pages/History/TransferDetails.tsx
+msgid "Deleting"
+msgstr "正在删除"
+
 #: src/components/navigator/useEntryActions.ts
 msgid "Deleting \"{name}\" did not complete."
 msgstr "删除“{name}”未完成。"
@@ -2650,6 +2668,10 @@ msgstr "所选项目的删除已中断。"
 msgid "Deleting the selected items was stopped."
 msgstr "所选项目的删除已停止。"
 
+#: src/components/transfers/DonePane.tsx
+msgid "Deletions"
+msgstr "删除"
+
 #: src/pages/Notifications/NotificationTargetDrawer.tsx
 msgid "Deliver notifications to these addresses"
 msgstr "将通知发送到这些地址"
@@ -2662,6 +2684,10 @@ msgstr "将通知发送到此 Webhook"
 #: src/pages/Notifications/TargetRow.tsx
 msgid "Delivered"
 msgstr "已送达"
+
+#: src/components/transfers/DonePane.tsx
+msgid "Descending"
+msgstr "降序"
 
 #: src/components/PathSelector.tsx
 #: src/pages/Notifications/NotificationTargetDrawer.tsx
@@ -3141,11 +3167,6 @@ msgstr "加密"
 msgid "Encryption settings"
 msgstr "加密设置"
 
-#. The list of the transfers that have ended.
-#: src/pages/History/HistoryList.tsx
-msgid "Ended"
-msgstr "已结束"
-
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "Enter a command that prints the config's password (rclone's --password-command)."
 msgstr "输入一条会输出配置密码的命令（rclone 的 --password-command）。"
@@ -3371,7 +3392,7 @@ msgid "Failed"
 msgstr "失败"
 
 #. The transfers that failed.
-#: src/pages/History/shown.ts
+#: src/components/transfers/DonePane.tsx
 msgctxt "History tab"
 msgid "Failed"
 msgstr "失败"
@@ -3513,9 +3534,12 @@ msgstr "文件名"
 msgid "files"
 msgstr "文件"
 
+#. A view with one row per file.
+#. Above how many files a transfer has moved.
 #. Above how many files a transfer has moved.
 #: src/components/navigator/DiskUsageDrawer.tsx
 #: src/components/navigator/FileList.tsx
+#: src/components/transfers/DonePane.tsx
 #: src/pages/History/TransferDetails.tsx
 msgid "Files"
 msgstr "文件"
@@ -3642,7 +3666,7 @@ msgid "Finished"
 msgstr "完成时间"
 
 #. The transfers that finished.
-#: src/pages/History/shown.ts
+#: src/components/transfers/DonePane.tsx
 msgctxt "History tab"
 msgid "Finished"
 msgstr "已完成"
@@ -3983,6 +4007,10 @@ msgstr "指南"
 #: src/routes.ts
 msgid "Guides"
 msgstr "指南"
+
+#: src/components/transfers/DonePane.tsx
+msgid "has failures"
+msgstr "有失败项"
 
 #. An HTTP header, which the app sends.
 #: src/pages/Settings/AgentsGroup.tsx
@@ -4401,6 +4429,10 @@ msgstr "要保存这些设置供下次使用吗？"
 msgid "Keep two places the same."
 msgstr "让两个位置保持一致。"
 
+#: src/components/transfers/DonePane.tsx
+msgid "Keeps the last {kept} transfers."
+msgstr "保留最近 {kept} 个传输。"
+
 #: src/pages/Bisync.tsx
 msgid "Keeps the working files, to look into a problem."
 msgstr "保留工作文件，便于排查问题。"
@@ -4556,7 +4588,7 @@ msgstr "列出文件时不读取校验和。在获取校验和较慢时更快。
 
 #: src/components/list/ListWindow.tsx
 #: src/components/navigator/FileList.tsx
-#: src/pages/History/HistoryList.tsx
+#: src/components/transfers/DonePane.tsx
 #: src/pages/History/TransferDetails.tsx
 #: src/pages/History/TransferRetry.tsx
 #: src/pages/Notifications/index.tsx
@@ -5254,21 +5286,17 @@ msgstr "没有匹配的自动挂载"
 msgid "No automounts yet"
 msgstr "还没有自动挂载"
 
-#: src/pages/History/shown.ts
-msgid "No failed transfers"
-msgstr "没有失败的传输"
-
 #: src/components/navigator/FilePanel.tsx
 msgid "No favorites yet"
 msgstr "还没有收藏"
 
 #: src/pages/History/TransferDetails.tsx
+msgid "No files were deleted."
+msgstr "未删除任何文件。"
+
+#: src/pages/History/TransferDetails.tsx
 msgid "No files were transferred."
 msgstr "没有传输任何文件。"
-
-#: src/pages/History/shown.ts
-msgid "No finished transfers"
-msgstr "没有已完成的传输"
 
 #: src/pages/Guides/index.tsx
 msgid "No guide mentions “{term}”."
@@ -5323,10 +5351,6 @@ msgstr "没有匹配的远程存储"
 msgid "No remotes yet"
 msgstr "还没有远程存储"
 
-#: src/pages/History/shown.ts
-msgid "No running transfers"
-msgstr "没有正在运行的传输"
-
 #: src/pages/Schedules/index.tsx
 msgid "No schedule is named like “{search}”."
 msgstr "没有名称包含“{search}”的定时任务。"
@@ -5338,10 +5362,6 @@ msgstr "没有匹配的定时任务"
 #: src/pages/Schedules/index.tsx
 msgid "No schedules yet"
 msgstr "还没有定时任务"
-
-#: src/pages/History/shown.ts
-msgid "No stopped transfers"
-msgstr "没有已停止的传输"
 
 #: src/pages/Remotes/RemotesSummary.tsx
 msgid "No storage reported"
@@ -5367,27 +5387,11 @@ msgstr "没有匹配的模板"
 msgid "No templates yet"
 msgstr "还没有模板"
 
-#: src/pages/History/shown.ts
-msgid "No transfer has failed."
-msgstr "目前还没有传输失败。"
-
-#: src/pages/History/shown.ts
-msgid "No transfer has finished yet."
-msgstr "目前还没有传输完成。"
-
-#: src/pages/History/shown.ts
-msgid "No transfer was stopped or interrupted."
-msgstr "目前没有传输被停止或中断。"
-
-#: src/pages/History/shown.ts
-msgid "No transfers"
-msgstr "没有传输"
-
 #: src/pages/Commander/TransfersBar.tsx
 msgid "No transfers in progress"
 msgstr "没有正在进行的传输"
 
-#: src/pages/History/HistoryList.tsx
+#: src/components/transfers/DonePane.tsx
 msgid "No transfers match"
 msgstr "没有匹配的传输"
 
@@ -5474,18 +5478,6 @@ msgstr "不确定会发生什么？打开右上角的**更多**菜单，选择**
 msgid "Not sure where to start?"
 msgstr "不知道从哪开始？"
 
-#: src/pages/History/shown.ts
-msgid "Nothing failed has “{search}” in its ID, paths or error."
-msgstr "没有失败的传输在 ID、路径或错误中包含“{search}”。"
-
-#: src/pages/History/shown.ts
-msgid "Nothing finished has “{search}” in its ID, paths or error."
-msgstr "没有已完成的传输在 ID、路径或错误中包含“{search}”。"
-
-#: src/pages/History/shown.ts
-msgid "Nothing has “{search}” in its ID, paths or error."
-msgstr "没有传输在 ID、路径或错误中包含“{search}”。"
-
 #: src/pages/History/HistoryList.tsx
 msgid "Nothing has moved yet"
 msgstr "还没有任何传输"
@@ -5497,10 +5489,6 @@ msgstr "这里没有名为“{term}”的项目。试试在子文件夹中搜索
 #: src/components/transfers/TransferTable.tsx
 msgid "Nothing here yet"
 msgstr "这里还没有内容"
-
-#: src/pages/History/shown.ts
-msgid "Nothing is running right now."
-msgstr "现在没有任何传输在运行。"
 
 #: src/pages/Wizard/flow.ts
 msgid "Nothing is saved."
@@ -5517,14 +5505,6 @@ msgstr "没有匹配项"
 #: src/components/navigator/FilePanel.tsx
 msgid "Nothing named “{term}” in this folder or its sub-folders."
 msgstr "此文件夹及其子文件夹中没有名为“{term}”的项目。"
-
-#: src/pages/History/shown.ts
-msgid "Nothing running has “{search}” in its ID, paths or error."
-msgstr "没有正在运行的传输在 ID、路径或错误中包含“{search}”。"
-
-#: src/pages/History/shown.ts
-msgid "Nothing stopped has “{search}” in its ID, paths or error."
-msgstr "没有已停止的传输在 ID、路径或错误中包含“{search}”。"
 
 #: src/components/navigator/CompareDrawer.tsx
 msgid "Nothing to compare — both folders are empty."
@@ -6031,7 +6011,9 @@ msgstr "在 GitHub 上提交 Issue，并附上调试信息和最近的日志。"
 msgid "Operation"
 msgstr "操作"
 
+#. A view with one row per transfer.
 #. The operations that a template can run as.
+#: src/components/transfers/DonePane.tsx
 #: src/pages/Templates/TemplateDrawer.tsx
 msgid "Operations"
 msgstr "操作"
@@ -6056,12 +6038,18 @@ msgstr "也可以设为定时，在设定的时间运行。"
 msgid "Or start with one of these"
 msgstr "或者从这些开始"
 
+#: src/components/transfers/DonePane.tsx
+msgid "Order"
+msgstr "顺序"
+
 #. Letter case option: names keep the case they have.
 #: src/components/navigator/BatchRenameDrawer.tsx
 msgid "Original"
 msgstr "原样"
 
+#. A filter: renames and cleanups.
 #. A tab of the templates that run as no operation.
+#: src/components/transfers/DonePane.tsx
 #: src/pages/Templates/index.tsx
 msgid "Other"
 msgstr "其他"
@@ -6119,6 +6107,10 @@ msgstr "密码命令"
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "Password…"
 msgstr "密码…"
+
+#: src/components/transfers/DonePane.tsx
+msgid "Past transfers"
+msgstr "过往传输"
 
 #. Button: pastes a command from the clipboard.
 #. Button: pastes the copied link into the field.
@@ -6668,6 +6660,10 @@ msgstr "Rclone UI 是开源软件，采用 Apache License 2.0 许可证，基于
 msgid "Rclone UI keeps running when you close its windows. Its icon stays in the menu bar or the system tray, where you can open Rclone UI, follow running transfers, and open or stop mounts and serves."
 msgstr "关闭窗口后，Rclone UI 仍会继续运行。它的图标会留在菜单栏或系统托盘中，你可以从那里打开 Rclone UI、查看正在进行的传输，以及打开或停止挂载和服务。"
 
+#: src/components/transfers/DonePane.tsx
+msgid "Rclone UI keeps the last {kept} transfers and up to {files} files of each."
+msgstr "Rclone UI 保留最近 {kept} 个传输，每个最多 {files} 个文件。"
+
 #: lib/mounts.ts
 msgid "Rclone UI mounts remotes as drives with WinFsp, which this computer doesn't have yet. Download it and install it, then start the mount again."
 msgstr "Rclone UI 通过 WinFsp 把远程存储挂载为磁盘，但这台电脑还没有安装它。请下载并安装，然后重新开始挂载。"
@@ -6953,6 +6949,10 @@ msgstr "在传输时重命名、设置或去掉字段。"
 msgid "Renamed"
 msgstr "已重命名"
 
+#: src/components/transfers/DonePane.tsx
+msgid "Renames & other"
+msgstr "重命名及其他"
+
 #: src/components/navigator/useEntryActions.ts
 msgid "Renaming \"{name}\" did not complete."
 msgstr "重命名“{name}”未完成。"
@@ -7210,8 +7210,8 @@ msgid "retry"
 msgstr "重试"
 
 #: src/components/list/ListWindow.tsx
+#: src/components/transfers/DonePane.tsx
 #: src/pages/History/HistoryList.tsx
-#: src/pages/History/rows.tsx
 #: src/pages/History/TransferDetails.tsx
 #: src/pages/MobileRemoteControl/index.tsx
 #: src/pages/Mount/running.tsx
@@ -7244,10 +7244,6 @@ msgstr "#{seq} 的重试"
 #: src/pages/History/TransferRetry.tsx
 msgid "Retry started as #{seq}"
 msgstr "已开始重试：#{seq}"
-
-#: src/pages/History/rows.tsx
-msgid "Retry the failures of #{seq}"
-msgstr "重试 #{seq} 的失败项"
 
 #: src/pages/Guides/guides.ts
 msgid "reuse"
@@ -7416,12 +7412,6 @@ msgstr "在终端中运行这条命令，即可在所有项目中把 Rclone UI �
 #: src/pages/Schedules/status.ts
 msgid "Running"
 msgstr "正在运行"
-
-#. The transfers that are running.
-#: src/pages/History/shown.ts
-msgctxt "History tab"
-msgid "Running"
-msgstr "运行中"
 
 #: src/pages/History/TransferDetails.tsx
 msgctxt "state of a transfer"
@@ -7715,6 +7705,7 @@ msgstr "搜索"
 #. The launcher's search field.
 #. The placeholder of a search field.
 #: src/components/list/ListWindow.tsx
+#: src/components/transfers/DonePane.tsx
 #: src/pages/Guides/guides.ts
 #: src/pages/Launcher/index.tsx
 msgid "Search"
@@ -7724,7 +7715,7 @@ msgstr "搜索"
 msgid "Search automounts"
 msgstr "搜索自动挂载"
 
-#: src/pages/History/HistoryList.tsx
+#: src/components/transfers/DonePane.tsx
 msgid "Search by number, path or error"
 msgstr "按编号、路径或错误搜索"
 
@@ -7756,7 +7747,7 @@ msgstr "搜索指南"
 msgid "Search this folder"
 msgstr "搜索此文件夹"
 
-#: src/pages/History/HistoryList.tsx
+#: src/components/transfers/DonePane.tsx
 msgid "Search transfers"
 msgstr "搜索传输"
 
@@ -8107,6 +8098,11 @@ msgstr "快速访问"
 msgid "Should the files’ metadata come along?"
 msgstr "是否一并传输文件的元数据？"
 
+#. Which past transfers the list shows.
+#: src/components/transfers/DonePane.tsx
+msgid "Show"
+msgstr "显示"
+
 #: src/pages/Guides/guides.ts
 msgid "Show a remote as a folder on this computer, so any app can open its files."
 msgstr "把远程存储显示为这台电脑上的文件夹，让任何应用都能打开其中的文件。"
@@ -8118,10 +8114,6 @@ msgstr "把远程存储显示为这台电脑上的文件夹。"
 #: src/pages/Commander/TransfersBar.tsx
 msgid "Show activity"
 msgstr "显示活动"
-
-#: src/pages/History/HistoryList.tsx
-msgid "Show all transfers"
-msgstr "显示全部传输"
 
 #: src/components/TransferQueue.tsx
 msgid "Show details"
@@ -8147,9 +8139,9 @@ msgstr "在面板中显示"
 msgid "Show more"
 msgstr "显示更多"
 
-#: src/pages/History/HistoryList.tsx
-msgid "Show older transfers"
-msgstr "显示更早的传输"
+#: src/components/transfers/DonePane.tsx
+msgid "Show one action"
+msgstr "仅显示一种操作"
 
 #: src/pages/Commander/TransfersBar.tsx
 msgid "Show progress"
@@ -8233,6 +8225,10 @@ msgstr "显示这个窗口时出了问题。重新加载通常就能恢复，已
 #: src/pages/Wizard/flow.ts
 msgid "somewhere"
 msgstr "某处"
+
+#: src/components/transfers/DonePane.tsx
+msgid "Sort by"
+msgstr "排序方式"
 
 #: src/components/operation/TransferOperationPage.tsx
 #: src/components/PathFinder.tsx
@@ -8404,9 +8400,10 @@ msgstr "启动"
 
 #. Column: the state of a queued file.
 #. The tabs that show the transfers in one state.
+#. The tabs that show the transfers in one state.
 #. What the checks of the remotes found.
 #: src/components/transfers/columns.ts
-#: src/pages/History/HistoryList.tsx
+#: src/components/transfers/DonePane.tsx
 #: src/pages/Remotes/RemotesSummary.tsx
 msgid "Status"
 msgstr "状态"
@@ -8501,7 +8498,7 @@ msgid "Stopped"
 msgstr "已停止"
 
 #. The transfers that were stopped or interrupted.
-#: src/pages/History/shown.ts
+#: src/components/transfers/DonePane.tsx
 msgctxt "History tab"
 msgid "Stopped"
 msgstr "已停止"
@@ -9303,6 +9300,10 @@ msgstr "其中包括监视器或定时任务的运行。它们仍处于开启状
 msgid "This is a dry-run operation. No files were actually transferred."
 msgstr "这是一次试运行，实际上没有传输任何文件。"
 
+#: src/pages/History/TransferDetails.tsx
+msgid "This is a dry-run operation. Nothing was actually deleted."
+msgstr "这是试运行。实际上没有删除任何内容。"
+
 #: lib/paths.ts
 msgid "This is not a full path. Use one that starts with /."
 msgstr "这不是完整路径。请使用以 / 开头的路径。"
@@ -9495,6 +9496,7 @@ msgstr "正在传输"
 msgid "transfers"
 msgstr "传输任务"
 
+#: src/components/transfers/DonePane.tsx
 #: src/pages/Settings/sections.tsx
 msgid "Transfers"
 msgstr "传输"
@@ -9809,6 +9811,11 @@ msgstr "视频"
 msgctxt "file type"
 msgid "Video"
 msgstr "视频"
+
+#. What a list has a row for.
+#: src/components/transfers/DonePane.tsx
+msgid "View"
+msgstr "视图"
 
 #: src/components/operation/OperationFooter.tsx
 msgid "View in History"

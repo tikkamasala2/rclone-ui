@@ -104,6 +104,11 @@ msgstr ""
 msgid "{0, plural, one {Checking # file} other {Checking # files}}"
 msgstr ""
 
+#. placeholder {0}: items.length
+#: src/components/transfers/DonePane.tsx
+msgid "{0, plural, one {Path copied} other {# paths copied}}"
+msgstr ""
+
 #. placeholder {0}: transferring.length
 #: src/pages/Commander/TransfersBar.tsx
 msgid "{0, plural, one {Transferring # file} other {Transferring # files}}"
@@ -199,6 +204,7 @@ msgstr ""
 
 #: src/components/navigator/FileList.tsx
 #: src/components/operation/summary.ts
+#: src/components/transfers/TransferTable.tsx
 #: src/pages/Commander/introScenes.tsx
 msgid "{count, plural, one {# item} other {# items}}"
 msgstr ""
@@ -396,11 +402,6 @@ msgstr ""
 #. The space left on a remote and its size: "120 GB free of 2 TB".
 #: src/components/navigator/RemoteSidebar.tsx
 msgid "{free} free of {total}"
-msgstr ""
-
-#. The paths of a transfer, read aloud: "Photos to gdrive:Photos".
-#: src/pages/History/rows.tsx
-msgid "{from} to {to}"
 msgstr ""
 
 #. The time a transfer still needs, in hours and minutes.
@@ -1146,7 +1147,8 @@ msgid "All"
 msgstr ""
 
 #. Every transfer.
-#: src/pages/History/shown.ts
+#. Every transfer.
+#: src/components/transfers/DonePane.tsx
 msgctxt "History tab"
 msgid "All"
 msgstr ""
@@ -1312,6 +1314,10 @@ msgstr ""
 
 #: src/pages/Wizard/flow.ts
 msgid "As an S3 bucket"
+msgstr ""
+
+#: src/components/transfers/DonePane.tsx
+msgid "Ascending"
 msgstr ""
 
 #: src/pages/Guides/guides.ts
@@ -1724,7 +1730,6 @@ msgstr ""
 msgid "Choose a remote"
 msgstr ""
 
-#: src/pages/History/rows.tsx
 #: src/pages/History/TransferDetails.tsx
 msgid "Choose failed files to retry"
 msgstr ""
@@ -1781,12 +1786,15 @@ msgctxt "operation in a transfer list"
 msgid "Cleanup"
 msgstr ""
 
+#: src/components/transfers/DonePane.tsx
+msgid "Clear filters"
+msgstr ""
+
 #: src/pages/Wizard/flow.ts
 msgid "Clear out {somewhere}."
 msgstr ""
 
 #: src/components/list/ListWindow.tsx
-#: src/pages/History/HistoryList.tsx
 #: src/pages/Remotes/index.tsx
 msgid "Clear search"
 msgstr ""
@@ -2225,6 +2233,10 @@ msgstr ""
 msgid "Couldn't copy"
 msgstr ""
 
+#: src/components/transfers/DonePane.tsx
+msgid "Couldn't copy the path"
+msgstr ""
+
 #: src/components/transfers/rows.ts
 msgid "Couldn't delete"
 msgstr ""
@@ -2277,10 +2289,6 @@ msgstr ""
 msgid "Couldn't load the transfer"
 msgstr ""
 
-#: src/pages/History/HistoryList.tsx
-msgid "Couldn't load the transfers"
-msgstr ""
-
 #: src/components/list/ListWindow.tsx
 msgid "Couldn't load the watchers"
 msgstr ""
@@ -2303,6 +2311,7 @@ msgstr ""
 
 #: src/components/CommandsDropdown.tsx
 #: src/components/TransferQueue.tsx
+#: src/components/transfers/DonePane.tsx
 #: src/pages/History/HistoryList.tsx
 msgid "Couldn't open the window"
 msgstr ""
@@ -2313,6 +2322,10 @@ msgstr ""
 
 #: src/components/transfers/rows.ts
 msgid "Couldn't rename"
+msgstr ""
+
+#: src/components/transfers/DonePane.tsx
+msgid "Couldn't save the setting"
 msgstr ""
 
 #. The server that lets AI agents connect could not start. The reason follows.
@@ -2616,6 +2629,11 @@ msgstr ""
 msgid "Deletes the files in the paths you pick, and keeps their folders."
 msgstr ""
 
+#. The files that are being deleted now.
+#: src/pages/History/TransferDetails.tsx
+msgid "Deleting"
+msgstr ""
+
 #: src/components/navigator/useEntryActions.ts
 msgid "Deleting \"{name}\" did not complete."
 msgstr ""
@@ -2648,6 +2666,10 @@ msgstr ""
 msgid "Deleting the selected items was stopped."
 msgstr ""
 
+#: src/components/transfers/DonePane.tsx
+msgid "Deletions"
+msgstr ""
+
 #: src/pages/Notifications/NotificationTargetDrawer.tsx
 msgid "Deliver notifications to these addresses"
 msgstr ""
@@ -2659,6 +2681,10 @@ msgstr ""
 #. State: the last notification arrived.
 #: src/pages/Notifications/TargetRow.tsx
 msgid "Delivered"
+msgstr ""
+
+#: src/components/transfers/DonePane.tsx
+msgid "Descending"
 msgstr ""
 
 #: src/components/PathSelector.tsx
@@ -3139,11 +3165,6 @@ msgstr ""
 msgid "Encryption settings"
 msgstr ""
 
-#. The list of the transfers that have ended.
-#: src/pages/History/HistoryList.tsx
-msgid "Ended"
-msgstr ""
-
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "Enter a command that prints the config's password (rclone's --password-command)."
 msgstr ""
@@ -3369,7 +3390,7 @@ msgid "Failed"
 msgstr ""
 
 #. The transfers that failed.
-#: src/pages/History/shown.ts
+#: src/components/transfers/DonePane.tsx
 msgctxt "History tab"
 msgid "Failed"
 msgstr ""
@@ -3511,9 +3532,12 @@ msgstr ""
 msgid "files"
 msgstr ""
 
+#. A view with one row per file.
+#. Above how many files a transfer has moved.
 #. Above how many files a transfer has moved.
 #: src/components/navigator/DiskUsageDrawer.tsx
 #: src/components/navigator/FileList.tsx
+#: src/components/transfers/DonePane.tsx
 #: src/pages/History/TransferDetails.tsx
 msgid "Files"
 msgstr ""
@@ -3640,7 +3664,7 @@ msgid "Finished"
 msgstr ""
 
 #. The transfers that finished.
-#: src/pages/History/shown.ts
+#: src/components/transfers/DonePane.tsx
 msgctxt "History tab"
 msgid "Finished"
 msgstr ""
@@ -3980,6 +4004,10 @@ msgstr ""
 #: src/pages/Guides/index.tsx
 #: src/routes.ts
 msgid "Guides"
+msgstr ""
+
+#: src/components/transfers/DonePane.tsx
+msgid "has failures"
 msgstr ""
 
 #. An HTTP header, which the app sends.
@@ -4399,6 +4427,10 @@ msgstr ""
 msgid "Keep two places the same."
 msgstr ""
 
+#: src/components/transfers/DonePane.tsx
+msgid "Keeps the last {kept} transfers."
+msgstr ""
+
 #: src/pages/Bisync.tsx
 msgid "Keeps the working files, to look into a problem."
 msgstr ""
@@ -4554,7 +4586,7 @@ msgstr ""
 
 #: src/components/list/ListWindow.tsx
 #: src/components/navigator/FileList.tsx
-#: src/pages/History/HistoryList.tsx
+#: src/components/transfers/DonePane.tsx
 #: src/pages/History/TransferDetails.tsx
 #: src/pages/History/TransferRetry.tsx
 #: src/pages/Notifications/index.tsx
@@ -5252,20 +5284,16 @@ msgstr ""
 msgid "No automounts yet"
 msgstr ""
 
-#: src/pages/History/shown.ts
-msgid "No failed transfers"
-msgstr ""
-
 #: src/components/navigator/FilePanel.tsx
 msgid "No favorites yet"
 msgstr ""
 
 #: src/pages/History/TransferDetails.tsx
-msgid "No files were transferred."
+msgid "No files were deleted."
 msgstr ""
 
-#: src/pages/History/shown.ts
-msgid "No finished transfers"
+#: src/pages/History/TransferDetails.tsx
+msgid "No files were transferred."
 msgstr ""
 
 #: src/pages/Guides/index.tsx
@@ -5321,10 +5349,6 @@ msgstr ""
 msgid "No remotes yet"
 msgstr ""
 
-#: src/pages/History/shown.ts
-msgid "No running transfers"
-msgstr ""
-
 #: src/pages/Schedules/index.tsx
 msgid "No schedule is named like “{search}”."
 msgstr ""
@@ -5335,10 +5359,6 @@ msgstr ""
 
 #: src/pages/Schedules/index.tsx
 msgid "No schedules yet"
-msgstr ""
-
-#: src/pages/History/shown.ts
-msgid "No stopped transfers"
 msgstr ""
 
 #: src/pages/Remotes/RemotesSummary.tsx
@@ -5365,27 +5385,11 @@ msgstr ""
 msgid "No templates yet"
 msgstr ""
 
-#: src/pages/History/shown.ts
-msgid "No transfer has failed."
-msgstr ""
-
-#: src/pages/History/shown.ts
-msgid "No transfer has finished yet."
-msgstr ""
-
-#: src/pages/History/shown.ts
-msgid "No transfer was stopped or interrupted."
-msgstr ""
-
-#: src/pages/History/shown.ts
-msgid "No transfers"
-msgstr ""
-
 #: src/pages/Commander/TransfersBar.tsx
 msgid "No transfers in progress"
 msgstr ""
 
-#: src/pages/History/HistoryList.tsx
+#: src/components/transfers/DonePane.tsx
 msgid "No transfers match"
 msgstr ""
 
@@ -5472,18 +5476,6 @@ msgstr ""
 msgid "Not sure where to start?"
 msgstr ""
 
-#: src/pages/History/shown.ts
-msgid "Nothing failed has “{search}” in its ID, paths or error."
-msgstr ""
-
-#: src/pages/History/shown.ts
-msgid "Nothing finished has “{search}” in its ID, paths or error."
-msgstr ""
-
-#: src/pages/History/shown.ts
-msgid "Nothing has “{search}” in its ID, paths or error."
-msgstr ""
-
 #: src/pages/History/HistoryList.tsx
 msgid "Nothing has moved yet"
 msgstr ""
@@ -5494,10 +5486,6 @@ msgstr ""
 
 #: src/components/transfers/TransferTable.tsx
 msgid "Nothing here yet"
-msgstr ""
-
-#: src/pages/History/shown.ts
-msgid "Nothing is running right now."
 msgstr ""
 
 #: src/pages/Wizard/flow.ts
@@ -5514,14 +5502,6 @@ msgstr ""
 
 #: src/components/navigator/FilePanel.tsx
 msgid "Nothing named “{term}” in this folder or its sub-folders."
-msgstr ""
-
-#: src/pages/History/shown.ts
-msgid "Nothing running has “{search}” in its ID, paths or error."
-msgstr ""
-
-#: src/pages/History/shown.ts
-msgid "Nothing stopped has “{search}” in its ID, paths or error."
 msgstr ""
 
 #: src/components/navigator/CompareDrawer.tsx
@@ -6029,7 +6009,9 @@ msgstr ""
 msgid "Operation"
 msgstr ""
 
+#. A view with one row per transfer.
 #. The operations that a template can run as.
+#: src/components/transfers/DonePane.tsx
 #: src/pages/Templates/TemplateDrawer.tsx
 msgid "Operations"
 msgstr ""
@@ -6054,12 +6036,18 @@ msgstr ""
 msgid "Or start with one of these"
 msgstr ""
 
+#: src/components/transfers/DonePane.tsx
+msgid "Order"
+msgstr ""
+
 #. Letter case option: names keep the case they have.
 #: src/components/navigator/BatchRenameDrawer.tsx
 msgid "Original"
 msgstr ""
 
+#. A filter: renames and cleanups.
 #. A tab of the templates that run as no operation.
+#: src/components/transfers/DonePane.tsx
 #: src/pages/Templates/index.tsx
 msgid "Other"
 msgstr ""
@@ -6116,6 +6104,10 @@ msgstr ""
 #. Button: opens the menu of the config's password.
 #: src/pages/Remotes/Config/ConfigPanel.tsx
 msgid "Password…"
+msgstr ""
+
+#: src/components/transfers/DonePane.tsx
+msgid "Past transfers"
 msgstr ""
 
 #. Button: pastes a command from the clipboard.
@@ -6666,6 +6658,10 @@ msgstr ""
 msgid "Rclone UI keeps running when you close its windows. Its icon stays in the menu bar or the system tray, where you can open Rclone UI, follow running transfers, and open or stop mounts and serves."
 msgstr ""
 
+#: src/components/transfers/DonePane.tsx
+msgid "Rclone UI keeps the last {kept} transfers and up to {files} files of each."
+msgstr ""
+
 #: lib/mounts.ts
 msgid "Rclone UI mounts remotes as drives with WinFsp, which this computer doesn't have yet. Download it and install it, then start the mount again."
 msgstr ""
@@ -6949,6 +6945,10 @@ msgstr ""
 msgid "Renamed"
 msgstr ""
 
+#: src/components/transfers/DonePane.tsx
+msgid "Renames & other"
+msgstr ""
+
 #: src/components/navigator/useEntryActions.ts
 msgid "Renaming \"{name}\" did not complete."
 msgstr ""
@@ -7206,8 +7206,8 @@ msgid "retry"
 msgstr ""
 
 #: src/components/list/ListWindow.tsx
+#: src/components/transfers/DonePane.tsx
 #: src/pages/History/HistoryList.tsx
-#: src/pages/History/rows.tsx
 #: src/pages/History/TransferDetails.tsx
 #: src/pages/MobileRemoteControl/index.tsx
 #: src/pages/Mount/running.tsx
@@ -7239,10 +7239,6 @@ msgstr ""
 
 #: src/pages/History/TransferRetry.tsx
 msgid "Retry started as #{seq}"
-msgstr ""
-
-#: src/pages/History/rows.tsx
-msgid "Retry the failures of #{seq}"
 msgstr ""
 
 #: src/pages/Guides/guides.ts
@@ -7410,12 +7406,6 @@ msgstr ""
 
 #: src/pages/Schedules/ScheduleRow.tsx
 #: src/pages/Schedules/status.ts
-msgid "Running"
-msgstr ""
-
-#. The transfers that are running.
-#: src/pages/History/shown.ts
-msgctxt "History tab"
 msgid "Running"
 msgstr ""
 
@@ -7711,6 +7701,7 @@ msgstr ""
 #. The launcher's search field.
 #. The placeholder of a search field.
 #: src/components/list/ListWindow.tsx
+#: src/components/transfers/DonePane.tsx
 #: src/pages/Guides/guides.ts
 #: src/pages/Launcher/index.tsx
 msgid "Search"
@@ -7720,7 +7711,7 @@ msgstr ""
 msgid "Search automounts"
 msgstr ""
 
-#: src/pages/History/HistoryList.tsx
+#: src/components/transfers/DonePane.tsx
 msgid "Search by number, path or error"
 msgstr ""
 
@@ -7752,7 +7743,7 @@ msgstr ""
 msgid "Search this folder"
 msgstr ""
 
-#: src/pages/History/HistoryList.tsx
+#: src/components/transfers/DonePane.tsx
 msgid "Search transfers"
 msgstr ""
 
@@ -8103,6 +8094,11 @@ msgstr ""
 msgid "Should the files’ metadata come along?"
 msgstr ""
 
+#. Which past transfers the list shows.
+#: src/components/transfers/DonePane.tsx
+msgid "Show"
+msgstr ""
+
 #: src/pages/Guides/guides.ts
 msgid "Show a remote as a folder on this computer, so any app can open its files."
 msgstr ""
@@ -8113,10 +8109,6 @@ msgstr ""
 
 #: src/pages/Commander/TransfersBar.tsx
 msgid "Show activity"
-msgstr ""
-
-#: src/pages/History/HistoryList.tsx
-msgid "Show all transfers"
 msgstr ""
 
 #: src/components/TransferQueue.tsx
@@ -8143,8 +8135,8 @@ msgstr ""
 msgid "Show more"
 msgstr ""
 
-#: src/pages/History/HistoryList.tsx
-msgid "Show older transfers"
+#: src/components/transfers/DonePane.tsx
+msgid "Show one action"
 msgstr ""
 
 #: src/pages/Commander/TransfersBar.tsx
@@ -8228,6 +8220,10 @@ msgstr ""
 #. Stands in the plan for a place that the user has not picked yet.
 #: src/pages/Wizard/flow.ts
 msgid "somewhere"
+msgstr ""
+
+#: src/components/transfers/DonePane.tsx
+msgid "Sort by"
 msgstr ""
 
 #: src/components/operation/TransferOperationPage.tsx
@@ -8400,9 +8396,10 @@ msgstr ""
 
 #. Column: the state of a queued file.
 #. The tabs that show the transfers in one state.
+#. The tabs that show the transfers in one state.
 #. What the checks of the remotes found.
 #: src/components/transfers/columns.ts
-#: src/pages/History/HistoryList.tsx
+#: src/components/transfers/DonePane.tsx
 #: src/pages/Remotes/RemotesSummary.tsx
 msgid "Status"
 msgstr ""
@@ -8497,7 +8494,7 @@ msgid "Stopped"
 msgstr ""
 
 #. The transfers that were stopped or interrupted.
-#: src/pages/History/shown.ts
+#: src/components/transfers/DonePane.tsx
 msgctxt "History tab"
 msgid "Stopped"
 msgstr ""
@@ -9295,6 +9292,10 @@ msgstr ""
 msgid "This is a dry-run operation. No files were actually transferred."
 msgstr ""
 
+#: src/pages/History/TransferDetails.tsx
+msgid "This is a dry-run operation. Nothing was actually deleted."
+msgstr ""
+
 #: lib/paths.ts
 msgid "This is not a full path. Use one that starts with /."
 msgstr ""
@@ -9487,6 +9488,7 @@ msgstr ""
 msgid "transfers"
 msgstr ""
 
+#: src/components/transfers/DonePane.tsx
 #: src/pages/Settings/sections.tsx
 msgid "Transfers"
 msgstr ""
@@ -9800,6 +9802,11 @@ msgstr ""
 #: src/components/navigator/FileIcon.tsx
 msgctxt "file type"
 msgid "Video"
+msgstr ""
+
+#. What a list has a row for.
+#: src/components/transfers/DonePane.tsx
+msgid "View"
 msgstr ""
 
 #: src/components/operation/OperationFooter.tsx

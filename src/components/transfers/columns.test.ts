@@ -23,6 +23,10 @@ describe('columns', () => {
         expect(ids('done', 720)).toEqual(['name', 'action', 'paths', 'size', 'took', 'finished'])
     })
 
+    it('leaves out the time taken while no row has one', () => {
+        expect(ids('done', 1200, false)).toEqual(['name', 'action', 'paths', 'size', 'finished'])
+    })
+
     it('gives the status room for the speed only from 360 px', () => {
         const status = (width: number) => columnsFor('queue', width).at(-1)?.track
         expect(status(280)).not.toBe(status(420))

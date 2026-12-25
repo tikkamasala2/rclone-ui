@@ -19,6 +19,9 @@ export const PREF_DEFAULTS = {
     hiddenFiles: false as boolean,
     lastSourceFolder: '' as string,
     lastDestinationFolder: '' as string,
+    /** The actions that the list of past transfers shows: none is all of them. */
+    doneActions: ['copied', 'moved', 'synced', 'downloaded'] as readonly string[],
+    doneSort: { key: 'finished', desc: true } as { key: string; desc: boolean },
 }
 
 export type PrefKey = keyof typeof PREF_DEFAULTS

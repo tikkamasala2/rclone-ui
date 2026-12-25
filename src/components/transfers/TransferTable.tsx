@@ -52,9 +52,10 @@ import {
     useRef,
     useState,
 } from 'react'
-import { formatBytes, formatDate } from '../../../lib/format'
+import { buildReadablePath, formatBytes, formatDate, formatNumber } from '../../../lib/format'
 import { baseName } from '../../../lib/paths'
 import { ask, platform } from '../../../lib/shell'
+import { folderOf } from '../../../lib/transfers/history'
 import { clockOf, formatDuration, formatWhen } from '../../pages/History/describe'
 import { IconTile } from '../look/IconTile'
 import FileContextMenu, { type OpenMenu } from '../navigator/FileContextMenu'
@@ -129,6 +130,8 @@ type DoneProps = Common & {
     sort: Sort
     onSort: (sort: Sort) => void
     onItemCommand: (command: Command, items: HistoryItem[]) => void
+    /** False when no row can have a time taken. */
+    durations?: boolean
     /** Shown under the last row, such as how much is kept. */
     endNote?: ReactNode
 }
@@ -205,7 +208,8 @@ export default function TransferTable(props: TransferTableProps) {
         return () => observer.disconnect()
     }, [])
 
-    const columns = useMemo(() => columnsFor(view, width), [view, width])
+    const durations = props.view === 'done' ? props.durations : undefined
+    const columns = useMemo(() => columnsFor(view, width, durations), [view, width, durations])
     const grid = { gridTemplateColumns: gridTemplate(columns) } satisfies CSSProperties
 
     const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
@@ -1135,8 +1139,20 @@ function HistoryRow({
     const name = shownName(item.name, item.folder)
     const word = endedWord(item.action, item.state)
     const paths = [item.source, item.destination].filter(Boolean).join(' → ')
+    // The name column has a file's name, so its paths are the folders. Long ones keep their ends.
+    const file = item.key !== item.transfer
+    const shortPaths = [item.source, item.destination]
+        .filter(Boolean)
+        .map((path) => buildReadablePath(file ? folderOf(path) : path))
+        .join(' → ')
     const count = item.files
-    const files = count > 1 ? plural(count, { one: '# file', other: '# files' }) : ''
+    // rclone's count of deletions has the folders too.
+    const files =
+        count <= 1
+            ? ''
+            : item.action === 'deleted'
+              ? plural(count, { one: '# item', other: '# items' })
+              : plural(count, { one: '# file', other: '# files' })
     const danger = failed && 'text-danger-600 dark:text-danger-500'
     const today = new Date(item.endedAt).toDateString() === new Date().toDateString()
 
@@ -1169,6 +1185,11 @@ function HistoryRow({
                         >
                             {name}
                         </span>
+                        {(item.sources ?? 1) > 1 && (
+                            <span className="text-xs shrink-0 text-default-500 tabular-nums">
+                                +{formatNumber((item.sources ?? 1) - 1)}
+                            </span>
+                        )}
                         {item.dryRun && <DryRunMark wide={wide} />}
                         {!wide && <span className="sr-only">{word}</span>}
                     </div>
@@ -1187,7 +1208,7 @@ function HistoryRow({
             case 'paths':
                 return (
                     <div role="gridcell" key={column.id} className={CELL} title={paths}>
-                        {paths}
+                        {shortPaths}
                     </div>
                 )
             case 'size':
@@ -1195,7 +1216,7 @@ function HistoryRow({
                     <div role="gridcell" key={column.id} className={cn(CELL, 'text-right')}>
                         {item.size !== null && item.size >= 0
                             ? formatBytes(item.size)
-                            : wide && files
+                            : files
                               ? files
                               : '—'}
                     </div>

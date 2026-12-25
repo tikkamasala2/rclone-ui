@@ -36,7 +36,8 @@ export const ROOMY_AT = 360
 
 const NAME = 'minmax(0, 1fr)'
 
-export function columnsFor(view: View, width: number): Column[] {
+/** `durations` is false when the done list's rows have no time taken, which hides its column. */
+export function columnsFor(view: View, width: number, durations = true): Column[] {
     const wide = width >= WIDE_AT
     if (view === 'queue') {
         if (!wide) {
@@ -58,11 +59,11 @@ export function columnsFor(view: View, width: number): Column[] {
     if (!wide) {
         return [
             { id: 'name', track: NAME, sort: 'name' },
-            { id: 'size', track: '4.25rem', end: true, sort: 'size' },
+            { id: 'size', track: '4.75rem', end: true, sort: 'size' },
             { id: 'time', track: '4.5rem', end: true, sort: 'finished' },
         ]
     }
-    return [
+    const done: Column[] = [
         { id: 'name', track: 'minmax(0, 2fr)', sort: 'name' },
         { id: 'action', track: '8rem', sort: 'action' },
         { id: 'paths', track: 'minmax(0, 2.5fr)', sort: 'destination' },
@@ -70,6 +71,7 @@ export function columnsFor(view: View, width: number): Column[] {
         { id: 'took', track: '6rem', end: true, sort: 'duration' },
         { id: 'finished', track: '8.5rem', end: true, sort: 'finished' },
     ]
+    return durations ? done : done.filter((column) => column.id !== 'took')
 }
 
 export function gridTemplate(columns: readonly Column[]): string {

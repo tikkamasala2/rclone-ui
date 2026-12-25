@@ -59,6 +59,8 @@ export type HistoryItem = {
     destination: string
     folder: boolean
     files: number
+    /** How many sources the transfer has. `name` and `source` show the first. */
+    sources?: number
     size: number | null
     durationMs: number | null
     state: EndState

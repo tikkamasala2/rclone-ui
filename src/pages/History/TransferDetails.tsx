@@ -22,6 +22,7 @@ import {
     useTransfer,
     useTransferFiles,
 } from '../../../lib/transfers'
+import { isDeletion, plainPath } from '../../../lib/transfers/history'
 import { openOperation } from '../../../lib/transfers/preset'
 import { rerunEffect } from '../../../lib/transfers/retry'
 import { ENDED, isLive, percent } from '../../../lib/transfers/rows'
@@ -151,6 +152,7 @@ interface ShownFile {
     name: string
     error?: string
     completedAt?: number
+    what?: string
 }
 
 function mergeByName(live: ShownFile[], recorded: ShownFile[]): ShownFile[] {
@@ -274,7 +276,12 @@ function Figures({
     const bytes = live?.bytes ?? transfer.stats?.bytes ?? 0
     const total = live?.totalBytes ?? transfer.stats?.totalBytes ?? 0
     const figures: Figure[] = []
-    const files = t({ message: 'Files', comment: 'Above how many files a transfer has moved.' })
+    const deletion = isDeletion(transfer.operation)
+    const deletes = transfer.stats?.deletes ?? 0
+    const deleted = t({ message: 'Deleted', context: 'files' })
+    const files = deletion
+        ? deleted
+        : t({ message: 'Files', comment: 'Above how many files a transfer has moved.' })
     if (open) {
         figures.push({
             label: t({ message: 'Progress', comment: 'Above how far a transfer is: "42%".' }),
@@ -292,13 +299,17 @@ function Figures({
         figures.push({
             label: files,
             value: formatNumber(counts.transferred),
-            sub: all
-                ? t({
-                      message: `of ${all}`,
-                      comment: 'Under the number of files moved so far: "of 1,200" files in all.',
-                  })
-                : undefined,
+            sub:
+                all && !deletion
+                    ? t({
+                          message: `of ${all}`,
+                          comment:
+                              'Under the number of files moved so far: "of 1,200" files in all.',
+                      })
+                    : undefined,
         })
+    } else if (deletion) {
+        figures.push({ label: deleted, value: formatNumber(deletes || counts.transferred) })
     } else {
         figures.push({
             label: t({
@@ -320,12 +331,8 @@ function Figures({
             tone: counts.failed > 0 ? 'danger' : undefined,
         })
     }
-    const deletes = transfer.stats?.deletes ?? 0
-    if (!open && deletes > 0) {
-        figures.push({
-            label: t({ message: 'Deleted', context: 'files' }),
-            value: formatNumber(deletes),
-        })
+    if (!open && !deletion && deletes > 0) {
+        figures.push({ label: deleted, value: formatNumber(deletes) })
     }
     if (timing) figures.push({ label: timing.label, value: timing.value })
 
@@ -579,20 +586,43 @@ function Details({
         }
     }
 
+    const deletion = isDeletion(transfer.operation)
+    const deletedWord = t({ message: 'Deleted', context: 'files' })
+    // A sync also deletes files, which are listed with the ones it copied, each marked.
+    const done = deletion
+        ? deletedWord
+        : (transfer.stats?.deletes ?? 0) > 0
+          ? t({ message: 'Files', comment: 'Above how many files a transfer has moved.' })
+          : t({ message: 'Transferred', context: 'files' })
+
+    // A file that the Commander deleted at once is recorded without a list of files: its
+    // sources are what was deleted.
+    const stats = transfer.stats
+    const atOnce =
+        deletion &&
+        transfer.state === 'completed' &&
+        !transfer.isDryRun &&
+        originOf(transfer.origin) === 'commander' &&
+        !stats?.deletes &&
+        !stats?.checks &&
+        !stats?.transfers
+
     const files = useMemo(() => {
         const newest = numbers?.transferred ?? []
         return {
-            transferred: mergeByName(
-                newest.filter((file) => !file.error),
-                transferred.files
-            ),
+            transferred: atOnce
+                ? transfer.sources.map((source) => ({ name: plainPath(source) }))
+                : mergeByName(
+                      newest.filter((file) => !file.error),
+                      transferred.files
+                  ),
             failed: mergeByName(
                 newest.filter((file) => !!file.error),
                 failed.files
             ),
             checked: checked.files as ShownFile[],
         }
-    }, [numbers, transferred.files, failed.files, checked.files])
+    }, [numbers, transferred.files, failed.files, checked.files, atOnce, transfer.sources])
     const transferring = numbers?.transferring ?? []
     const checking = numbers?.checking ?? []
 
@@ -734,9 +764,15 @@ function Details({
 
                 {transfer.isDryRun && (
                     <Alert color="warning" variant="faded">
-                        <Trans>
-                            This is a dry-run operation. No files were actually transferred.
-                        </Trans>
+                        {isDeletion(transfer.operation) ? (
+                            <Trans>
+                                This is a dry-run operation. Nothing was actually deleted.
+                            </Trans>
+                        ) : (
+                            <Trans>
+                                This is a dry-run operation. No files were actually transferred.
+                            </Trans>
+                        )}
                     </Alert>
                 )}
 
@@ -784,12 +820,23 @@ function Details({
 
                     {checking.length > 0 && (
                         <Section
-                            title={t({
-                                message: 'Checking',
-                                comment: 'The files that are being compared now.',
-                            })}
+                            title={
+                                deletion
+                                    ? t({
+                                          message: 'Deleting',
+                                          comment: 'The files that are being deleted now.',
+                                      })
+                                    : t({
+                                          message: 'Checking',
+                                          comment: 'The files that are being compared now.',
+                                      })
+                            }
                             count={checking.length}
-                            description={t`Files are being verified before transfer. This can take a while for large directories.`}
+                            description={
+                                deletion
+                                    ? undefined
+                                    : t`Files are being verified before transfer. This can take a while for large directories.`
+                            }
                             {...section('checking')}
                         >
                             {checking.map((item, itemIndex) => (
@@ -833,7 +880,7 @@ function Details({
 
                     {files.transferred.length > 0 && (
                         <Section
-                            title={t({ message: 'Transferred', context: 'files' })}
+                            title={done}
                             count={counts.transferred}
                             {...section('transferred')}
                             more={
@@ -846,7 +893,10 @@ function Details({
                                 />
                             }
                         >
-                            <FileRows files={files.transferred} />
+                            <FileRows
+                                files={files.transferred}
+                                mark={deletion ? undefined : deletedWord}
+                            />
                         </Section>
                     )}
 
@@ -873,7 +923,11 @@ function Details({
                         <Spinner />
                     ) : isEmpty ? (
                         <p className="px-1 text-sm text-default-500">
-                            {open ? preparing(numbers?.listed ?? 0) : t`No files were transferred.`}
+                            {open
+                                ? preparing(numbers?.listed ?? 0)
+                                : deletion
+                                  ? t`No files were deleted.`
+                                  : t`No files were transferred.`}
                         </p>
                     ) : null}
                 </div>
@@ -893,9 +947,13 @@ function FileRow({ name, children }: { name: string; children?: ReactNode }) {
     )
 }
 
-function FileRows({ files }: { files: ShownFile[] }) {
+/** `mark` labels the rows of files that were deleted. */
+function FileRows({ files, mark }: { files: ShownFile[]; mark?: string }) {
     return files.map((item, itemIndex) => (
         <FileRow key={item.name || `item-${itemIndex}`} name={item.name}>
+            {mark && item.what === 'deleting' && (
+                <span className="text-xs whitespace-nowrap text-default-500">{mark}</span>
+            )}
             {item.completedAt ? (
                 <span className="text-xs whitespace-nowrap text-default-500 tabular-nums">
                     {formatDate(item.completedAt)}

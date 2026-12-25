@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { endedStateOf, readShown, saveShown } from './shown'
+import { readShown, saveShown } from './shown'
 
 function memory() {
     const values = new Map<string, string>()
@@ -11,32 +11,25 @@ function memory() {
     }
 }
 
+const START = { view: 'files', state: '', search: '' } as const
+
 describe('readShown', () => {
-    it('starts at All with no search', () => {
-        expect(readShown(memory())).toEqual({ status: 'all', search: '' })
-        expect(readShown(undefined)).toEqual({ status: 'all', search: '' })
+    it('starts with the files of every end, and no search', () => {
+        expect(readShown(memory())).toEqual(START)
+        expect(readShown(undefined)).toEqual(START)
     })
 
-    it('finds the tab and the search as they were left', () => {
+    it('finds what was shown as it was left', () => {
         const storage = memory()
-        saveShown({ status: 'failed', search: '#12' }, storage)
-        expect(readShown(storage)).toEqual({ status: 'failed', search: '#12' })
+        saveShown({ view: 'operations', state: 'failed', search: '#12' }, storage)
+        expect(readShown(storage)).toEqual({ view: 'operations', state: 'failed', search: '#12' })
     })
 
     it('drops what it cannot read', () => {
         const storage = memory()
-        storage.setItem('history', '{"status":"nope","search":3}')
-        expect(readShown(storage)).toEqual({ status: 'all', search: '' })
-        storage.setItem('history', 'not json')
-        expect(readShown(storage)).toEqual({ status: 'all', search: '' })
-    })
-})
-
-describe('endedStateOf', () => {
-    it('asks the core for one end only on the end tabs', () => {
-        expect(endedStateOf('all')).toBe('')
-        expect(endedStateOf('running')).toBe('')
-        expect(endedStateOf('completed')).toBe('completed')
-        expect(endedStateOf('stopped')).toBe('stopped')
+        for (const stored of ['{"view":"nope","state":"running","search":3}', 'not json', 'null']) {
+            storage.setItem('history', stored)
+            expect(readShown(storage)).toEqual(START)
+        }
     })
 })
