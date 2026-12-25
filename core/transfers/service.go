@@ -868,9 +868,11 @@ func (s *Service) changed(id string, state State, operation operations.Operation
 
 func (s *Service) retain(ctx context.Context) {
 	err := s.db.Write(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, `DELETE FROM transfers WHERE id IN (
-			SELECT id FROM transfers WHERE ended_ms IS NOT NULL AND resume = 0
-			ORDER BY ended_ms DESC, id DESC LIMIT -1 OFFSET ?)`, keepEnded)
+		// The transfers, and the deletions and others, each have their own limit.
+		_, err := tx.ExecContext(ctx, `DELETE FROM transfers WHERE id IN (SELECT id FROM (
+			SELECT id, row_number() OVER (PARTITION BY `+isTransferSQL(actionSQL)+`
+				ORDER BY ended_ms DESC, id DESC) AS n
+			FROM transfers WHERE ended_ms IS NOT NULL AND resume = 0) WHERE n > ?)`, keepEnded)
 		return err
 	})
 	if err != nil {

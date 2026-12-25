@@ -6,6 +6,7 @@ import (
 
 	"github.com/rclone/rclone-ui/core/bus"
 	"github.com/rclone/rclone-ui/core/errs"
+	"github.com/rclone/rclone-ui/core/i18n"
 	"github.com/rclone/rclone-ui/core/internal/late"
 	"github.com/rclone/rclone-ui/core/operations"
 	"github.com/rclone/rclone-ui/core/rclone"
@@ -148,6 +149,18 @@ func (a *API) ListEnded(ctx context.Context, q EndedQuery) (EndedPage, error) {
 	return late.Call(ctx, a.s, func(s *Service) (EndedPage, error) {
 		page, err := s.Ended(ctx, q)
 		page.Items = localAll(page.Items)
+		return page, err
+	})
+}
+
+// History returns one page of the ended transfers or of their files, filtered and sorted over all
+// that is kept, with the errors in the app's language.
+func (a *API) History(ctx context.Context, q HistoryQuery) (HistoryPage, error) {
+	return late.Call(ctx, a.s, func(s *Service) (HistoryPage, error) {
+		page, err := s.History(ctx, q)
+		for i := range page.Items {
+			page.Items[i].Error = i18n.Saved(page.Items[i].Error).Local()
+		}
 		return page, err
 	})
 }

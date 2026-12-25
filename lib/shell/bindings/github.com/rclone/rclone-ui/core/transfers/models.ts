@@ -13,6 +13,24 @@ import * as bus$0 from "../bus/models.js";
 import * as operations$0 from "../operations/models.js";
 
 /**
+ * Action is what History says a row did.
+ */
+export enum Action {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    ActionCopied = "copied",
+    ActionMoved = "moved",
+    ActionSynced = "synced",
+    ActionDownloaded = "downloaded",
+    ActionDeleted = "deleted",
+    ActionRenamed = "renamed",
+    ActionCleaned = "cleaned",
+};
+
+/**
  * Detail is the transfer as its own page shows it. Besides the row, it holds the transfer it
  * retries, the retries made of it, its preset, the errors that are not tied to a file, and how
  * many of its failures can be retried.
@@ -312,6 +330,233 @@ export class GeneralError {
 }
 
 /**
+ * HistoryItem is a file of a transfer, or a whole transfer.
+ */
+export class HistoryItem {
+    "key": string;
+    "transfer": string;
+    "seq": number;
+    "action": Action;
+
+    /**
+     * Name is the last name of the file, or of the transfer's first source.
+     */
+    "name": string;
+    "source": string;
+    "destination": string;
+    "folder": boolean;
+
+    /**
+     * Files is 1 for a file's row. For a transfer it counts what it deleted, or else what it
+     * copied, moved or renamed.
+     */
+    "files": number;
+
+    /**
+     * Sources is how many sources the transfer has. Name and Source show the first one.
+     */
+    "sources": number;
+    "size": number | null;
+    "durationMs": number | null;
+    "state": State;
+
+    /**
+     * Error is English inside the core, and the API gives it in the app's language.
+     */
+    "error": string;
+    "endedAt": number;
+    "origin": Origin;
+    "dryRun": boolean;
+
+    /** Creates a new HistoryItem instance. */
+    constructor($$source: Partial<HistoryItem> = {}) {
+        if (!("key" in $$source)) {
+            this["key"] = "";
+        }
+        if (!("transfer" in $$source)) {
+            this["transfer"] = "";
+        }
+        if (!("seq" in $$source)) {
+            this["seq"] = 0;
+        }
+        if (!("action" in $$source)) {
+            this["action"] = Action.$zero;
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("source" in $$source)) {
+            this["source"] = "";
+        }
+        if (!("destination" in $$source)) {
+            this["destination"] = "";
+        }
+        if (!("folder" in $$source)) {
+            this["folder"] = false;
+        }
+        if (!("files" in $$source)) {
+            this["files"] = 0;
+        }
+        if (!("sources" in $$source)) {
+            this["sources"] = 0;
+        }
+        if (!("size" in $$source)) {
+            this["size"] = null;
+        }
+        if (!("durationMs" in $$source)) {
+            this["durationMs"] = null;
+        }
+        if (!("state" in $$source)) {
+            this["state"] = State.$zero;
+        }
+        if (!("error" in $$source)) {
+            this["error"] = "";
+        }
+        if (!("endedAt" in $$source)) {
+            this["endedAt"] = 0;
+        }
+        if (!("origin" in $$source)) {
+            this["origin"] = (new Origin());
+        }
+        if (!("dryRun" in $$source)) {
+            this["dryRun"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new HistoryItem instance from a string or object.
+     */
+    static createFrom($$source: any = {}): HistoryItem {
+        const $$createField15_0 = $$createType11;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("origin" in $$parsedSource) {
+            $$parsedSource["origin"] = $$createField15_0($$parsedSource["origin"]);
+        }
+        return new HistoryItem($$parsedSource as Partial<HistoryItem>);
+    }
+}
+
+export class HistoryPage {
+    "items": HistoryItem[];
+    "total": number;
+
+    /**
+     * Counts and Failed count the rows that State and Search keep, whatever Actions says.
+     */
+    "counts": { [_ in Action]?: number };
+    "failed": { [_ in Action]?: number };
+
+    /** Creates a new HistoryPage instance. */
+    constructor($$source: Partial<HistoryPage> = {}) {
+        if (!("items" in $$source)) {
+            this["items"] = [];
+        }
+        if (!("total" in $$source)) {
+            this["total"] = 0;
+        }
+        if (!("counts" in $$source)) {
+            this["counts"] = {};
+        }
+        if (!("failed" in $$source)) {
+            this["failed"] = {};
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new HistoryPage instance from a string or object.
+     */
+    static createFrom($$source: any = {}): HistoryPage {
+        const $$createField0_0 = $$createType13;
+        const $$createField2_0 = $$createType14;
+        const $$createField3_0 = $$createType14;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("items" in $$parsedSource) {
+            $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
+        }
+        if ("counts" in $$parsedSource) {
+            $$parsedSource["counts"] = $$createField2_0($$parsedSource["counts"]);
+        }
+        if ("failed" in $$parsedSource) {
+            $$parsedSource["failed"] = $$createField3_0($$parsedSource["failed"]);
+        }
+        return new HistoryPage($$parsedSource as Partial<HistoryPage>);
+    }
+}
+
+export class HistoryQuery {
+    /**
+     * View is "files" (also "") or "operations".
+     */
+    "view": string;
+
+    /**
+     * Actions keeps the rows with one of them. None keeps them all.
+     */
+    "actions": Action[];
+
+    /**
+     * State is "", completed, failed or stopped. StateStopped also takes the interrupted ones.
+     */
+    "state": State;
+    "search": string;
+
+    /**
+     * Sort is "finished", "name", "size", "duration", "action" or "destination". "" is the newest
+     * first, whatever Desc says.
+     */
+    "sort": string;
+    "desc": boolean;
+    "offset": number;
+    "limit": number;
+
+    /** Creates a new HistoryQuery instance. */
+    constructor($$source: Partial<HistoryQuery> = {}) {
+        if (!("view" in $$source)) {
+            this["view"] = "";
+        }
+        if (!("actions" in $$source)) {
+            this["actions"] = [];
+        }
+        if (!("state" in $$source)) {
+            this["state"] = State.$zero;
+        }
+        if (!("search" in $$source)) {
+            this["search"] = "";
+        }
+        if (!("sort" in $$source)) {
+            this["sort"] = "";
+        }
+        if (!("desc" in $$source)) {
+            this["desc"] = false;
+        }
+        if (!("offset" in $$source)) {
+            this["offset"] = 0;
+        }
+        if (!("limit" in $$source)) {
+            this["limit"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new HistoryQuery instance from a string or object.
+     */
+    static createFrom($$source: any = {}): HistoryQuery {
+        const $$createField1_0 = $$createType15;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("actions" in $$parsedSource) {
+            $$parsedSource["actions"] = $$createField1_0($$parsedSource["actions"]);
+        }
+        return new HistoryQuery($$parsedSource as Partial<HistoryQuery>);
+    }
+}
+
+/**
  * Origin records where a transfer was started from. A retry has the origin of the transfer it
  * retries.
  */
@@ -543,7 +788,7 @@ export class Retryable {
      * Creates a new Retryable instance from a string or object.
      */
     static createFrom($$source: any = {}): Retryable {
-        const $$createField0_0 = $$createType12;
+        const $$createField0_0 = $$createType17;
         const $$createField1_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("items" in $$parsedSource) {
@@ -837,10 +1082,10 @@ export class Transfer {
      * Creates a new Transfer instance from a string or object.
      */
     static createFrom($$source: any = {}): Transfer {
-        const $$createField7_0 = $$createType13;
-        const $$createField10_0 = $$createType14;
-        const $$createField12_0 = $$createType16;
-        const $$createField13_0 = $$createType18;
+        const $$createField7_0 = $$createType18;
+        const $$createField10_0 = $$createType11;
+        const $$createField12_0 = $$createType20;
+        const $$createField13_0 = $$createType22;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("sources" in $$parsedSource) {
             $$parsedSource["sources"] = $$createField7_0($$parsedSource["sources"]);
@@ -870,11 +1115,15 @@ const $$createType7 = $Create.Array($$createType6);
 const $$createType8 = $Create.Array($$createType0);
 const $$createType9 = File.createFrom;
 const $$createType10 = $Create.Array($$createType9);
-const $$createType11 = RetryItem.createFrom;
-const $$createType12 = $Create.Array($$createType11);
-const $$createType13 = $Create.Array($Create.Any);
-const $$createType14 = Origin.createFrom;
-const $$createType15 = Summary.createFrom;
-const $$createType16 = $Create.Nullable($$createType15);
-const $$createType17 = bus$0.TransferProgress.createFrom;
-const $$createType18 = $Create.Nullable($$createType17);
+const $$createType11 = Origin.createFrom;
+const $$createType12 = HistoryItem.createFrom;
+const $$createType13 = $Create.Array($$createType12);
+const $$createType14 = $Create.Map($Create.Any, $Create.Any);
+const $$createType15 = $Create.Array($Create.Any);
+const $$createType16 = RetryItem.createFrom;
+const $$createType17 = $Create.Array($$createType16);
+const $$createType18 = $Create.Array($Create.Any);
+const $$createType19 = Summary.createFrom;
+const $$createType20 = $Create.Nullable($$createType19);
+const $$createType21 = bus$0.TransferProgress.createFrom;
+const $$createType22 = $Create.Nullable($$createType21);

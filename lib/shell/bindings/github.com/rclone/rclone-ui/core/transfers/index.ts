@@ -7,12 +7,16 @@ export {
 };
 
 export {
+    Action,
     Detail,
     EndedPage,
     EndedQuery,
     File,
     FilesPage,
     GeneralError,
+    HistoryItem,
+    HistoryPage,
+    HistoryQuery,
     Origin,
     OriginKind,
     Outcome,
