@@ -5,7 +5,7 @@ import type { Browse } from '../../../lib/core/types'
 import { compareText, foldCase, formatNumber } from '../../../lib/format'
 import { locale } from '../../../lib/i18n'
 import { onLive, onResync } from '../../../lib/live'
-import { joinRemoteDir, pathProblem } from '../../../lib/paths'
+import { pathProblem } from '../../../lib/paths'
 import { useReconnectOffer } from '../../../lib/reconnect'
 import { namesOf, useRemotes } from '../../../lib/remotes'
 import { homeDir, isWindows } from '../../../lib/shell'
@@ -34,6 +34,7 @@ import {
     selectAllOf,
     selectRange,
 } from './selection'
+import { folderCwd } from './tree'
 import type {
     AllowedKey,
     Entry,
@@ -49,10 +50,8 @@ import {
     favoriteRows,
     getLocalParent,
     getRemoteParent,
-    joinLocal,
     log,
     panelFolder,
-    parseRemotePath,
     placeOf,
     serializeRemotePath,
     unknownRemote,
@@ -369,7 +368,7 @@ export default function useFileNavigation({
     }, [])
 
     const handleNavigate = useCallback(
-        async (entry: Entry) => {
+        (entry: Entry) => {
             log('handleNavigate', { entry, isNavigating: isNavigatingRef.current, selectedRemote })
             if (isNavigatingRef.current) return
             if (!entry.isDir) return
@@ -384,19 +383,9 @@ export default function useFileNavigation({
                 return
             }
             isNavigatingRef.current = true
-            if (recursiveSearchActive) {
-                const resultPath = isRemote ? parseRemotePath(entry.fullPath).path : entry.fullPath
-                startTransition(() => setCwd(resultPath))
-                return
-            }
-            if (isRemote) {
-                startTransition(() => setCwd(joinRemoteDir(cwd, entry.name)))
-            } else {
-                const newPath = await joinLocal(cwd, entry.name)
-                startTransition(() => setCwd(newPath))
-            }
+            startTransition(() => setCwd(folderCwd(entry)))
         },
-        [selectedRemote, recursiveSearchActive, isRemote, cwd, cleanupSelectionForRemote]
+        [selectedRemote, cleanupSelectionForRemote]
     )
 
     const navigateUp = useCallback(async () => {

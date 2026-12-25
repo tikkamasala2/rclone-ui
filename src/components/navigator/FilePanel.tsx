@@ -616,9 +616,7 @@ const FilePanel = forwardRef<
             })
         }
         if (entry.isDir) {
-            const favorited = nav.virtualizedItems.some(
-                (item) => !('padding' in item) && item.key === entry.key && item.isFavorited
-            )
+            const favorited = nav.favoritedKeys[entry.key] ?? false
             own.push({
                 key: 'favorite',
                 label: favorited ? t`Remove from favorites` : t`Add to favorites`,
