@@ -105,6 +105,7 @@ import {
     shareOf,
 } from './rows'
 import { allOf, clicked, keyCommand, movedIndex, NOTHING, type Selection } from './selection'
+import { finishingExplained } from './summary'
 
 export const DATE_HEIGHT = 24
 
@@ -1022,7 +1023,13 @@ function QueueRow({
                             item.state === 'failed' && 'text-danger-600 dark:text-danger-500',
                             under
                         )}
-                        title={locked ? why : itemWord(item)}
+                        title={
+                            locked
+                                ? why
+                                : running && item.finishingSince
+                                  ? finishingExplained()
+                                  : itemWord(item)
+                        }
                     >
                         {locked && (
                             <>
@@ -1173,7 +1180,10 @@ function GroupRow({
                     <span className="sr-only">{why}</span>
                 </span>
             )}
-            <span className="ml-auto text-xs whitespace-nowrap pl-1 text-default-500 tabular-nums">
+            <span
+                className="ml-auto text-xs whitespace-nowrap pl-1 text-default-500 tabular-nums"
+                title={group.finishingSince ? finishingExplained() : undefined}
+            >
                 {groupProgress(group, roomy)}
             </span>
             {commands.map((command) => (

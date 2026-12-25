@@ -134,6 +134,8 @@ type running struct {
 	parked, left bool
 	// counted is what transfers.pending last reported.
 	counted operations.Counts
+	// finishing is since when each file in progress has been finishing.
+	finishing map[string]int64
 }
 
 type fileKey struct{ srcFs, name, what string }

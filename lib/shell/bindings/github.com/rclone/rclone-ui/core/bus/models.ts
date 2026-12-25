@@ -278,6 +278,11 @@ export class TransferProgress {
      */
     "sizesKnown": boolean;
 
+    /**
+     * FinishingSince is set while every file in progress is finishing and nothing else is left.
+     */
+    "finishingSince"?: number;
+
     /** Creates a new TransferProgress instance. */
     constructor($$source: Partial<TransferProgress> = {}) {
         if (!("seq" in $$source)) {
@@ -404,6 +409,12 @@ export class TransferringFile {
     "bytes": number;
     "pct": number;
     "speed": number;
+
+    /**
+     * FinishingSince is when all bytes of the file had been read, in Unix milliseconds, while
+     * the file isn't done: it is being stored or checked. 0 before that.
+     */
+    "finishingSince"?: number;
 
     /** Creates a new TransferringFile instance. */
     constructor($$source: Partial<TransferringFile> = {}) {

@@ -31,7 +31,14 @@ import { TIP } from '../../components/look/tip'
 import { PlacesMenu } from '../../components/navigator'
 import StopAllButton from '../../components/StopAllButton'
 import PauseButton from '../../components/transfers/PauseButton'
-import { queueWords, speedWords, timeLeft, totalsOf } from '../../components/transfers/summary'
+import {
+    finishingExplained,
+    finishingWords,
+    queueWords,
+    speedWords,
+    timeLeft,
+    totalsOf,
+} from '../../components/transfers/summary'
 
 // The tooltip says why the button is disabled, and the wrapping div keeps it working while the
 // button is disabled.
@@ -136,7 +143,7 @@ export default function TransfersBar({
     const { queue } = useQueueState()
     const { transfers: active } = useActiveTransfers()
     const live = useLiveNumbers(active.length > 0)
-    const { bytes, totalBytes, speed, eta } = totalsOf(live, active)
+    const { bytes, totalBytes, speed, eta, finishingSince } = totalsOf(live, active)
     const words = queueWords(queue)
 
     const { items: tracked } = useTracked(trackedIds)
@@ -218,6 +225,21 @@ export default function TransfersBar({
                                     label={t`Overall transfer progress`}
                                     className="hidden w-24 lg:block xl:w-40 shrink-0"
                                 />
+                            )}
+                            {finishingSince && (
+                                <>
+                                    <ToneProgress
+                                        tone="blue"
+                                        label={t`Overall transfer progress`}
+                                        className="hidden w-24 lg:block xl:w-40 shrink-0"
+                                    />
+                                    <span
+                                        className="shrink-0 text-default-500"
+                                        title={finishingExplained()}
+                                    >
+                                        {finishingWords(finishingSince)}
+                                    </span>
+                                </>
                             )}
                             {speed > 0 && !!queue?.running && (
                                 <span className="hidden shrink-0 text-default-500 md:inline">

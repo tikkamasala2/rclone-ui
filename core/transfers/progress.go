@@ -75,6 +75,7 @@ func (s *Service) tick(ctx context.Context) bool {
 		stepOf := stepMatcher(rn.plan, rn.rec.Steps())
 		p := progressOf(rn.seq, rn.stats, done)
 		ofBoard(&p, rn.plan, rn.board, paused)
+		rn.finishing = markFinishing(&p, rn.finishing, s.now().UnixMilli())
 		if c := rn.board.Counts(); c != rn.counted {
 			rn.counted = c
 			pendingIDs = append(pendingIDs, rn.id)

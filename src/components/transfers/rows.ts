@@ -5,6 +5,7 @@
 import { plural, t } from '@lingui/core/macro'
 import { formatNumber } from '../../../lib/format'
 import { dayOf } from '../../pages/History/describe'
+import { finishingWords } from './summary'
 
 export type Action =
     'copied' | 'moved' | 'synced' | 'downloaded' | 'deleted' | 'renamed' | 'cleaned'
@@ -30,6 +31,8 @@ export type QueueItem = {
     movable: boolean
     bytes?: number
     speed?: number
+    /** Set while its data is all read and it isn't done: since when, in ms. */
+    finishingSince?: number
 }
 
 export type QueueGroup = {
@@ -48,6 +51,8 @@ export type QueueGroup = {
     wholeHeld: boolean
     /** Whether a pause would keep anything of it from starting. */
     pausable: boolean
+    /** Set while all that runs of it is finishing: since when, in ms. */
+    finishingSince?: number
     /** A folder runs that no pause can stop. */
     runningFolder: boolean
     restored: boolean
@@ -156,14 +161,21 @@ export function endedWord(action: Action, state: EndState): string {
     }
 }
 
-export function percentWord(item: Pick<QueueItem, 'bytes' | 'size'>): string | null {
+export function percentWord(
+    item: Pick<QueueItem, 'bytes' | 'size' | 'finishingSince'>
+): string | null {
     const share = shareOf(item)
     return share === null ? null : formatNumber(share, { style: 'percent' })
 }
 
 /** How much of an item has moved, from 0 to 1, or null when unknown. */
-export function shareOf({ bytes, size }: Pick<QueueItem, 'bytes' | 'size'>): number | null {
-    if (bytes === undefined || size <= 0) return null
+export function shareOf({
+    bytes,
+    size,
+    finishingSince,
+}: Pick<QueueItem, 'bytes' | 'size' | 'finishingSince'>): number | null {
+    // All bytes are read, which says nothing of how far the rest is.
+    if (finishingSince || bytes === undefined || size <= 0) return null
     return Math.min(1, Math.max(0, bytes / size))
 }
 
@@ -181,6 +193,7 @@ export function itemWord(item: QueueItem): string {
                 comment: "A folder whose files are being listed before they're copied.",
             })
         case 'running':
+            if (item.finishingSince) return finishingWords(item.finishingSince)
             return percentWord(item) ?? t({ message: 'Active', context: 'state of a queued item' })
         case 'done':
             return doneWord(item.action)
@@ -209,6 +222,7 @@ export function groupProgress(group: QueueGroup, roomy: boolean): string {
     const share = `${formatNumber(group.done)}/${formatNumber(group.total)}`
     const held = group.held
     if (!roomy) return share
+    if (group.finishingSince) return `${share} · ${finishingWords(group.finishingSince)}`
     if (held > 0) return `${share} · ${plural(held, { one: '# paused', other: '# paused' })}`
     if (group.queuePosition === 0) return share
     const queued = t({ message: 'Queued', context: 'state of a transfer' })

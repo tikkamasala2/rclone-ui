@@ -3,6 +3,7 @@ import { plural, t } from '@lingui/core/macro'
 import type { Transfers } from '../../../lib/core/types'
 import { formatBytes, formatNumber } from '../../../lib/format'
 import type { LiveNumbers } from '../../../lib/transfers'
+import { formatDuration } from '../../pages/History/describe'
 import type { QueueGroup, QueueItem } from './rows'
 
 /** "8 in progress · 27 waiting · 3 paused", "Paused · 27 waiting", or "" when nothing is. */
@@ -26,14 +27,18 @@ export type Totals = {
     speed: number
     /** Seconds, 0 when unknown or paused. */
     eta: number
+    /** Set while every transfer that reports numbers is finishing: since when, in ms. */
+    finishingSince?: number
 }
 
 /** `open` are the transfers that haven't ended: the last numbers of the others are kept. */
 export function totalsOf(live: LiveNumbers, open: readonly { id: string }[]): Totals {
     const ids = new Set(open.map((transfer) => transfer.id))
-    const totals = { bytes: 0, totalBytes: 0, speed: 0, eta: 0 }
+    const totals: Totals = { bytes: 0, totalBytes: 0, speed: 0, eta: 0 }
     let known = true
     let paused = false
+    let jobs = 0
+    let finishing: number[] = []
     for (const [id, job] of Object.entries(live)) {
         if (!job || !ids.has(id)) continue
         totals.bytes += job.bytes
@@ -42,9 +47,18 @@ export function totalsOf(live: LiveNumbers, open: readonly { id: string }[]): To
         totals.eta = Math.max(totals.eta, job.eta ?? 0)
         known &&= job.sizesKnown !== false
         paused ||= job.paused
+        // One that only waits has no file to finish.
+        if (job.transferring.length === 0 && job.paused) continue
+        jobs++
+        if (job.finishingSince) finishing = [...finishing, job.finishingSince]
     }
     if (!known) totals.totalBytes = 0
     if (paused || !known) totals.eta = 0
+    if (jobs > 0 && finishing.length === jobs) {
+        // No share or speed says anything about a file that is being checked.
+        Object.assign(totals, { totalBytes: 0, speed: 0, eta: 0 })
+        totals.finishingSince = Math.min(...finishing)
+    }
     return totals
 }
 
@@ -77,6 +91,37 @@ export function timeLeft(seconds: number): string {
     })
 }
 
+/** "Finishing · 3 min": all data has been read, and the file isn't done. */
+export function finishingWords(since: number, now = Date.now()): string {
+    const seconds = Math.max(0, Math.floor((now - since) / 1000))
+    const time = formatDuration(seconds * 1000)
+    return t({
+        message: `Finishing · ${time}`,
+        comment:
+            'A file whose data is all transferred, but that is still being checked or stored, and for how long.',
+    })
+}
+
+export function finishingExplained(): string {
+    return t`All of the data has been read, but the file isn't finished. It may still be uploading, being checked against the original, or being stored by the destination. This can take a long time for large files. Stopping now can lose what was transferred.`
+}
+
+/** How many files of these transfers are finishing. A stop can lose them. */
+export function finishingCount(live: LiveNumbers, ids: readonly string[]): number {
+    return ids.reduce(
+        (n, id) => n + (live[id]?.transferring.filter((f) => f.finishingSince).length ?? 0),
+        0
+    )
+}
+
+/** What a stop asks about them, or says among its other notes. */
+export function finishingWarning(count: number): string {
+    return plural(count, {
+        one: '# file has all its data transferred, but isn’t finished. Stopping now can lose it, and it would have to be transferred again.',
+        other: '# files have all their data transferred, but aren’t finished. Stopping now can lose them, and they would have to be transferred again.',
+    })
+}
+
 /** Whether rclone's name of a file in progress is of the file at `source`. */
 function isAt(source: string, name: string): boolean {
     return source.endsWith(`/${name}`) || source.endsWith(`:${name}`)
@@ -102,11 +147,13 @@ export function withLive(
             : (job.transferring.find((f) => isAt(item.source, f.name)) ??
               job.transferring.find((f) => f.name === item.name))
         if (file) {
-            return { ...item, size: file.size, bytes: file.bytes, speed: file.speed }
+            const { size, bytes, speed, finishingSince } = file
+            return { ...item, size, bytes, speed, finishingSince }
         }
         if (!alone.has(item.transfer) || job.totalBytes <= 0 || job.sizesKnown === false) {
             return item
         }
-        return { ...item, size: job.totalBytes, bytes: job.bytes, speed: job.speed }
+        const { totalBytes: size, bytes, speed, finishingSince } = job
+        return { ...item, size, bytes, speed, finishingSince }
     })
 }

@@ -184,6 +184,10 @@ msgstr "{count, plural, one {{remote} will not write this field as it is set up 
 msgid "{count, plural, one {# day} other {# days}}"
 msgstr "{count, plural, one {# day} other {# days}}"
 
+#: src/components/transfers/summary.ts
+msgid "{count, plural, one {# file has all its data transferred, but isn’t finished. Stopping now can lose it, and it would have to be transferred again.} other {# files have all their data transferred, but aren’t finished. Stopping now can lose them, and they would have to be transferred again.}}"
+msgstr "{count, plural, one {# file has all its data transferred, but isn’t finished. Stopping now can lose it, and it would have to be transferred again.} other {# files have all their data transferred, but aren’t finished. Stopping now can lose them, and they would have to be transferred again.}}"
+
 #: src/components/transfers/TransferTable.tsx
 msgid "{count, plural, one {# file} other {# files}}"
 msgstr "{count, plural, one {# file} other {# files}}"
@@ -1195,6 +1199,10 @@ msgstr "All Folders"
 #: src/pages/Guides/index.tsx
 msgid "All guides"
 msgstr "All guides"
+
+#: src/components/transfers/summary.ts
+msgid "All of the data has been read, but the file isn't finished. It may still be uploading, being checked against the original, or being stored by the destination. This can take a long time for large files. Stopping now can lose what was transferred."
+msgstr "All of the data has been read, but the file isn't finished. It may still be uploading, being checked against the original, or being stored by the destination. This can take a long time for large files. Stopping now can lose what was transferred."
 
 #: src/pages/Schedules/status.ts
 msgid "All paused."
@@ -3696,6 +3704,11 @@ msgstr "Finished"
 msgctxt "state of a transfer"
 msgid "Finished"
 msgstr "Finished"
+
+#. A file whose data is all transferred, but that is still being checked or stored, and for how long.
+#: src/components/transfers/summary.ts
+msgid "Finishing · {time}"
+msgstr "Finishing · {time}"
 
 #: src/pages/Wizard/flow.ts
 msgid "First place"
@@ -8516,6 +8529,7 @@ msgstr "Stop"
 
 #: src/components/transfers/menu.ts
 #: src/components/transfers/QueuePane.tsx
+#: src/pages/History/TransferDetails.tsx
 msgctxt "button on a running transfer"
 msgid "Stop"
 msgstr "Stop"
@@ -8549,6 +8563,7 @@ msgid "Stop the scan or wait for it to end to delete."
 msgstr "Stop the scan or wait for it to end to delete."
 
 #: src/components/transfers/QueuePane.tsx
+#: src/pages/History/TransferDetails.tsx
 msgid "Stop this transfer?"
 msgstr "Stop this transfer?"
 

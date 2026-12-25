@@ -6,11 +6,22 @@ import { useState } from 'react'
 import type * as Core from '../../lib/core/types'
 import { formatErrorMessage } from '../../lib/errors'
 import { ask, message } from '../../lib/shell'
-import { includesAutomatic, stopAllTransfers, stoppable, useQueueState } from '../../lib/transfers'
+import {
+    includesAutomatic,
+    stopAllTransfers,
+    stoppable,
+    useLiveNumbers,
+    useQueueState,
+} from '../../lib/transfers'
 import { toastSuccess } from './toast'
+import { finishingCount, finishingWarning } from './transfers/summary'
 
 // The tray menu asks the same (app/stopall.go).
-function question(transfers: Core.Transfers.Transfer[], waiting: number): string {
+function question(
+    transfers: Core.Transfers.Transfer[],
+    waiting: number,
+    finishing: number
+): string {
     const count = transfers.length
     const notes = [
         plural(count, {
@@ -26,6 +37,7 @@ function question(transfers: Core.Transfers.Transfer[], waiting: number): string
             })
         )
     }
+    if (finishing > 0) notes.push(finishingWarning(finishing))
     if (includesAutomatic(transfers)) {
         notes.push(
             t`This includes runs of watchers or schedules. They stay on, so they can run again.`
@@ -38,6 +50,7 @@ function question(transfers: Core.Transfers.Transfer[], waiting: number): string
 export default function StopAllButton({ transfers }: { transfers: Core.Transfers.Transfer[] }) {
     const [stopping, setStopping] = useState(false)
     const { queue } = useQueueState()
+    const live = useLiveNumbers()
     const open = stoppable(transfers)
     if (open.length === 0) return null
 
@@ -45,7 +58,14 @@ export default function StopAllButton({ transfers }: { transfers: Core.Transfers
         setStopping(true)
         try {
             const confirmed = await ask(
-                question(open, (queue?.waiting ?? 0) + (queue?.held ?? 0)),
+                question(
+                    open,
+                    (queue?.waiting ?? 0) + (queue?.held ?? 0),
+                    finishingCount(
+                        live,
+                        open.map((transfer) => transfer.id)
+                    )
+                ),
                 {
                     title: t`Stop all transfers?`,
                     kind: 'warning',

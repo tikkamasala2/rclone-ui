@@ -32,7 +32,7 @@ import {
 import DonePane, { type DonePaneHandle } from './DonePane'
 import PauseButton from './PauseButton'
 import QueuePane from './QueuePane'
-import { queueWords, speedWords, timeLeft, totalsOf } from './summary'
+import { finishingWords, queueWords, speedWords, timeLeft, totalsOf } from './summary'
 
 export type TransfersTab = 'queue' | 'done'
 
@@ -86,12 +86,13 @@ export default function TransfersPanel({
     const { queue } = useQueueState()
     const live = useLiveNumbers()
     const { transfers: active } = useActiveTransfers()
-    const { speed, eta } = totalsOf(live, active)
+    const { speed, eta, finishingSince } = totalsOf(live, active)
     const summary = [
         queueWords(queue),
         // rclone's average stays for a while when nothing runs.
         speed > 0 && queue?.running ? speedWords(speed) : '',
         eta > 0 ? timeLeft(eta) : '',
+        finishingSince ? finishingWords(finishingSince) : '',
     ]
         .filter(Boolean)
         .join(' · ')

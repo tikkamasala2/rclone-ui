@@ -25,7 +25,7 @@ import { toastSuccess, toastWarning } from '../toast'
 import { changeQueue } from './act'
 import { type Chosen, type Command, endsATransfer, goneWords } from './menu'
 import { pauseLimit, type QueueGroup, type QueueItem } from './rows'
-import { withLive } from './summary'
+import { finishingCount, finishingWarning, withLive } from './summary'
 import TransferTable from './TransferTable'
 
 function call(command: Command, refs: ItemRef[]) {
@@ -118,21 +118,25 @@ function offerUndo(refs: ItemRef[], removed: number) {
 }
 
 /** A stop takes what waits with it, so it asks first when there is any. */
-async function stop(group: QueueGroup) {
+async function stop(group: QueueGroup, finishing: number) {
     const left = group.waiting + group.held
+    const notes: string[] = []
     if (left > 0) {
-        const confirmed = await ask(
+        notes.push(
             plural(left, {
                 one: "This stops the transfer. # waiting item won't be started.",
                 other: "This stops the transfer. # waiting items won't be started.",
-            }),
-            {
-                title: t`Stop this transfer?`,
-                kind: 'warning',
-                okLabel: t({ message: 'Stop', context: 'button on a running transfer' }),
-                destructive: true,
-            }
+            })
         )
+    }
+    if (finishing > 0) notes.push(finishingWarning(finishing))
+    if (notes.length > 0) {
+        const confirmed = await ask(notes.join('\n\n'), {
+            title: t`Stop this transfer?`,
+            kind: 'warning',
+            okLabel: t({ message: 'Stop', context: 'button on a running transfer' }),
+            destructive: true,
+        })
         if (!confirmed) return
     }
     await changeQueue(() => stopTransfer(group.transfer))
@@ -168,8 +172,13 @@ export default function QueuePane({
         [items, queued, live]
     )
     const shownGroups = useMemo(
-        () => queued.map((g) => ({ ...g, destination: plainPath(g.destination) })),
-        [queued]
+        () =>
+            queued.map((g) => ({
+                ...g,
+                destination: plainPath(g.destination),
+                finishingSince: live[g.transfer]?.finishingSince,
+            })),
+        [queued, live]
     )
 
     const onItemCommand = (command: Command, chosen: QueueItem[]) => {
@@ -192,7 +201,7 @@ export default function QueuePane({
     }
     const onGroupCommand = (command: Command, group: QueueGroup) => {
         if (command === 'details') onDetails(group.transfer)
-        else if (command === 'stop') stop(group)
+        else if (command === 'stop') stopAsking(group)
         else if (command === 'resumeHeld') resumeHeld(group)
         else change(command, [{ transfer: group.transfer, item: '' }], queued)
     }
@@ -209,6 +218,8 @@ export default function QueuePane({
               : undefined
         toastSuccess(plural(count, { one: '# item resumed', other: '# items resumed' }), later)
     }
+
+    const stopAsking = (group: QueueGroup) => stop(group, finishingCount(live, [group.transfer]))
 
     const more = () => {
         if (query.hasNextPage && !query.isFetching && !query.isError) query.fetchNextPage()
@@ -242,7 +253,12 @@ export default function QueuePane({
                                 </Trans>
                             )}
                         </p>
-                        <NoticeButton onPress={() => changeQueue(() => stopTransfer(id))}>
+                        <NoticeButton
+                            onPress={() => {
+                                const group = queued.find((g) => g.transfer === id)
+                                if (group) stopAsking(group)
+                            }}
+                        >
                             <Trans context="button on a running transfer">Stop</Trans>
                         </NoticeButton>
                     </Notice>

@@ -14,7 +14,7 @@ import { type ReactNode, useId, useMemo, useState } from 'react'
 import type { Bus, Transfers } from '../../../lib/core/types'
 import { coreError, formatErrorMessage } from '../../../lib/errors'
 import { formatBytes, formatDate, formatNumber } from '../../../lib/format'
-import { message } from '../../../lib/shell'
+import { ask, message } from '../../../lib/shell'
 import {
     stopTransfer,
     useLiveNumbers,
@@ -36,6 +36,12 @@ import { ToneProgress } from '../../components/look/ToneProgress'
 import type { Tone } from '../../components/look/tones'
 import { RouteLink, RoutePanel, RouteRow } from '../../components/PathFinder'
 import { toastSuccess } from '../../components/toast'
+import {
+    finishingCount,
+    finishingExplained,
+    finishingWarning,
+    finishingWords,
+} from '../../components/transfers/summary'
 import { WINDOWS, type WindowLook } from '../../routes'
 import { bytesOf, formatWhen, operationLabel, originOf, standingOf, timingOf } from './describe'
 import { ArrowRotateLeftIcon, lookOfOperation, ORIGINS, STANDING_KIND } from './rows'
@@ -288,12 +294,14 @@ function Figures({
             value:
                 transfer.state === 'queued'
                     ? t({ message: 'Queued', context: 'state of a transfer' })
-                    : formatNumber(percent(bytes, total) / 100, { style: 'percent' }),
+                    : live?.finishingSince
+                      ? finishingWords(live.finishingSince)
+                      : formatNumber(percent(bytes, total) / 100, { style: 'percent' }),
             sub: total > 0 ? bytesOf(bytes, total) : undefined,
         })
         figures.push({
             label: t({ message: 'Speed', comment: 'Above how fast a transfer moves: "4 MB/s".' }),
-            value: `${formatBytes(live?.speed ?? 0)}/s`,
+            value: live?.finishingSince ? '—' : `${formatBytes(live?.speed ?? 0)}/s`,
         })
         const all = live?.totalFiles ? formatNumber(live.totalFiles) : ''
         figures.push({
@@ -344,7 +352,7 @@ function Figures({
                         tone={tone}
                         label={t`Progress of the transfer`}
                         value={
-                            transfer.state === 'queued' || total === 0
+                            transfer.state === 'queued' || total === 0 || live?.finishingSince
                                 ? undefined
                                 : percent(bytes, total) / 100
                         }
@@ -585,6 +593,16 @@ function Details({
 
     const [stopping, setStopping] = useState(false)
     const stop = async () => {
+        const finishing = finishingCount(progress, [transfer.id])
+        if (finishing > 0) {
+            const confirmed = await ask(finishingWarning(finishing), {
+                title: t`Stop this transfer?`,
+                kind: 'warning',
+                okLabel: t({ message: 'Stop', context: 'button on a running transfer' }),
+                destructive: true,
+            })
+            if (!confirmed) return
+        }
         setStopping(true)
         try {
             await stopTransfer(transfer.id)
@@ -800,6 +818,11 @@ function Details({
                                 comment: 'The files that are moving now.',
                             })}
                             count={transferring.length}
+                            description={
+                                transferring.some((item) => item.finishingSince)
+                                    ? finishingExplained()
+                                    : undefined
+                            }
                             {...section('transferring')}
                         >
                             {transferring.map((item, itemIndex) => {
@@ -807,6 +830,21 @@ function Details({
                                 const bytes = formatBytes(item.bytes ?? 0)
                                 const speed = formatBytes(item.speed ?? 0)
                                 const name = item.name
+                                if (item.finishingSince) {
+                                    return (
+                                        <FileRow key={item.name || itemIndex} name={item.name}>
+                                            <span className="text-xs text-right tabular-nums shrink-0 whitespace-nowrap text-default-500">
+                                                {finishingWords(item.finishingSince)}
+                                            </span>
+                                            <span className="w-40 shrink-0">
+                                                <ToneProgress
+                                                    tone={look.tone}
+                                                    label={t`Progress of ${name}`}
+                                                />
+                                            </span>
+                                        </FileRow>
+                                    )
+                                }
                                 return (
                                     <FileRow key={item.name || itemIndex} name={item.name}>
                                         <span className="w-24 text-xs text-right tabular-nums shrink-0 whitespace-nowrap text-default-500">

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Transfers } from '../../../lib/core/types'
 import type { LiveNumbers } from '../../../lib/transfers'
-import { queueWords, totalsOf, withLive } from './summary'
+import { itemWord, shareOf } from './rows'
+import { finishingCount, finishingWords, queueWords, totalsOf, withLive } from './summary'
 
 const queue = (over: Partial<Transfers.QueueState>) =>
     ({ paused: false, running: 0, waiting: 0, held: 0, ...over }) as Transfers.QueueState
@@ -92,5 +93,33 @@ describe('withLive', () => {
         const waiting = item({ state: 'waiting' as Transfers.PendingItem['state'] })
         const [row] = withLive([waiting], [{ transfer: 'a', total: 1 }], { a: job({}) })
         expect(row.bytes).toBeUndefined()
+    })
+})
+
+describe('a file whose data is all read', () => {
+    const sent = { name: 'clip.mov', size: 80, bytes: 80, speed: 0, finishingSince: 1000 }
+    const one = job({ finishingSince: 1000, transferring: [sent] })
+
+    it('shows as finishing, with no share and no speed', () => {
+        const [row] = withLive([item({})], [{ transfer: 'a', total: 1 }], { a: one })
+        expect(row.finishingSince).toBe(1000)
+        expect(shareOf(row)).toBeNull()
+        expect(itemWord(row)).toContain('Finishing')
+        expect(finishingWords(1000, 181_000)).toBe('Finishing · 3 min')
+    })
+
+    it('leaves no total, speed or time left, unless another transfer is moving', () => {
+        const open = [{ id: 'a' }, { id: 'b' }]
+        expect(totalsOf({ a: one }, open)).toMatchObject({
+            totalBytes: 0,
+            speed: 0,
+            eta: 0,
+            finishingSince: 1000,
+        })
+        expect(totalsOf({ a: one, b: job({}) }, open).finishingSince).toBeUndefined()
+    })
+
+    it('is counted for a stop to ask about', () => {
+        expect(finishingCount({ a: one, b: job({}) }, ['a', 'b'])).toBe(1)
     })
 })

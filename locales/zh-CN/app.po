@@ -184,6 +184,10 @@ msgstr "{count, plural, other {按目前的设置，{remote} 不会写入以下�
 msgid "{count, plural, one {# day} other {# days}}"
 msgstr "{count, plural, other {# 天}}"
 
+#: src/components/transfers/summary.ts
+msgid "{count, plural, one {# file has all its data transferred, but isn’t finished. Stopping now can lose it, and it would have to be transferred again.} other {# files have all their data transferred, but aren’t finished. Stopping now can lose them, and they would have to be transferred again.}}"
+msgstr "{count, plural, other {有 # 个文件的数据已全部传输，但尚未完成。现在停止可能会丢失这些数据，需要重新传输。}}"
+
 #: src/components/transfers/TransferTable.tsx
 msgid "{count, plural, one {# file} other {# files}}"
 msgstr "{count, plural, other {# 个文件}}"
@@ -1195,6 +1199,10 @@ msgstr "所有文件夹"
 #: src/pages/Guides/index.tsx
 msgid "All guides"
 msgstr "全部指南"
+
+#: src/components/transfers/summary.ts
+msgid "All of the data has been read, but the file isn't finished. It may still be uploading, being checked against the original, or being stored by the destination. This can take a long time for large files. Stopping now can lose what was transferred."
+msgstr "数据已全部读取，但文件尚未完成。它可能仍在上传、正在与原文件核对，或目标端正在保存。大文件可能需要很长时间。现在停止可能会丢失已传输的内容。"
 
 #: src/pages/Schedules/status.ts
 msgid "All paused."
@@ -3696,6 +3704,11 @@ msgstr "已完成"
 msgctxt "state of a transfer"
 msgid "Finished"
 msgstr "已完成"
+
+#. A file whose data is all transferred, but that is still being checked or stored, and for how long.
+#: src/components/transfers/summary.ts
+msgid "Finishing · {time}"
+msgstr "正在收尾 · {time}"
 
 #: src/pages/Wizard/flow.ts
 msgid "First place"
@@ -8516,6 +8529,7 @@ msgstr "停止"
 
 #: src/components/transfers/menu.ts
 #: src/components/transfers/QueuePane.tsx
+#: src/pages/History/TransferDetails.tsx
 msgctxt "button on a running transfer"
 msgid "Stop"
 msgstr "停止"
@@ -8549,6 +8563,7 @@ msgid "Stop the scan or wait for it to end to delete."
 msgstr "停止扫描或等扫描结束后才能删除。"
 
 #: src/components/transfers/QueuePane.tsx
+#: src/pages/History/TransferDetails.tsx
 msgid "Stop this transfer?"
 msgstr "停止此传输？"
 

@@ -184,6 +184,10 @@ msgstr ""
 msgid "{count, plural, one {# day} other {# days}}"
 msgstr ""
 
+#: src/components/transfers/summary.ts
+msgid "{count, plural, one {# file has all its data transferred, but isn’t finished. Stopping now can lose it, and it would have to be transferred again.} other {# files have all their data transferred, but aren’t finished. Stopping now can lose them, and they would have to be transferred again.}}"
+msgstr ""
+
 #: src/components/transfers/TransferTable.tsx
 msgid "{count, plural, one {# file} other {# files}}"
 msgstr ""
@@ -1192,6 +1196,10 @@ msgstr ""
 
 #: src/pages/Guides/index.tsx
 msgid "All guides"
+msgstr ""
+
+#: src/components/transfers/summary.ts
+msgid "All of the data has been read, but the file isn't finished. It may still be uploading, being checked against the original, or being stored by the destination. This can take a long time for large files. Stopping now can lose what was transferred."
 msgstr ""
 
 #: src/pages/Schedules/status.ts
@@ -3693,6 +3701,11 @@ msgstr ""
 #: lib/transfers/rows.ts
 msgctxt "state of a transfer"
 msgid "Finished"
+msgstr ""
+
+#. A file whose data is all transferred, but that is still being checked or stored, and for how long.
+#: src/components/transfers/summary.ts
+msgid "Finishing · {time}"
 msgstr ""
 
 #: src/pages/Wizard/flow.ts
@@ -8512,6 +8525,7 @@ msgstr ""
 
 #: src/components/transfers/menu.ts
 #: src/components/transfers/QueuePane.tsx
+#: src/pages/History/TransferDetails.tsx
 msgctxt "button on a running transfer"
 msgid "Stop"
 msgstr ""
@@ -8545,6 +8559,7 @@ msgid "Stop the scan or wait for it to end to delete."
 msgstr ""
 
 #: src/components/transfers/QueuePane.tsx
+#: src/pages/History/TransferDetails.tsx
 msgid "Stop this transfer?"
 msgstr ""
 

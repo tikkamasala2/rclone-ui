@@ -2,6 +2,7 @@ import { plural, t } from '@lingui/core/macro'
 import type { Bus, Transfers } from '../../../lib/core/types'
 import { buildReadablePath, formatBytes, formatDate, formatNumber } from '../../../lib/format'
 import { ENDED, percent, phaseOf } from '../../../lib/transfers/rows'
+import { finishingWords } from '../../components/transfers/summary'
 import { WINDOWS } from '../../routes'
 
 type Transfer = Transfers.Transfer
@@ -197,6 +198,7 @@ export function statusOf(transfer: Transfer, live: TransferProgress | null | und
             const bytes = live?.bytes ?? 0
             const total = live?.totalBytes ?? 0
             const parts = [total > 0 ? bytesOf(bytes, total) : formatBytes(bytes)]
+            if (live?.finishingSince) parts.push(finishingWords(live.finishingSince))
             if (live?.eta) {
                 const duration = formatDuration(live.eta * 1000)
                 parts.push(

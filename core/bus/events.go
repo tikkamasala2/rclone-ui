@@ -91,6 +91,8 @@ type TransferProgress struct {
 	Paused bool `json:"paused"`
 	// SizesKnown is false while TotalBytes and Pct can't count everything. Pct then counts items.
 	SizesKnown bool `json:"sizesKnown"`
+	// FinishingSince is set while every file in progress is finishing and nothing else is left.
+	FinishingSince int64 `json:"finishingSince,omitempty"`
 }
 
 type TransferringFile struct {
@@ -99,6 +101,9 @@ type TransferringFile struct {
 	Bytes int64   `json:"bytes"`
 	Pct   int     `json:"pct"`
 	Speed float64 `json:"speed"`
+	// FinishingSince is when all bytes of the file had been read, in Unix milliseconds, while
+	// the file isn't done: it is being stored or checked. 0 before that.
+	FinishingSince int64 `json:"finishingSince,omitempty"`
 }
 
 type CheckingFile struct {
