@@ -61,6 +61,7 @@ func defaultChannel(v string) string {
 // Defaults returns the settings used before anything is saved.
 func Defaults() Settings {
 	return Settings{
+		General:    General{ShowInDock: true},
 		Appearance: Appearance{TrayIcon: TrayIconDefault},
 		Proxy:      Proxy{IgnoredHosts: []string{}},
 		Updates:    Updates{Channel: defaultChannel(version.App)},

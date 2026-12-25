@@ -64,8 +64,9 @@ type General struct {
 	// of the OS keeps nothing, like any other quit. It works on macOS and Windows only, because
 	// on Linux a logout ends the app.
 	ResumeAfterLogout bool `json:"resumeAfterLogout"`
-	// ShowInDock shows the app's icon in the Dock and in the app switcher on macOS. By default
-	// the app lives in the menu bar only. Other systems ignore it.
+	// ShowInDock shows the app's icon in the Dock and in the app switcher on macOS, which also
+	// gives the app its menu bar. It is on by default. Off leaves the app in the menu bar's status
+	// area only. Other systems ignore it.
 	ShowInDock bool `json:"showInDock"`
 	// Language is the app's language, as one of core/i18n's languages ("es", "zh-CN"). An empty
 	// string means the system's language.

@@ -75,3 +75,28 @@ func TestPlacement(t *testing.T) {
 		}
 	}
 }
+
+type namedWindow struct {
+	application.Window
+	id   uint
+	name string
+}
+
+func (w namedWindow) ID() uint     { return w.id }
+func (w namedWindow) Name() string { return w.name }
+
+func TestFront(t *testing.T) {
+	a, b := namedWindow{id: 1, name: "Settings"}, namedWindow{id: 2, name: "History"}
+	open := []application.Window{a, b}
+	if w := front(nil, nil); w != nil {
+		t.Errorf("no window: %v", w)
+	}
+	if w := front(open, a); w.ID() != a.id {
+		t.Errorf("with a current window: %s", w.Name())
+	}
+	for _, current := range []application.Window{nil, namedWindow{id: 3, name: "closed"}} {
+		if w := front(open, current); w.ID() != b.id {
+			t.Errorf("with no current window: %s", w.Name())
+		}
+	}
+}

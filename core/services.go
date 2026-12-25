@@ -64,6 +64,9 @@ func (c *Core) openRclone(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	if err := c.settings.ShowInDockOnce(ctx); err != nil {
+		return err
+	}
 	saved, err := c.settings.Get(ctx)
 	if err != nil {
 		return err

@@ -69,7 +69,11 @@ func (u *ui) loadSettings(ctx context.Context) {
 		u.noStartup.Store(true)
 	}
 	u.agents.Apply(next.Agents)
-	if first && next.General.ShowInDock || !first && prev.General.ShowInDock != next.General.ShowInDock {
+	was := prev.General.ShowInDock
+	if first {
+		was = u.startedInDock
+	}
+	if was != next.General.ShowInDock {
 		showInDock(next.General.ShowInDock)
 	}
 }

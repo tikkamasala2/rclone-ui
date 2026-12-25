@@ -93,8 +93,9 @@ export class General {
     "resumeAfterLogout": boolean;
 
     /**
-     * ShowInDock shows the app's icon in the Dock and in the app switcher on macOS. By default
-     * the app lives in the menu bar only. Other systems ignore it.
+     * ShowInDock shows the app's icon in the Dock and in the app switcher on macOS, which also
+     * gives the app its menu bar. It is on by default. Off leaves the app in the menu bar's status
+     * area only. Other systems ignore it.
      */
     "showInDock": boolean;
 

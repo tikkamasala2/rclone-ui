@@ -102,6 +102,23 @@ func open(ctx context.Context, path string, o options) (*DB, error) {
 	return d, nil
 }
 
+// Peek runs fn in one query-only transaction on an existing database, without Open's schema
+// check. It is for a read that has to happen before the app opens the database. A missing file is
+// an error, and Peek doesn't create it.
+func Peek(ctx context.Context, path string, fn func(tx *sql.Tx) error) error {
+	path, err := filepath.Abs(path)
+	if err != nil {
+		return err
+	}
+	d := &DB{Path: path}
+	pool, err := sql.Open("sqlite", fileURI(path)+"?mode=rw&_pragma=busy_timeout(1000)&_pragma=query_only(1)")
+	if err != nil {
+		return fmt.Errorf("open %s: %w", d.Path, err)
+	}
+	defer func() { _ = pool.Close() }()
+	return inTx(ctx, pool, &sql.TxOptions{ReadOnly: true}, fn)
+}
+
 // Write runs fn in one immediate transaction on the writer, committed when fn returns nil. A
 // failure of the database itself comes back as errs.Internal (see dbError).
 func (d *DB) Write(ctx context.Context, fn func(tx *sql.Tx) error) error {

@@ -95,6 +95,39 @@ func (m *Manager) reuse(name, url string) bool {
 	return true
 }
 
+// Front brings an open window forward, the one last used if it is known, and reports whether
+// there was one.
+func (m *Manager) Front() bool {
+	if m.closing.Load() {
+		return false
+	}
+	w := front(m.app.Window.GetAll(), m.app.Window.Current())
+	if w == nil {
+		return false
+	}
+	if w.IsMinimised() {
+		w.UnMinimise()
+	}
+	w.Show()
+	w.Focus()
+	return true
+}
+
+// front picks current if it is one of the open windows, and otherwise the one with the first
+// name, because the windows come in no order.
+func front(open []application.Window, current application.Window) application.Window {
+	var first application.Window
+	for _, w := range open {
+		if current != nil && w.ID() == current.ID() {
+			return w
+		}
+		if first == nil || w.Name() < first.Name() {
+			first = w
+		}
+	}
+	return first
+}
+
 func (m *Manager) primary() (*application.Screen, error) {
 	if s := m.app.Screen.GetPrimary(); s != nil {
 		return s, nil

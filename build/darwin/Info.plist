@@ -24,6 +24,8 @@
 	<string>12.0</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
+	<!-- The app asks for its Dock icon itself when it starts (app/app.go), unless the user hid
+	     it. With this, a user who hid it sees no icon flash at each start. -->
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSHighResolutionCapable</key>

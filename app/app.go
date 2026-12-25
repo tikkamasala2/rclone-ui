@@ -42,6 +42,7 @@ import (
 	"github.com/rclone/rclone-ui/core/datadir"
 	"github.com/rclone/rclone-ui/core/i18n"
 	"github.com/rclone/rclone-ui/core/logs"
+	"github.com/rclone/rclone-ui/core/settings"
 	"github.com/rclone/rclone-ui/core/telemetry"
 	"github.com/rclone/rclone-ui/core/version"
 )
@@ -145,6 +146,8 @@ type ui struct {
 	startupOnce sync.Once
 	noStartup   atomic.Bool
 	firstReady  sync.Once
+	// startedInDock is whether the app started with its Dock icon (macOS).
+	startedInDock bool
 
 	applied uiSettings
 }
@@ -227,6 +230,16 @@ func (u *ui) setup() error {
 	})
 	u.updates = &updateFlow{u: u, enabled: u.production || testFeed() != "", engine: update.Options{FeedURL: testFeed()}}
 
+	// The Dock icon is chosen before the app runs, so that it appears at once and the menu bar
+	// works: macOS can leave the menus of an app that gets its icon later unresponsive. A hidden
+	// start is Accessory, so it doesn't take the focus, and gets its icon once the settings load.
+	// The bundle's LSUIElement keeps the icon from flashing for a user who hid it.
+	policy := application.ActivationPolicyAccessory
+	if runtime.GOOS == "darwin" && !u.opts.hidden &&
+		settings.StartsInDock(context.Background(), filepath.Join(u.dataDir, datadir.AppDB)) {
+		policy, u.startedInDock = application.ActivationPolicyRegular, true
+	}
+
 	u.app = application.New(application.Options{
 		Name:        "Rclone UI",
 		Description: i18n.T("Cross-platform GUI for rclone & S3"),
@@ -237,7 +250,7 @@ func (u *ui) setup() error {
 			DisableLogging: true,
 		},
 		Mac: application.MacOptions{
-			ActivationPolicy: application.ActivationPolicyAccessory,
+			ActivationPolicy: policy,
 		},
 		Windows: application.WindowsOptions{
 			DisableQuitOnLastWindowClosed: true,
@@ -314,10 +327,18 @@ func (u *ui) setup() error {
 	// On macOS, opening the app again while it runs sends a reopen event instead of starting a
 	// second instance.
 	u.app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(*application.ApplicationEvent) {
-		u.launcher.Show()
+		u.reopen()
 	})
 	u.handleSignals()
 	return nil
+}
+
+// reopen answers a click on the Dock icon, or opening the app again: it brings an open window
+// forward, and shows the launcher when there is none.
+func (u *ui) reopen() {
+	if !u.windows.Front() {
+		u.launcher.Show()
+	}
 }
 
 func (u *ui) started() {
