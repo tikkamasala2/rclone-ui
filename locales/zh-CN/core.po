@@ -323,6 +323,10 @@ msgstr "%s 是文件，同步需要文件夹"
 msgid "%s is a file; only folders can be purged"
 msgstr "%s 是文件，只有文件夹可以清除"
 
+#: core/operations/delete.go
+msgid "%s is a link to a folder. Deleting its files would delete them where the link points."
+msgstr "%s 是指向文件夹的链接。删除其中的文件会删除链接目标处的文件。"
+
 #: core/operations/builders.go
 msgid "%s is a root: everything in it goes straight into %s, so it can’t be combined with other sources."
 msgstr "%s 是根目录：其中的所有内容会直接放入 %s，因此不能与其他源一起使用。"

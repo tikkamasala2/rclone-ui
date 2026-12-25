@@ -348,6 +348,10 @@ msgstr ""
 msgid "%s is a file; only folders can be purged"
 msgstr ""
 
+#: core/operations/delete.go
+msgid "%s is a link to a folder. Deleting its files would delete them where the link points."
+msgstr ""
+
 #: core/operations/builders.go
 msgid "%s is a root: everything in it goes straight into %s, so it can’t be combined with other sources."
 msgstr ""

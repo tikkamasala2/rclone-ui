@@ -348,6 +348,10 @@ msgstr "%s es un archivo; una sincronización necesita una carpeta"
 msgid "%s is a file; only folders can be purged"
 msgstr "%s es un archivo; solo se pueden purgar carpetas"
 
+#: core/operations/delete.go
+msgid "%s is a link to a folder. Deleting its files would delete them where the link points."
+msgstr "%s es un enlace a una carpeta. Eliminar sus archivos los eliminaría donde apunta el enlace."
+
 #: core/operations/builders.go
 msgid "%s is a root: everything in it goes straight into %s, so it can’t be combined with other sources."
 msgstr "%s es una raíz: todo su contenido va directamente a %s, así que no se puede combinar con otros orígenes."

@@ -309,6 +309,11 @@ func leaveOutSystemFolders(ctx context.Context, fses ...fs.Fs) (context.Context,
 }
 
 func (p Plan) runStep(ctx context.Context, i int, s Step, rec *Record) error {
+	if s.Op == OpDelete {
+		if err := refuseLinkedFolder(ctx, s.Src); err != nil {
+			return err
+		}
+	}
 	var src, dst fs.Fs
 	if s.Src != "" {
 		f, err := open(ctx, s.Src, func(name string) { rec.update(i, func(r *StepRecord) { r.SrcFs = name }) })
@@ -376,7 +381,7 @@ func (p Plan) runStep(ctx context.Context, i int, s Step, rec *Record) error {
 		}
 		return MoveFileCaseSafe(ctx, dst, src, s.DstRemote, s.SrcRemote)
 	case OpDelete:
-		return rcops.Delete(ctx, src)
+		return deleteFiles(ctx, src)
 	case OpDeleteFile:
 		o, err := src.NewObject(ctx, s.SrcRemote)
 		if err != nil {
@@ -384,7 +389,7 @@ func (p Plan) runStep(ctx context.Context, i int, s Step, rec *Record) error {
 		}
 		return rcops.DeleteFile(ctx, o)
 	case OpPurge:
-		return rcops.Purge(ctx, src, s.SrcRemote)
+		return purge(ctx, src, s)
 	case OpCleanup:
 		return rcops.CleanUp(ctx, src)
 	case OpCopyURL:

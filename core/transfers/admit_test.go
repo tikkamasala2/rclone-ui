@@ -447,3 +447,29 @@ func TestStoppedBeforeLaunchRunsNothing(t *testing.T) {
 		t.Error("a transfer stopped before its launch copied its file")
 	}
 }
+
+// The files and links that a purge removes are listed with the step that removed them.
+func TestAPurgeListsWhatItRemoved(t *testing.T) {
+	f := newFixture(t)
+	folder := filepath.Join(t.TempDir(), "folder")
+	writeFile(t, filepath.Join(folder, "sub", "file"), 3)
+	if err := os.Symlink("nowhere", filepath.Join(folder, "link")); err != nil {
+		t.Skip("no symlinks:", err)
+	}
+	st, err := f.s.Start(f.ctx, Spec{Origin: page, Form: operations.FolderArgs{Path: folder}.Form()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := f.wait(st.ID)
+	if tr.State != StateCompleted || tr.Stats == nil || tr.Stats.Deletes < 2 {
+		t.Fatalf("%s %q %+v", tr.State, tr.Error, tr.Stats)
+	}
+	var files, steps int
+	if err := f.db.R.QueryRowContext(f.ctx, `SELECT COUNT(*), COUNT(input) FROM transfer_files WHERE transfer_id = ?`,
+		st.ID).Scan(&files, &steps); err != nil {
+		t.Fatal(err)
+	}
+	if files != 2 || steps != 2 {
+		t.Errorf("%d files, %d with their step", files, steps)
+	}
+}

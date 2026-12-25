@@ -164,7 +164,9 @@ func stepMatcher(p operations.Plan, names []operations.StepRecord) func(accounti
 			case st.File():
 				match = snap.Name == st.SrcRemote && (snap.SrcFs == "" || snap.SrcFs == n.SrcFs)
 			case st.Op == operations.OpPurge:
-				match = snap.SrcFs == n.SrcFs && strings.HasPrefix(snap.Name, strings.TrimSuffix(st.SrcRemote, "/")+"/")
+				// A link that was purged is under the step's own name.
+				at := strings.TrimSuffix(st.SrcRemote, "/")
+				match = snap.SrcFs == n.SrcFs && (snap.Name == at || strings.HasPrefix(snap.Name, at+"/"))
 			default:
 				match = snap.SrcFs != "" && snap.SrcFs == n.SrcFs || snap.DstFs != "" && snap.DstFs == n.DstFs
 			}
