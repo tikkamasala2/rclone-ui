@@ -8,6 +8,7 @@ import { toastWarning } from '../toast'
 import { namesOf } from './drops'
 import { ExpansionStore, type FolderListing, type Listings } from './expansion'
 import { useFileDates } from './fileDates'
+import { useFolderSizes } from './folderSizes'
 import { useHiddenFiles } from './hiddenFiles'
 import { listingError, onFolderChanged, toEntries } from './listing'
 import { listingKey, listingOf } from './listingKey'
@@ -78,6 +79,7 @@ export default function useExpansion(
     const state = useSyncExternalStore(store.subscribe, store.snapshot)
     const [fileDates] = useFileDates()
     const [hidden] = useHiddenFiles()
+    const [folderSizes] = useFolderSizes()
     const { selectedRemote, cwd, items, visibleItems, searchTerm, sortDescriptor } = nav
     const { shownFolder, listedAll, isRemote } = nav
     const location = panelFolder(selectedRemote, cwd)
@@ -90,16 +92,22 @@ export default function useExpansion(
     )
 
     // Each folder's rows are sorted once, so that one folder's batch doesn't sort the others.
-    const sorted = useRef(new WeakMap<FolderListing['rows'], { by: string; entries: Entry[] }>())
+    const sorted = useRef(
+        new WeakMap<
+            FolderListing['rows'],
+            { by: string; sizes: FolderListing['sizes']; entries: Entry[] }
+        >()
+    )
     const childrenOf = useCallback(
         (listings: Listings, path: string): Children | undefined => {
             const listing = listings.get(path)
             if (!listing) return undefined
             const by = JSON.stringify([selectedRemote, sortDescriptor, hidden])
             let made = sorted.current.get(listing.rows)
-            if (made?.by !== by) {
-                const entries = toEntries(listing.rows, selectedRemote as string, { hidden })
-                made = { by, entries: entries.sort(entryOrder(sortDescriptor)) }
+            if (made?.by !== by || made.sizes !== listing.sizes) {
+                const { rows, sizes } = listing
+                const entries = toEntries(rows, selectedRemote as string, { hidden, sizes })
+                made = { by, sizes, entries: entries.sort(entryOrder(sortDescriptor)) }
                 sorted.current.set(listing.rows, made)
             }
             return { entries: made.entries, status: statusOf(listing, made.entries.length) }
@@ -138,8 +146,9 @@ export default function useExpansion(
                 if (row.kind === 'entry' && row.expanded) reachable.push(row.entry.fullPath)
             }
         }
-        store.sync(reachable, fileDates)
-    }, [store, rows, current, fileDates])
+        const local = selectedRemote === 'UI_LOCAL_FS'
+        store.sync(reachable, fileDates, local && folderSizes ? { hidden } : null)
+    }, [store, rows, current, fileDates, selectedRemote, folderSizes, hidden])
 
     useEffect(() => {
         if (!current || location === null) return

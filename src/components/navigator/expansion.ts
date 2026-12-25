@@ -5,6 +5,7 @@
 import type { Browse } from '../../../lib/core/types'
 import { currentHost, type Host } from '../../../lib/paths'
 import { isInside } from './drops'
+import { listedFolders, measured } from './folderSizes'
 import { JobRunner } from './jobs'
 import { LIST_CAP } from './listing'
 import { RUNS, type Run } from './streams'
@@ -22,6 +23,8 @@ export interface FolderListing {
     notFound: boolean
     reconnect: string | undefined
     fetchedAt: number | undefined
+    /** The sizes of the folders in it, where they are counted. */
+    sizes: ReadonlyMap<string, number> | undefined
 }
 
 export type Listings = ReadonlyMap<string, FolderListing>
@@ -37,6 +40,9 @@ interface Node {
     fresh: boolean
     /** It changed while it was being listed, so it is listed once more. */
     again: boolean
+    stopSizes: (() => void) | null
+    /** The listing whose folders have been sized, or are being. */
+    sized: string | null
 }
 
 const WAITING: FolderListing = {
@@ -47,6 +53,7 @@ const WAITING: FolderListing = {
     notFound: false,
     reconnect: undefined,
     fetchedAt: undefined,
+    sizes: undefined,
 }
 
 export class ExpansionStore {
@@ -59,15 +66,21 @@ export class ExpansionStore {
         listings: new Map(),
     }
 
+    /** Set where folders are sized: on this computer, with the setting on. */
+    private measure: { hidden: boolean } | null = null
+
     private readonly run: Run<Browse.Row>
+    private readonly sizeRun: Run<Browse.FolderSize>
     private readonly host: Host
     private readonly batchMs: number | undefined
 
     constructor(
         run: Run<Browse.Row> = RUNS.list as Run<Browse.Row>,
         host: Host = currentHost(),
-        batchMs?: number
+        batchMs?: number,
+        sizeRun: Run<Browse.FolderSize> = RUNS.sizes as Run<Browse.FolderSize>
     ) {
+        this.sizeRun = sizeRun
         this.run = run
         this.host = host
         this.batchMs = batchMs
@@ -120,6 +133,7 @@ export class ExpansionStore {
             if (listed === path || isInside(listed, path, this.host)) this.drop(listed)
         }
         this.pump()
+        this.pumpSizes()
         this.emit()
     }
 
@@ -133,6 +147,7 @@ export class ExpansionStore {
         }
         if (!changed) return
         this.pump()
+        this.pumpSizes()
         this.emit()
     }
 
@@ -140,9 +155,22 @@ export class ExpansionStore {
      * Lists what has its row in the tree: `reachable` holds the expanded folders in the order of
      * their rows. The listing of any other folder is stopped and dropped.
      */
-    sync(reachable: readonly string[], fileDates: boolean) {
+    sync(
+        reachable: readonly string[],
+        fileDates: boolean,
+        measure: { hidden: boolean } | null = null
+    ) {
+        const remeasure = measure?.hidden !== this.measure?.hidden || !measure !== !this.measure
+        this.measure = measure
         const wanted = new Set(reachable.filter((path) => this.open.has(path)))
         let changed = false
+        if (remeasure) {
+            for (const node of this.nodes.values()) {
+                this.haltSizes(node)
+                if (!measure) node.view = { ...node.view, sizes: undefined }
+            }
+            changed = this.nodes.size > 0
+        }
         for (const path of [...this.nodes.keys()]) {
             if (wanted.has(path)) continue
             this.drop(path)
@@ -161,6 +189,8 @@ export class ExpansionStore {
                     queued: false,
                     fresh: false,
                     again: false,
+                    stopSizes: null,
+                    sized: null,
                 }
                 this.nodes.set(path, node)
                 this.enqueue(path, node)
@@ -174,6 +204,7 @@ export class ExpansionStore {
         }
         if (!changed) return
         this.pump()
+        this.pumpSizes()
         this.emit()
     }
 
@@ -233,7 +264,14 @@ export class ExpansionStore {
         this.queue.push(path)
     }
 
+    private haltSizes(node: Node) {
+        node.stopSizes?.()
+        node.stopSizes = null
+        node.sized = null
+    }
+
     private halt(node: Node) {
+        this.haltSizes(node)
         node.stop?.()
         node.stop = null
         node.again = false
@@ -275,6 +313,7 @@ export class ExpansionStore {
             node.view = {
                 phase,
                 rows: phase === 'failed' ? [] : state.items,
+                sizes: node.view.sizes,
                 capped: state.capped,
                 error: state.error,
                 notFound: state.notFound,
@@ -290,6 +329,7 @@ export class ExpansionStore {
                     this.enqueue(path, node)
                 }
                 this.pump()
+                this.pumpSizes()
             }
             this.emit()
         }
@@ -299,5 +339,50 @@ export class ExpansionStore {
             job.stop()
         }
         job.start({ path, fileDates: node.fileDates }, fresh)
+    }
+
+    /** Sizes the folders of one listing at a time, once the listing is whole. */
+    private pumpSizes() {
+        if (!this.measure) return
+        const nodes = [...this.nodes]
+        if (nodes.some(([, node]) => node.stopSizes)) return
+        for (const [path, node] of nodes) {
+            const { phase, rows, fetchedAt } = node.view
+            if (phase !== 'done' || node.stop || node.queued) continue
+            const asked = listedFolders(
+                { phase, items: rows as Browse.Row[], fetchedAt },
+                path,
+                this.measure.hidden
+            )
+            if (!asked) continue
+            const sized = JSON.stringify([asked.fetchedAt, asked.paths])
+            if (node.sized === sized) continue
+            node.sized = sized
+            this.size(node, asked)
+            return
+        }
+    }
+
+    private size(node: Node, asked: { paths: string[]; fetchedAt: number }) {
+        const job = new JobRunner<Browse.FolderSize>(this.sizeRun, undefined, this.batchMs)
+        const take = () => {
+            const { phase, items } = job.snapshot()
+            if (phase === 'idle' || (phase === 'running' && items.length === 0)) return
+            // The last sizes of a folder that isn't counted yet stay until it is.
+            const sizes = new Map([...(node.view.sizes ?? []), ...measured(items)])
+            node.view = { ...node.view, sizes }
+            if (phase !== 'running') {
+                off()
+                node.stopSizes = null
+                this.pumpSizes()
+            }
+            this.emit()
+        }
+        const off = job.subscribe(take)
+        node.stopSizes = () => {
+            off()
+            job.stop()
+        }
+        job.start({ paths: asked.paths, fetchedAt: asked.fetchedAt })
     }
 }

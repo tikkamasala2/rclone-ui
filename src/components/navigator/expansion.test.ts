@@ -33,7 +33,7 @@ function fake() {
         for (const path of paths) store.expand(path)
         store.sync(paths, false)
     }
-    return { store, runs, running, finish, open }
+    return { store, run, runs, running, finish, open }
 }
 
 const names = (n: number) => Array.from({ length: n }, (_, i) => `r:a/d${i}`)
@@ -146,4 +146,46 @@ test('past the cap nothing more is expanded', () => {
     expect(store.expand('r:b', TREE_CAP - 2)).toBe(true)
     expect(store.expand('r:c', TREE_CAP - 1)).toBe(false)
     expect(store.isOpen('r:c')).toBe(false)
+})
+
+function sizing() {
+    const listing = fake()
+    const asked: { paths: string[]; signal: AbortSignal; sink: Sink<Browse.FolderSize> }[] = []
+    const sizeRun: Run<Browse.FolderSize> = (args, _fresh, signal, sink) =>
+        new Promise<void>((resolve) => {
+            signal.addEventListener('abort', () => resolve())
+            asked.push({ paths: args.paths as string[], signal, sink })
+        })
+    const store = new ExpansionStore(listing.run, POSIX, 0, sizeRun)
+    const open = (paths: string[], measure: { hidden: boolean } | null) => {
+        for (const path of paths) store.expand(path)
+        store.sync(paths, false, measure)
+    }
+    return { ...listing, store, asked, open }
+}
+
+test('the folders inside are sized one listing at a time, and collapsing stops it', () => {
+    const { store, asked, finish, open } = sizing()
+    open(['/a', '/b'], { hidden: false })
+    finish('/a', [row('/a/one', true), row('/a/.two', true), row('/a/f')])
+    finish('/b', [row('/b/three', true)])
+    expect(asked.map((a) => a.paths)).toEqual([['/a/one']])
+    asked[0].sink.add([{ path: '/a/one', bytes: 7 } as Browse.FolderSize])
+    expect(store.snapshot().listings.get('/a')?.sizes?.get('/a/one')).toBe(7)
+    asked[0].sink.end({})
+    expect(asked.map((a) => a.paths)).toEqual([['/a/one'], ['/b/three']])
+    store.collapse('/b')
+    expect(asked[1].signal.aborted).toBe(true)
+    expect(asked).toHaveLength(2)
+})
+
+test('nothing is sized where folder sizes are off', () => {
+    const { store, asked, finish, open } = sizing()
+    open(['/a'], null)
+    finish('/a', [row('/a/one', true)])
+    expect(asked).toHaveLength(0)
+    store.sync(['/a'], false, { hidden: false })
+    expect(asked).toHaveLength(1)
+    store.sync(['/a'], false, null)
+    expect(asked[0].signal.aborted).toBe(true)
 })
