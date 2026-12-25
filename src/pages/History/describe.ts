@@ -243,8 +243,10 @@ export function standingOf(transfer: Transfer) {
     if (!ended) return null
     if (transfer.state !== 'stopped') return ended
     const stats = transfer.stats
+    // Without a total, nothing says how far it got.
+    if (!stats?.totalBytes) return ended
     // What wasn't listed yet isn't in the total, so it can't say that all was done.
-    const done = Math.min(99, percent(stats?.bytes ?? 0, stats?.totalBytes ?? 0))
+    const done = Math.min(99, percent(stats.bytes, stats.totalBytes))
     const share = formatNumber(done / 100, {
         style: 'percent',
     })

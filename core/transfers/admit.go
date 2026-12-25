@@ -140,7 +140,7 @@ func (s *Service) begin(p *pending, rn *running, startedMS int64) error {
 		return err
 	}
 	if state == StateStopped || state == StateInterrupted {
-		rn.job.Stop()
+		s.stopJob(rn)
 	}
 	s.changed(rw.id, state, rw.operation, rw.sources, rw.destination)
 	s.log.InfoContext(ctx, "transfer started", "seq", p.seq, "job", rn.job.ID)

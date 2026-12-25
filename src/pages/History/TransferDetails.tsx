@@ -25,7 +25,7 @@ import {
 import { isDeletion, plainPath } from '../../../lib/transfers/history'
 import { openOperation } from '../../../lib/transfers/preset'
 import { rerunEffect } from '../../../lib/transfers/retry'
-import { ENDED, isLive, percent } from '../../../lib/transfers/rows'
+import { ENDED, isLive } from '../../../lib/transfers/rows'
 import Alert from '../../components/Alert'
 import EmptyState from '../../components/EmptyState'
 import { IconTile } from '../../components/look/IconTile'
@@ -43,15 +43,8 @@ import {
     finishingWords,
 } from '../../components/transfers/summary'
 import { WINDOWS, type WindowLook } from '../../routes'
-import {
-    bytesOf,
-    countOf,
-    formatWhen,
-    operationLabel,
-    originOf,
-    standingOf,
-    timingOf,
-} from './describe'
+import { formatWhen, operationLabel, originOf, standingOf, timingOf } from './describe'
+import { progressFigure } from './progress'
 import { ArrowRotateLeftIcon, lookOfOperation, ORIGINS, STANDING_KIND } from './rows'
 
 type SectionKey = 'checking' | 'transferring' | 'transferred' | 'failed' | 'checked'
@@ -288,7 +281,7 @@ function Figures({
     const timing = timingOf(transfer, live)
     const open = transfer.endedAt === null
     const bytes = live?.bytes ?? transfer.stats?.bytes ?? 0
-    const total = live?.totalBytes ?? transfer.stats?.totalBytes ?? 0
+    const progress = progressFigure(transfer.state, live)
     const figures: Figure[] = []
     const deletion = isDeletion(transfer.operation)
     const deletes = transfer.stats?.deletes ?? 0
@@ -299,22 +292,8 @@ function Figures({
     if (open) {
         figures.push({
             label: t({ message: 'Progress', comment: 'Above how far a transfer is: "42%".' }),
-            value:
-                transfer.state === 'queued'
-                    ? t({ message: 'Queued', context: 'state of a transfer' })
-                    : live?.finishingSince
-                      ? finishingWords(live.finishingSince)
-                      : live && live.listing > 0
-                        ? countOf(live)
-                        : formatNumber((live?.pct ?? percent(bytes, total)) / 100, {
-                              style: 'percent',
-                          }),
-            sub:
-                live && live.listing > 0
-                    ? formatBytes(bytes)
-                    : total > 0
-                      ? bytesOf(bytes, total)
-                      : undefined,
+            value: progress.value,
+            sub: progress.sub,
         })
         figures.push({
             label: t({ message: 'Speed', comment: 'Above how fast a transfer moves: "4 MB/s".' }),
@@ -369,11 +348,7 @@ function Figures({
                     <ToneProgress
                         tone={tone}
                         label={t`Progress of the transfer`}
-                        value={
-                            transfer.state === 'queued' || total === 0 || live?.finishingSince
-                                ? undefined
-                                : percent(bytes, total) / 100
-                        }
+                        value={progress.share}
                         className="h-2"
                     />
                 </div>

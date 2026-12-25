@@ -30,7 +30,9 @@ func markFinishing(p *bus.TransferProgress, since map[string]int64, now int64) m
 		}
 	}
 	// A folder's total counts the files that rclone still queues, so the bytes reach it last.
-	if all && len(p.Checking) == 0 && p.Waiting == 0 && p.Listing == 0 && p.Bytes >= p.TotalBytes {
+	// Without a total, which is 0 then, held items are still left.
+	reached := p.Bytes >= p.TotalBytes && (p.SizesKnown || p.Held == 0)
+	if all && len(p.Checking) == 0 && p.Waiting == 0 && p.Listing == 0 && reached {
 		p.FinishingSince, p.Speed, p.ETASeconds, p.Pct = first, 0, nil, min(p.Pct, 99)
 	}
 	return next

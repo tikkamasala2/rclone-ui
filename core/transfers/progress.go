@@ -82,7 +82,6 @@ func (s *Service) tick(ctx context.Context) bool {
 		stepOf := stepMatcher(rn.plan, rn.rec.Steps())
 		p := progressOf(rn.seq, rn.stats, done)
 		ofBoard(&p, rn.plan, rn.board, paused, rn.stats)
-		rn.pct = neverBack(&p, rn.plan, rn.board, rn.pct)
 		rn.finishing = markFinishing(&p, rn.finishing, s.now().UnixMilli())
 		c, w := rn.board.Counts(), rn.waitingMark()
 		if c != rn.counted || w != rn.listedWaiting {
@@ -217,7 +216,9 @@ func ofBoard(p *bus.TransferProgress, plan operations.Plan, board *operations.Bo
 	p.SizesKnown = true
 	if ofItems(plan, board) {
 		running, _ := board.List(operations.Filter{States: []operations.ItemState{operations.ItemRunning}}, 0, 0)
-		p.SizesKnown = c.SizesKnown && !c.Growing && !slices.ContainsFunc(running, func(it operations.Item) bool { return it.Folder })
+		whole, _ := board.WholeFolders()
+		p.SizesKnown = c.SizesKnown && !c.Growing && whole == 0
+		p.ItemsDone, p.Items = c.Done, c.Done+c.Failed+c.Running+c.Waiting+c.Held+c.Listing
 		settled := c.Done + c.Failed
 		p.Files = int64(settled)
 		p.TotalFiles = int64(settled + c.Running + c.Waiting + c.Held + c.Listing)
@@ -227,23 +228,26 @@ func ofBoard(p *bus.TransferProgress, plan operations.Plan, board *operations.Bo
 		}
 		total += notStarted(running, p.Transferring, stats)
 		p.TotalBytes, p.Pct, p.ETASeconds = total, 0, nil
-		switch {
-		case c.Growing:
-			// A share of a total that grows would run backwards.
-		case p.SizesKnown && total > 0:
+		if p.SizesKnown && total > 0 {
 			p.Pct = int(min(100, p.Bytes*100/total))
 			// What is held takes no time until it is resumed.
 			if p.Speed > 0 {
 				eta := int64(math.Round(float64(total-c.HeldBytes-p.Bytes) / p.Speed))
 				p.ETASeconds = &eta
 			}
-		case p.TotalFiles > 0:
-			p.Pct = int(p.Files * 100 / p.TotalFiles)
 		}
 		// Items without a size would add nothing to the total.
 		if c.Waiting+c.Held > 0 {
 			p.Pct = min(p.Pct, 99)
 		}
+	}
+	// rclone leaves a file without a size out of its total until it is done, so alone it is at 100 %.
+	if p.Bytes >= p.TotalBytes && slices.ContainsFunc(p.Transferring, func(f bus.TransferringFile) bool { return f.Size < 0 }) {
+		p.SizesKnown = false
+	}
+	if !p.SizesKnown {
+		// What rclone has found so far is no total: its share would say that all is nearly done.
+		p.TotalBytes, p.Pct, p.ETASeconds = 0, 0, nil
 	}
 	if p.Paused {
 		p.ETASeconds = nil
@@ -283,19 +287,6 @@ func notStarted(running []operations.Item, transferring []bus.TransferringFile, 
 		}
 	}
 	return total
-}
-
-// neverBack keeps the percentage of a transfer from running backwards, as it would when sizes
-// arrive and it goes from counting items to counting bytes. It returns the one to keep.
-func neverBack(p *bus.TransferProgress, plan operations.Plan, board *operations.Board, last int) int {
-	if !ofItems(plan, board) {
-		return 0
-	}
-	p.Pct = max(p.Pct, last)
-	if p.Waiting+p.Held > 0 {
-		p.Pct = min(p.Pct, 99)
-	}
-	return p.Pct
 }
 
 // capCompleted sets the most finished files that stats keeps back to maxCompleted, and lets go of

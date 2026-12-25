@@ -87,9 +87,13 @@ type TransferProgress struct {
 	Held    int `json:"held"`
 	Skipped int `json:"skipped"`
 	Listing int `json:"listing"`
+	// Items is how many files and folders the transfer does one by one, and ItemsDone how many
+	// of them are done. Both are 0 for a transfer that rclone runs as one.
+	Items     int `json:"items,omitempty"`
+	ItemsDone int `json:"itemsDone,omitempty"`
 	// Paused is set while the transfer starts nothing more, because of the pause or a hold.
 	Paused bool `json:"paused"`
-	// SizesKnown is false while TotalBytes and Pct can't count everything. Pct then counts items.
+	// SizesKnown is false while the size of what is left isn't known. TotalBytes and Pct are 0 then.
 	SizesKnown bool `json:"sizesKnown"`
 	// FinishingSince is set while every file in progress is finishing and nothing else is left.
 	FinishingSince int64 `json:"finishingSince,omitempty"`

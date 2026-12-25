@@ -22,7 +22,7 @@ func SumProgress(ps []*bus.TransferProgress) Sum {
 	out := Sum{Pct: -1}
 	var done, total, eta int64
 	known := true
-	growing, pending := false, false
+	growing, unknown, pending := false, false, false
 	for _, p := range ps {
 		if p == nil {
 			continue
@@ -33,6 +33,9 @@ func SumProgress(ps []*bus.TransferProgress) Sum {
 		}
 		out.Running++
 		growing = growing || p.Listing > 0
+		// Without a total, a transfer says more bytes are done than there are, or, before it
+		// has moved any, only how many items it has.
+		unknown = unknown || p.Bytes > p.TotalBytes || !p.SizesKnown && p.Items > 0
 		pending = pending || p.Waiting+p.Held > 0
 		done += p.Bytes
 		total += p.TotalBytes
@@ -45,7 +48,7 @@ func SumProgress(ps []*bus.TransferProgress) Sum {
 	}
 	// A share of a total that still grows would run backwards, and nothing is done while
 	// something waits or is paused.
-	if total > 0 && !growing {
+	if total > 0 && !growing && !unknown {
 		out.Pct = int(min(done*100/total, 100))
 		if pending {
 			out.Pct = min(out.Pct, 99)

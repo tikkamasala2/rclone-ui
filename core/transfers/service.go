@@ -136,6 +136,9 @@ type running struct {
 
 	prev map[fileKey]int64
 	live *bus.TransferProgress
+	// atStop is what was known when the job was stopped, guarded by Service.mu. A tick after
+	// that sees steps that have settled, which looks like a known total.
+	atStop *bus.TransferProgress
 
 	board     *operations.Board
 	startedMS int64
@@ -146,9 +149,7 @@ type running struct {
 	counted operations.Counts
 	// finishing is since when each file in progress has been finishing.
 	finishing map[string]int64
-	// pct is the highest percentage said so far, and listedWaiting what transfers.pending last
-	// reported of a sync's waiting files.
-	pct           int
+	// listedWaiting is what transfers.pending last reported of a sync's waiting files.
 	listedWaiting waitingMark
 }
 
@@ -591,7 +592,7 @@ func (s *Service) finish(rn *running) {
 	}
 	state, errText := stateOf(words(job.Error), out)
 	s.mu.Lock()
-	summary := withLiveTotal(summaryOf(rn.stats, job.Duration), rn.live)
+	summary := endSummary(summaryOf(rn.stats, job.Duration), cmp.Or(rn.atStop, rn.live), state)
 	s.mu.Unlock()
 	finalStats, _ := json.Marshal(summary)
 	snaps := rn.stats.Transferred()
@@ -730,6 +731,16 @@ func summaryOf(stats *accounting.StatsInfo, duration float64) Summary {
 		Deletes: stats.GetDeletes() + stats.DeletedDirs(0), Renames: stats.Renames(0),
 		DurationMs: int64(duration*1000 + 0.5),
 	}
+}
+
+// endSummary is the summary of a transfer that ended. One that ended early without knowing its
+// total has none, so that History doesn't say how far it got.
+func endSummary(sum Summary, live *bus.TransferProgress, state State) Summary {
+	if state != StateCompleted && live != nil && !live.SizesKnown {
+		sum.TotalBytes = 0
+		return sum
+	}
+	return withLiveTotal(sum, live)
 }
 
 func withLiveTotal(sum Summary, live *bus.TransferProgress) Summary {
@@ -1014,7 +1025,7 @@ func (s *Service) Stop(ctx context.Context, id string) error {
 	rn = s.running[id]
 	s.mu.Unlock()
 	if rn != nil {
-		rn.job.Stop()
+		s.stopJob(rn)
 	} else {
 		s.unqueue(id)
 	}
@@ -1022,6 +1033,19 @@ func (s *Service) Stop(ctx context.Context, id string) error {
 	_ = json.Unmarshal([]byte(sources), &srcs)
 	s.changed(id, StateStopped, operation, srcs, destination.String)
 	return nil
+}
+
+// stopJob stops rn's job, and notes first whether its total is known: before the first tick
+// nothing else says, and afterwards the board can't.
+func (s *Service) stopJob(rn *running) {
+	p := progressOf(rn.seq, rn.stats, nil)
+	ofBoard(&p, rn.plan, rn.board, false, rn.stats)
+	s.mu.Lock()
+	if rn.atStop == nil {
+		rn.atStop = &p
+	}
+	s.mu.Unlock()
+	rn.job.Stop()
 }
 
 func (s *Service) StopAll(ctx context.Context) (int, error) {

@@ -269,12 +269,19 @@ export class TransferProgress {
     "listing": number;
 
     /**
+     * Items is how many files and folders the transfer does one by one, and ItemsDone how many
+     * of them are done. Both are 0 for a transfer that rclone runs as one.
+     */
+    "items"?: number;
+    "itemsDone"?: number;
+
+    /**
      * Paused is set while the transfer starts nothing more, because of the pause or a hold.
      */
     "paused": boolean;
 
     /**
-     * SizesKnown is false while TotalBytes and Pct can't count everything. Pct then counts items.
+     * SizesKnown is false while the size of what is left isn't known. TotalBytes and Pct are 0 then.
      */
     "sizesKnown": boolean;
 

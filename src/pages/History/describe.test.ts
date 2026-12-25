@@ -158,6 +158,8 @@ describe('standingOf', () => {
         expect(standingOf(transfer({ state: 'interrupted' }))?.label).toBe('Interrupted')
         const stopped = transfer({ state: 'stopped', stats: stats({ bytes: 42, totalBytes: 100 }) })
         expect(standingOf(stopped)?.label).toBe('Stopped at 42%')
+        const unknown = transfer({ state: 'stopped', stats: stats({ bytes: 42 }) })
+        expect(standingOf(unknown)?.label).toBe('Stopped')
         expect(standingOf(transfer())).toBeNull()
         expect(standingOf(transfer({ state: 'queued' }))).toBeNull()
     })

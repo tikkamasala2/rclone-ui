@@ -352,6 +352,11 @@ msgstr "{done, plural, one {# transferido} other {# transferidos}}"
 msgid "{done} of {all} files"
 msgstr "{done} de {all} archivos"
 
+#. How far a transfer is whose size isn’t known, in the files and folders that it does one by one: "3 of 4 items done".
+#: src/pages/History/progress.ts
+msgid "{done} of {all} items done"
+msgstr "{done} de {all} elementos completados"
+
 #. How much of a transfer has moved: "1.2 GB of 4 GB".
 #: src/pages/History/describe.ts
 msgid "{done} of {total}"
@@ -6722,6 +6727,7 @@ msgid "Queue the files in folders one by one"
 msgstr "Poner en cola uno por uno los archivos de las carpetas"
 
 #: src/components/transfers/rows.ts
+#: src/pages/History/progress.ts
 #: src/pages/History/TransferDetails.tsx
 msgctxt "state of a transfer"
 msgid "Queued"

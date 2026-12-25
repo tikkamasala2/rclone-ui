@@ -109,9 +109,9 @@ type transferOrigin struct {
 }
 
 type transferProgress struct {
-	Percent        int    `json:"percent"`
+	Percent        *int   `json:"percent,omitempty" jsonschema:"the share of the bytes that is done, missing while the total isn't known"`
 	Bytes          int64  `json:"bytes"`
-	TotalBytes     int64  `json:"total_bytes" jsonschema:"the bytes to transfer that rclone has found so far"`
+	TotalBytes     int64  `json:"total_bytes,omitempty" jsonschema:"the bytes to transfer that rclone has found so far, missing while the size of whole folders isn't known"`
 	BytesPerSecond int64  `json:"bytes_per_second"`
 	ETASeconds     *int64 `json:"eta_seconds,omitempty" jsonschema:"the time left, when rclone can tell"`
 	Files          int64  `json:"files"`
@@ -639,8 +639,11 @@ func transferRowOf(t transfers.Transfer) transferRow {
 	}
 	if p := t.Live; p != nil && t.EndedAt == nil {
 		row.Progress = &transferProgress{
-			Percent: p.Pct, Bytes: p.Bytes, TotalBytes: p.TotalBytes, BytesPerSecond: int64(p.Speed),
+			Bytes: p.Bytes, TotalBytes: p.TotalBytes, BytesPerSecond: int64(p.Speed),
 			ETASeconds: p.ETASeconds, Files: p.Files, TotalFiles: p.TotalFiles, Errors: p.Errors,
+		}
+		if p.TotalBytes > 0 {
+			row.Progress.Percent = &p.Pct
 		}
 	}
 	return row
