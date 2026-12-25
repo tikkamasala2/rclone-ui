@@ -52,14 +52,23 @@ export interface RowHandlers {
 /** The ARIA attributes and focus of a row, which the list gives it. */
 export type RowFrame = HTMLAttributes<HTMLDivElement> & { style: CSSProperties }
 
-// The base clears the checkbox's hit area, which reaches past its column, so that a press on the
-// chevron never picks the row.
-const INDENT = 'ps-[calc(0.625rem+var(--level)*14px)] @max-lg:ps-[calc(0.625rem+var(--level)*10px)]'
-
 /** Deeper rows than this are indented no further. */
-const DEEPEST = 8
+export const DEEPEST = 8
 
 const level = (depth: number) => ({ '--level': Math.min(depth, DEEPEST) }) as CSSProperties
+
+// The cell that names a row is measured (`cqw`), so that the indent never takes the name's room:
+// a tree too deep for its column has all its levels indented less, down to none. The step is set
+// on the cell, whose own query is the panel's.
+const NAME_CELL = '@container/name min-w-0 [--step:14px] @max-lg:[--step:10px]'
+
+// The base clears the checkbox's hit area, which reaches past its column, so that a press on the
+// chevron never picks the row. `--levels` is the deepest level in the list, and `--reserved` what
+// the chevron, the icon and a short name take. A narrow cell has no icon, and reserves less.
+const INDENT = cn(
+    'ps-[calc(0.625rem+var(--level)*min(var(--step),max(0px,(100cqw-var(--reserved))/var(--levels))))]',
+    '[--reserved:7.75rem] @max-[10rem]/name:[--reserved:5.625rem]'
+)
 
 export function EntryTreeRow({
     row,
@@ -167,47 +176,55 @@ export function EntryTreeRow({
                         />
                     </div>
 
-                    <div
-                        role="gridcell"
-                        className={cn('flex items-center h-full min-w-0 gap-1 pr-2', INDENT)}
-                        style={level(depth)}
-                    >
-                        {expandable ? (
-                            <button
-                                type="button"
-                                tabIndex={-1}
-                                aria-label={expanded ? t`Collapse ${label}` : t`Expand ${label}`}
-                                className="flex items-center justify-center rounded size-4 shrink-0 cursor-pointer text-default-500 hover:text-foreground"
-                                onClick={(e) => {
-                                    e.stopPropagation()
-                                    handlers.onToggle(row)
-                                }}
-                            >
-                                <AngleRightSmallIcon
-                                    aria-hidden={true}
-                                    className={cn(
-                                        'size-3.5 motion-safe:transition-transform',
-                                        expanded && 'rotate-90'
-                                    )}
-                                />
-                            </button>
-                        ) : (
-                            <span className="size-4 shrink-0" />
-                        )}
-                        <span className="flex items-center min-w-0 gap-2.5">
-                            <FileIcon entry={entry} size="md" />
-                            <RowName
-                                label={label}
-                                title={folderOnly ? undefined : entry.fullPath}
-                            />
-                            {isFavorited && canFavorite && (
-                                <StarIcon
-                                    variant="filled"
-                                    aria-hidden={true}
-                                    className="size-3 shrink-0 text-warning"
-                                />
+                    <div role="gridcell" className={cn(NAME_CELL, 'h-full')}>
+                        <div
+                            className={cn(
+                                'flex items-center h-full min-w-0 gap-1 pr-2 @max-[10rem]/name:pr-1',
+                                INDENT
                             )}
-                        </span>
+                            style={level(depth)}
+                        >
+                            {expandable ? (
+                                <button
+                                    type="button"
+                                    tabIndex={-1}
+                                    aria-label={
+                                        expanded ? t`Collapse ${label}` : t`Expand ${label}`
+                                    }
+                                    className="flex items-center justify-center rounded size-4 shrink-0 cursor-pointer text-default-500 hover:text-foreground"
+                                    onClick={(e) => {
+                                        e.stopPropagation()
+                                        handlers.onToggle(row)
+                                    }}
+                                >
+                                    <AngleRightSmallIcon
+                                        aria-hidden={true}
+                                        className={cn(
+                                            'size-3.5 motion-safe:transition-transform',
+                                            expanded && 'rotate-90'
+                                        )}
+                                    />
+                                </button>
+                            ) : (
+                                <span className="size-4 shrink-0" />
+                            )}
+                            <span className="flex items-center min-w-0 gap-2.5">
+                                <span className="contents @max-[10rem]/name:hidden">
+                                    <FileIcon entry={entry} size="md" />
+                                </span>
+                                <RowName
+                                    label={label}
+                                    title={folderOnly ? undefined : entry.fullPath}
+                                />
+                                {isFavorited && canFavorite && (
+                                    <StarIcon
+                                        variant="filled"
+                                        aria-hidden={true}
+                                        className="size-3 shrink-0 text-warning @max-[14rem]/name:hidden"
+                                    />
+                                )}
+                            </span>
+                        </div>
                     </div>
 
                     <div
@@ -365,37 +382,39 @@ export function StatusTreeRow({
             >
                 {/* Past the checkbox's column, then indented as the folder's rows are. */}
                 <span className="w-9 shrink-0" />
-                <span
-                    className={cn(
-                        'flex items-center min-w-0 gap-2 text-xs text-default-500',
-                        INDENT
-                    )}
-                    style={level(depth)}
-                >
-                    <span className="size-4 shrink-0" />
-                    {busy && late && (
-                        <span
-                            aria-hidden={true}
-                            className="border-2 rounded-full size-3 shrink-0 border-default-300 border-t-default-500 motion-safe:animate-spin"
-                        />
-                    )}
+                <span className={cn(NAME_CELL, 'flex-1')}>
                     <span
-                        className="truncate"
-                        title={status.kind === 'error' ? status.message : ''}
+                        className={cn(
+                            'flex items-center min-w-0 gap-2 text-xs text-default-500',
+                            INDENT
+                        )}
+                        style={level(depth)}
                     >
-                        {statusWords(status, late)}
-                    </span>
-                    {status.kind === 'error' && (
-                        <Button
-                            size="sm"
-                            variant="flat"
-                            excludeFromTabOrder={!tabbable}
-                            className="h-5 min-w-0 px-2 text-xs shrink-0"
-                            onPress={() => onRetry(row.folder)}
+                        <span className="size-4 shrink-0" />
+                        {busy && late && (
+                            <span
+                                aria-hidden={true}
+                                className="border-2 rounded-full size-3 shrink-0 border-default-300 border-t-default-500 motion-safe:animate-spin"
+                            />
+                        )}
+                        <span
+                            className="truncate"
+                            title={status.kind === 'error' ? status.message : ''}
                         >
-                            <Trans>Try again</Trans>
-                        </Button>
-                    )}
+                            {statusWords(status, late)}
+                        </span>
+                        {status.kind === 'error' && (
+                            <Button
+                                size="sm"
+                                variant="flat"
+                                excludeFromTabOrder={!tabbable}
+                                className="h-5 min-w-0 px-2 text-xs shrink-0"
+                                onPress={() => onRetry(row.folder)}
+                            >
+                                <Trans>Try again</Trans>
+                            </Button>
+                        )}
+                    </span>
                 </span>
             </div>
         </div>

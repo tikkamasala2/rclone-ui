@@ -3,6 +3,7 @@
 import { t } from '@lingui/core/macro'
 import { defaultRangeExtractor, type Range, useVirtualizer } from '@tanstack/react-virtual'
 import {
+    type CSSProperties,
     type DragEvent as ReactDragEvent,
     type FocusEvent as ReactFocusEvent,
     type KeyboardEvent as ReactKeyboardEvent,
@@ -15,7 +16,7 @@ import {
 } from 'react'
 import { movedIndex } from '../transfers/selection'
 import { ROW_HEIGHT, startDrag } from './FileList'
-import { EntryTreeRow, type RowHandlers, StatusTreeRow } from './TreeRow'
+import { DEEPEST, EntryTreeRow, type RowHandlers, StatusTreeRow } from './TreeRow'
 import { type EntryRow, type TreeRow, treeKey, typeAhead } from './tree'
 import type { Entry } from './types'
 import { dragStateRef } from './utils'
@@ -76,6 +77,11 @@ export default function TreeList({
     const setFocusKey = (key: string | null) => setFocus({ folder, key })
     const [dragKey, setDragKey] = useState<string | null>(null)
 
+    // The deepest level shown, which the rows' indents share the room by.
+    const levels = useMemo(
+        () => rows.reduce((deepest, row) => Math.max(deepest, Math.min(row.depth, DEEPEST)), 1),
+        [rows]
+    )
     const indexOfKey = useMemo(() => new Map(rows.map((row, i) => [row.key, i])), [rows])
     // Where the focused row was, for when it is gone.
     const last = useRef<{ folder: string; index: number; parentKey: string | null }>({
@@ -318,6 +324,7 @@ export default function TreeList({
                 aria-multiselectable={allowMultiple}
                 aria-rowcount={rows.length}
                 className="w-full h-full overflow-x-hidden overflow-y-auto"
+                style={{ '--levels': levels } as CSSProperties}
                 onScroll={handleScroll}
                 onWheel={userScrolls}
                 onTouchStart={userScrolls}
