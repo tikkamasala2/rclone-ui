@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro'
 import { baseName, currentHost, type Host } from '../../../lib/paths'
-import { isInside } from './drops'
+import { isInside, namesOf } from './drops'
 
 export type Selection = Map<string, 'file' | 'folder'>
 
@@ -33,6 +33,23 @@ export function removeFrom(selection: Selection, key: string, host: Host = curre
     }
 }
 
+/** The keys of a path and of each folder above it, from the root down. */
+function chainOf(path: string, host: Host): string[] {
+    const place = namesOf(path, host)
+    if (!place) return []
+    let key = `${place.at}\u0001`
+    const chain = [key]
+    for (const name of place.names) {
+        key += `${name}\u0000`
+        chain.push(key)
+    }
+    return chain
+}
+
+/**
+ * Selects all the items at once, folders first. It does what `folderHolding` and `addTo` do for
+ * each item, but looks only at the folders above a path, so that 50,000 items don't take minutes.
+ */
 export function selectAllOf(
     selection: Selection,
     items: readonly Item[],
@@ -41,15 +58,53 @@ export function selectAllOf(
     const next = new Map(selection)
     let holder: string | undefined
     const ordered = [...items.filter((item) => item.isDir), ...items.filter((item) => !item.isDir)]
+
+    // The folders selected before, the first of two that name one place.
+    const before = new Map<string, { path: string; order: number }>()
+    // The folders selected now. One that a later folder takes in stays: what it holds, that does.
+    const folders = new Set<string>()
+    // What is selected below each folder, for a folder that takes it in.
+    const below = new Map<string, string[]>()
+    const index = (path: string, chain: string[]) => {
+        for (let i = 0; i < chain.length - 1; i++) {
+            const inside = below.get(chain[i])
+            if (inside) inside.push(path)
+            else below.set(chain[i], [path])
+        }
+    }
+    let order = 0
+    for (const [path, type] of selection) {
+        const chain = chainOf(path, host)
+        index(path, chain)
+        const own = chain.at(-1)
+        if (type === 'folder' && own !== undefined) {
+            folders.add(own)
+            if (!before.has(own)) before.set(own, { path, order })
+        }
+        order++
+    }
+
     for (const item of ordered) {
         if (next.has(item.key)) continue
-        const before = folderHolding(selection, item.key, host)
-        if (before) {
-            holder ??= before
+        const chain = chainOf(item.key, host)
+        const own = chain.pop()
+        let first: { path: string; order: number } | undefined
+        for (const above of chain) {
+            const found = before.get(above)
+            if (found && (!first || found.order < first.order)) first = found
+        }
+        if (first) {
+            holder ??= first.path
             continue
         }
-        if (folderHolding(next, item.key, host)) continue
-        addTo(next, item, host)
+        if (chain.some((above) => folders.has(above))) continue
+        if (item.isDir && own !== undefined) {
+            for (const path of below.get(own) ?? []) next.delete(path)
+            below.delete(own)
+            folders.add(own)
+            index(item.key, [...chain, own])
+        }
+        next.set(item.key, item.isDir ? 'folder' : 'file')
     }
     return { next, holder }
 }

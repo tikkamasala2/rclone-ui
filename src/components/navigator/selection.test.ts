@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { POSIX, WINDOWS } from '../../../lib/paths'
+import { type Host, POSIX, WINDOWS } from '../../../lib/paths'
 import { isInside } from './drops'
 import {
     addTo,
@@ -117,4 +117,72 @@ test('a range in another folder keeps what a range picked in the first', () => {
         'gdrive:c',
         'gdrive:other/y',
     ])
+})
+
+/** Select all as it was: every item looked up in the whole selection. */
+function selectAllBySearch(
+    selection: Selection,
+    items: readonly { key: string; isDir: boolean }[],
+    host: Host
+) {
+    const next = new Map(selection)
+    let holder: string | undefined
+    const ordered = [...items.filter((item) => item.isDir), ...items.filter((item) => !item.isDir)]
+    for (const item of ordered) {
+        if (next.has(item.key)) continue
+        const before = folderHolding(selection, item.key, host)
+        if (before) {
+            holder ??= before
+            continue
+        }
+        if (folderHolding(next, item.key, host)) continue
+        addTo(next, item, host)
+    }
+    return { next, holder }
+}
+
+test('select all gives what a search of the whole selection for each item gave', () => {
+    // A fixed seed, so that a failure repeats.
+    let seed = 7
+    const random = (below: number) => {
+        seed = (seed * 48271) % 2147483647
+        return seed % below
+    }
+    const hosts = [
+        { host: POSIX, roots: ['r:', 'r:/', 'other:', 'r,shared:', '/', '/x', 'bad name?:'] },
+        { host: WINDOWS, roots: ['r:', 'C:\\', 'c:\\', '\\\\nas\\share\\'] },
+    ]
+    const names = ['a', 'A', 'ab', 'b', '', 'c d']
+    for (const { host, roots } of hosts) {
+        for (let round = 0; round < 3000; round++) {
+            const path = () =>
+                roots[random(roots.length)] +
+                Array.from({ length: random(4) }, () => names[random(names.length)]).join('/')
+            const selection = sel(
+                Array.from({ length: random(6) }, () => [path(), random(2) ? 'folder' : 'file'])
+            )
+            const items = Array.from({ length: random(10) }, () => ({
+                key: path(),
+                isDir: random(2) === 0,
+            }))
+            const was = selectAllBySearch(selection, items, host)
+            const is = selectAllOf(selection, items, host)
+            expect([...is.next], JSON.stringify({ selection: [...selection], items })).toEqual([
+                ...was.next,
+            ])
+            expect(is.holder, JSON.stringify({ selection: [...selection], items })).toBe(was.holder)
+        }
+    }
+})
+
+test('select all of 50,000 items does not search the selection for each of them', () => {
+    const items = Array.from({ length: 50_000 }, (_, i) => ({
+        key: `gdrive:big/${i % 2 ? 'folder' : 'file'}${i}`,
+        isDir: i % 2 === 1,
+    }))
+    const start = performance.now()
+    const { next } = selectAllOf(sel([['gdrive:big/folder1/inside', 'file']]), items, POSIX)
+    expect(performance.now() - start).toBeLessThan(5000)
+    expect(next.size).toBe(50_000)
+    expect(next.has('gdrive:big/folder1/inside')).toBe(false)
 })
