@@ -32,3 +32,19 @@ func TestListen(t *testing.T) {
 		}
 	}
 }
+
+// A second listener leaves the first one hearing, and the log gets no more than before either.
+func TestListenTwice(t *testing.T) {
+	var logged []string
+	defer Watch(func(_ slog.Level, msg string) { logged = append(logged, msg) })()
+	Install(nil)
+	var first, second []string
+	ctx := Listen(context.Background(), func(msg string) { first = append(first, msg) })
+	ctx = Listen(ctx, func(msg string) { second = append(second, msg) })
+	fs.DebugfCtx(ctx, nil, "debug")
+	fs.ErrorfCtx(ctx, nil, "error")
+	want := []string{"debug", "error"}
+	if !slices.Equal(first, want) || !slices.Equal(second, want) || !slices.Equal(logged, []string{"error"}) {
+		t.Errorf("heard %q and %q, logged %q", first, second, logged)
+	}
+}

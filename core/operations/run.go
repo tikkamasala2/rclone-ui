@@ -405,14 +405,14 @@ func (p Plan) openStep(ctx context.Context, i int, s Step, rec *Record) (context
 // transferDir copies or moves a folder as one.
 func (p Plan) transferDir(ctx context.Context, s Step, src, dst fs.Fs) error {
 	if s.Op == OpCopy {
-		return rcsync.CopyDir(ctx, dst, src, s.CreateEmptySrcDirs)
+		return cutShort(ctx, rcsync.CopyDir(ctx, dst, src, s.CreateEmptySrcDirs))
 	}
 	// operations.DirMove is not used, because its fallback runs the moves on a context of
 	// its own, outside the job's stats group, and they keep going after a stop.
 	if caseOnlyDirs(src, dst) {
 		return moveDirCaseOnly(ctx, s, src, dst)
 	}
-	if err := rcsync.MoveDir(ctx, dst, src, s.DeleteEmptySrcDirs, s.CreateEmptySrcDirs); err != nil || !(s.Rename || s.RemoveSrc) {
+	if err := moveWhole(ctx, dst, src, s.DeleteEmptySrcDirs, s.CreateEmptySrcDirs); err != nil || !(s.Rename || s.RemoveSrc) {
 		return err
 	}
 	removeEmptied(ctx, src)
@@ -429,7 +429,7 @@ func (p Plan) runStep(ctx context.Context, i int, s Step, rec *Record) error {
 		return p.transferDir(rec.hear(ctx, i), s, excepted(s, src), dst)
 	case OpSync:
 		rec.setNoting(ctx, false)
-		err := rcsync.Sync(rcops.WithLogger(ctx, rec.syncLogger(i)), dst, src, s.CreateEmptySrcDirs)
+		err := cutShort(ctx, rcsync.Sync(rcops.WithLogger(ctx, rec.syncLogger(i)), dst, src, s.CreateEmptySrcDirs))
 		// rclone only logs the errors that made it skip the deletes. The last one is added as text
 		// only, because errs.Of reads a canceled error anywhere in the chain as a cancel.
 		if last := accounting.Stats(ctx).GetLastError(); errors.Is(err, fs.ErrorNotDeleting) && last != nil {
@@ -452,7 +452,7 @@ func (p Plan) runStep(ctx context.Context, i int, s Step, rec *Record) error {
 			// bisync only logs why it aborted.
 			return fmt.Errorf("%s: %w", noListings, err)
 		}
-		return p.bisyncError(ctx, err, src, dst, said)
+		return p.bisyncError(ctx, cutShort(ctx, err), src, dst, said)
 	case OpCopyFile:
 		return rcops.CopyFile(ctx, dst, src, s.DstRemote, s.SrcRemote)
 	case OpMoveFile:

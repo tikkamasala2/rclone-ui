@@ -99,7 +99,7 @@ func moveDirCaseOnly(ctx context.Context, s Step, src, dst fs.Fs) error {
 		return err
 	}
 	if atSrc || !atTmp {
-		if err := moveDir(ctx, tmp, src, s.DeleteEmptySrcDirs, s.CreateEmptySrcDirs); err != nil {
+		if err := moveWhole(ctx, tmp, src, s.DeleteEmptySrcDirs, s.CreateEmptySrcDirs); err != nil {
 			// i18n: The folder, its temporary name, and rclone's error.
 			return errs.Errorf("%q was partly moved to %q: %w", from, via, err)
 		}
@@ -107,7 +107,7 @@ func moveDirCaseOnly(ctx context.Context, s Step, src, dst fs.Fs) error {
 		// folder is dst, so the second move would merge into it under the old spelling.
 		removeEmptied(ctx, src)
 	}
-	if err := moveDir(ctx, dst, tmp, s.DeleteEmptySrcDirs, s.CreateEmptySrcDirs); err != nil {
+	if err := moveWhole(ctx, dst, tmp, s.DeleteEmptySrcDirs, s.CreateEmptySrcDirs); err != nil {
 		// i18n: The folder, its temporary name, its new name, rclone's error, then the temporary and the new name again.
 		return errs.Errorf("%q is now %q: renaming it to %q failed: %w. Retry, or rename %q to %q, to finish.",
 			from, via, to, err, via, to)

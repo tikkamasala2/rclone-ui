@@ -96,15 +96,15 @@ func (s *Service) launch(p *pending) (*running, error) {
 		case <-cleared:
 		case <-ctx.Done():
 		}
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		var err error
-		if ready != nil {
+		err := ctx.Err()
+		if err == nil && ready != nil {
 			err = ready(ctx)
 		}
 		if err == nil {
 			err = plan.Run(ctx, s.exe, rec, p.board)
+		} else if ctx.Err() != nil {
+			// Nothing starts any more. This records every step as not done.
+			_ = plan.Run(ctx, s.exe, rec, p.board)
 		}
 		ranOut.Store(ctx.Err() == nil)
 		return err
