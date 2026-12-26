@@ -54,7 +54,7 @@ func leftOf(stats counters, running []operations.Item, whole int, transferring [
 }
 
 // leftOfFolder is what is left of a folder that runs whole. rclone's total grows while it goes
-// through the folder, so until it has, the item's own size counts, if it has one.
+// through the folder, so until it has, the size from before the folder's turn counts, if known.
 func (t tally) leftOfFolder(it operations.Item, stats *accounting.StatsInfo) (left int64, known, found bool) {
 	// Asked first, so that what is read afterwards is complete when the answer is yes.
 	found = t.rec.Found(it.Step)

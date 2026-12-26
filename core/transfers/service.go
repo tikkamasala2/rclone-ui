@@ -594,7 +594,13 @@ func (s *Service) finish(rn *running) {
 	}
 	state, errText := stateOf(words(job.Error), out)
 	s.mu.Lock()
-	summary := endSummary(summaryOf(rn.stats, job.Duration), cmp.Or(rn.atStop, rn.live), state)
+	live := cmp.Or(rn.atStop, rn.live)
+	// With a group per folder, what rclone counted of a completed transfer is its total. The last
+	// tick may still have had a file that rclone then found to be at the destination.
+	if state == StateCompleted && len(rn.rec.StepStats()) > 0 {
+		live = nil
+	}
+	summary := endSummary(summaryOf(rn.stats, job.Duration), live, state)
 	s.mu.Unlock()
 	// rclone counts by name, so it misses one of two copied folders' files that have the same.
 	// The board has each file of a split folder, but none of a folder that ran as one.

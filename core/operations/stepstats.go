@@ -94,19 +94,27 @@ func (r *Record) DropStats(ctx context.Context) {
 	}
 }
 
+// countsApart reports whether the folders of a plan that runs with ctx's options count in groups
+// of their own, which is also what a total of them takes.
+func (r *Record) countsApart(ctx context.Context) bool {
+	ci := fs.GetConfig(ctx)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.groups.completed > 0 && ci.MaxTransfer < 0 && ci.MaxDelete < 0 && ci.MaxDeleteSize < 0
+}
+
 // groupOf returns the stats group that step i of p counts in: group, which is the plan's, or one
 // of its own. ctx has the options that the step runs with.
 //
 // rclone checks these limits against the numbers of one group. They are for the whole transfer, so
 // with any of them set all steps count in the plan's group.
 func (r *Record) groupOf(ctx context.Context, p Plan, i int, group string) string {
-	s, ci := p.Steps[i], fs.GetConfig(ctx)
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if r.groups.completed <= 0 || len(p.Steps) < 2 || s.Op != OpCopy && s.Op != OpMove ||
-		ci.MaxTransfer >= 0 || ci.MaxDelete >= 0 || ci.MaxDeleteSize >= 0 {
+	s := p.Steps[i]
+	if len(p.Steps) < 2 || s.Op != OpCopy && s.Op != OpMove || !r.countsApart(ctx) {
 		return group
 	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	for _, g := range r.groups.steps {
 		// A folder that was held back runs a second time.
 		if g.step == i {

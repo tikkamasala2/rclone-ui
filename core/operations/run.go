@@ -168,6 +168,9 @@ func (p Plan) Run(ctx context.Context, exe string, rec *Record, board *Board) er
 		}
 		return ctx
 	}
+	if rec.countsApart(folderCtx) {
+		defer p.sizeFolders(folderCtx, group, board)()
+	}
 	var wg sync.WaitGroup
 	for {
 		item, ok := board.Next(ctx)
