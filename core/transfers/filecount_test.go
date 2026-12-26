@@ -21,7 +21,7 @@ func TestMovedFilesAreCounted(t *testing.T) {
 	var most int64
 	testutil.Eventually(t, 30*time.Second, "the end", func() bool {
 		if live, ok := f.s.Live()[st.ID]; ok {
-			if live.TotalFiles != 0 || live.Files < most || live.Files > 9 {
+			if live.TotalFiles != 0 && live.TotalFiles != 9 || live.Files < most || live.Files > 9 {
 				t.Errorf("%d of %d files, after %d", live.Files, live.TotalFiles, most)
 			}
 			most = live.Files

@@ -10,18 +10,24 @@ import (
 	"github.com/rclone/rclone-ui/core/rclone"
 )
 
-// leftOf is how many bytes the running items still have to transfer, each looked for among the
-// files of its own folder. What rclone still queues of a folder that runs whole isn't in it.
-func leftOf(stats counters, running []operations.Item, transferring []bus.TransferringFile) (left int64) {
-	t, _ := stats.(tally)
-	var steps []operations.StepStats
-	if t.rec != nil {
-		steps = t.rec.StepStats()
+// leftOf is how many bytes the running items still have to transfer. known is false while that
+// isn't known of a folder that rclone goes through itself. found is true when rclone has found all
+// of every folder that runs whole, so that its own numbers of them are complete.
+func leftOf(stats counters, running []operations.Item, whole int, transferring []bus.TransferringFile) (left int64, known, found bool) {
+	t, ok := stats.(tally)
+	if !ok {
+		return leftOfFiles(running, transferring, stats), whole == 0, whole == 0
 	}
+	steps := t.rec.StepStats()
 	if len(steps) == 0 {
-		return leftOfFiles(running, transferring, stats)
+		if len(running) == 1 && running[0].Folder && len(t.rec.Steps()) == 1 {
+			return t.leftOfFolder(running[0], t.own)
+		}
+		return leftOfFiles(running, transferring, stats), whole == 0, whole == 0
 	}
+	known, found = true, true
 	for _, s := range steps {
+		// A folder's own item comes first among its step's, and is there while it runs whole.
 		var mine []operations.Item
 		running = slices.DeleteFunc(slices.Clone(running), func(it operations.Item) bool {
 			if it.Step == s.Step {
@@ -29,11 +35,35 @@ func leftOf(stats counters, running []operations.Item, transferring []bus.Transf
 			}
 			return it.Step == s.Step
 		})
-		if !s.Ended {
+		switch {
+		case s.Ended:
+		case len(mine) > 0 && mine[0].Folder:
+			n, ok, all := t.leftOfFolder(mine[0], s.StatsInfo)
+			left, known, found = left+n, known && ok, found && all
+		default:
 			left += leftOfFiles(mine, inProgress(s.StatsInfo), s)
 		}
 	}
-	return left + leftOfFiles(running, inProgress(t.own), t.own)
+	// A folder that was taken from the queue a moment ago has no group yet.
+	for _, it := range running {
+		if it.Folder {
+			left, known, found = left+max(it.Size, 0), known && it.Size >= 0, false
+		}
+	}
+	return left + leftOfFiles(running, inProgress(t.own), t.own), known, found
+}
+
+// leftOfFolder is what is left of a folder that runs whole. rclone's total grows while it goes
+// through the folder, so until it has, the item's own size counts, if it has one.
+func (t tally) leftOfFolder(it operations.Item, stats *accounting.StatsInfo) (left int64, known, found bool) {
+	// Asked first, so that what is read afterwards is complete when the answer is yes.
+	found = t.rec.Found(it.Step)
+	done := stats.GetBytes()
+	left = max(rclone.StatsOf(stats, true).TotalBytes-done, 0)
+	if found {
+		return left, true, true
+	}
+	return max(left, it.Size-done), it.Size >= 0, false
 }
 
 // leftOfFiles is what is left of the files in progress, and of the running items that rclone hasn't

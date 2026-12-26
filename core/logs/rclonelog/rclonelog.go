@@ -55,7 +55,10 @@ func level() slog.Level {
 	return fs.LogLevelToSlog(fs.GetConfig(context.Background()).LogLevel)
 }
 
-func (h *handler) Enabled(_ context.Context, l slog.Level) bool { return l >= level() }
+func (h *handler) Enabled(ctx context.Context, l slog.Level) bool {
+	_, listening := listener(ctx)
+	return listening || l >= level()
+}
 
 var watchers struct {
 	sync.Mutex
@@ -96,6 +99,12 @@ func tell(level slog.Level, msg string) {
 }
 
 func (h *handler) Handle(ctx context.Context, r slog.Record) error {
+	if l, ok := listener(ctx); ok {
+		l.fn(r.Message)
+		if r.Level < level() || r.Level < l.level {
+			return nil
+		}
+	}
 	tell(r.Level, r.Message)
 	if h.next == nil {
 		return nil

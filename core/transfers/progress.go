@@ -211,8 +211,7 @@ func progressOf(seq int64, stats counters, done []accounting.TransferSnapshot) b
 }
 
 // ofBoard adds what the board knows to a transfer's progress. A plan of several steps takes its
-// totals from the board, because each folder step overwrites the one queue count that rclone
-// keeps for the transfer. Its files are then its items.
+// totals from the board and from the stats of each folder (leftOf). Its files are then its items.
 func ofBoard(p *bus.TransferProgress, plan operations.Plan, board *operations.Board, paused bool,
 	stats counters) {
 	c, running := board.CountsAndRunning()
@@ -225,15 +224,23 @@ func ofBoard(p *bus.TransferProgress, plan operations.Plan, board *operations.Bo
 	p.SizesKnown = true
 	if ofItems(plan, board) {
 		whole, folders := board.WholeFolders()
-		p.SizesKnown = c.SizesKnown && !c.Growing && whole == 0
+		left, known, found := leftOf(stats, running, whole, p.Transferring)
+		p.SizesKnown = c.SizesKnown && !c.Growing && known
 		p.ItemsDone, p.Items = c.Done, c.Done+c.Failed+c.Running+c.Waiting+c.Held+c.Listing
 		if folders > 0 {
-			p.Files, p.TotalFiles = filesOf(plan, stats), 0
+			p.Files = filesOf(plan, stats)
+			if _, ok := stats.(tally); ok && p.SizesKnown && found && c.Waiting+c.Held == 0 {
+				// With nothing left to list or to start, rclone's own number is complete. It is read
+				// again, because rclone may have found the last since p was made.
+				p.TotalFiles = max(rclone.StatsOf(stats, true).TotalTransfers, p.Files)
+			} else {
+				p.TotalFiles = 0
+			}
 		} else {
 			done, all := board.FileCount()
 			p.Files, p.TotalFiles = int64(done), int64(all)
 		}
-		total := p.Bytes + c.WaitingBytes + c.HeldBytes + leftOf(stats, running, p.Transferring)
+		total := p.Bytes + c.WaitingBytes + c.HeldBytes + left
 		p.TotalBytes, p.Pct, p.ETASeconds = total, 0, nil
 		if p.SizesKnown && total > 0 {
 			p.Pct = int(min(100, p.Bytes*100/total))

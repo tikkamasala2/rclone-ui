@@ -36,6 +36,8 @@ type stepGroups struct {
 	// plan's group.
 	completed int
 	steps     []stepGroup
+	// found has the steps whose folder rclone has gone through (see hear).
+	found map[int]bool
 	// named counts the folder steps whose source a name stands for (see namesOf).
 	named map[string]int
 }

@@ -23,6 +23,7 @@ import (
 	"github.com/rclone/rclone-ui/core/internal/syncx"
 	"github.com/rclone/rclone-ui/core/internal/testdb"
 	"github.com/rclone/rclone-ui/core/internal/testutil"
+	"github.com/rclone/rclone-ui/core/logs/rclonelog"
 	"github.com/rclone/rclone-ui/core/notifications"
 	"github.com/rclone/rclone-ui/core/operations"
 	"github.com/rclone/rclone-ui/core/rclone"
@@ -30,6 +31,7 @@ import (
 
 func TestMain(m *testing.M) {
 	slog.SetDefault(slog.New(slog.DiscardHandler))
+	rclonelog.Install(nil)
 	testutil.Main(m, func(dir string) error {
 		conf := filepath.Join(dir, "rclone.conf")
 		if err := os.WriteFile(conf, nil, 0o600); err != nil {

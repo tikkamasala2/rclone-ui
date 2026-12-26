@@ -36,10 +36,16 @@ func distinct(folder, file int) string { return fmt.Sprintf("%d-%d", folder, fil
 
 func moving(s *Spec) { s.Form.Operation = operations.OperationMove }
 
-// rclone lists whole folders itself, so what it has found is no total, and no share of one shows.
+// unread keeps rclone from going through a folder before it has moved most of it.
+func unread(p *operations.Plan) *operations.Plan {
+	p.Config["max_backlog"] = 0
+	return p
+}
+
+// What rclone has found so far of a folder is no total, and no share of one shows.
 func TestMovedFoldersHaveNoTotal(t *testing.T) {
 	f := newFixture(t)
-	st := f.plan(moveOf(t, 3, 200<<10, "20K", distinct), moving)
+	st := f.plan(unread(moveOf(t, 3, 200<<10, "20K", distinct)), moving)
 	var live bus.TransferProgress
 	testutil.Eventually(t, 10*time.Second, "bytes", func() bool {
 		live = f.s.Live()[st.ID]
@@ -107,7 +113,7 @@ func TestStopKeepsNoUnknownTotal(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := newFixture(t)
-			st := f.plan(moveOf(t, 3, 200<<10, "100K", distinct), moving)
+			st := f.plan(unread(moveOf(t, 3, 200<<10, "100K", distinct)), moving)
 			f.s.mu.Lock()
 			rn := f.s.running[st.ID]
 			f.s.mu.Unlock()

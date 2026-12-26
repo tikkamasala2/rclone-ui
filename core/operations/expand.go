@@ -240,7 +240,7 @@ func (p Plan) runFolder(ctx context.Context, i int, id string, s Step, rec *Reco
 		if !board.Unsplit(id) {
 			return errHeldBack
 		}
-		return p.transferDir(ctx, s, excepted(s, src), dst)
+		return p.transferDir(rec.hear(ctx, i), s, excepted(s, src), dst)
 	}
 	board.Open(id)
 	f := &folderRun{

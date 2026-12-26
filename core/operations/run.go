@@ -423,7 +423,7 @@ func (p Plan) runStep(ctx context.Context, i int, s Step, rec *Record) error {
 	}
 	switch s.Op {
 	case OpCopy, OpMove:
-		return p.transferDir(ctx, s, excepted(s, src), dst)
+		return p.transferDir(rec.hear(ctx, i), s, excepted(s, src), dst)
 	case OpSync:
 		rec.setNoting(ctx, false)
 		err := rcsync.Sync(rcops.WithLogger(ctx, rec.syncLogger(i)), dst, src, s.CreateEmptySrcDirs)
