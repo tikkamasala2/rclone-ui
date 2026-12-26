@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Where the shared build queue wl is installed, a coding agent's run waits its turn there. Anyone else's runs directly.
+# --print-tags only prints, so it never waits.
+if [ -z "${WL_ID:-}" ] && [ "${WL_SCRIPT:-}" != "$$" ] && [[ " $* " != *" --print-tags "* ]] && command -v wl >/dev/null 2>&1; then
+    exec env WL_SCRIPT="$$" wl run --kind build --why "build of Rclone UI" -- bash "$0" "$@"
+fi
 cd "$(dirname "$0")/.."
 
 skip_frontend=false

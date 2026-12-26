@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# Where the shared build queue wl is installed, a coding agent's run waits its turn there. Anyone else's runs directly.
+if [ -z "${WL_ID:-}" ] && [ "${WL_SCRIPT:-}" != "$$" ] && command -v wl >/dev/null 2>&1; then
+    exec env WL_SCRIPT="$$" wl run --kind test --why "checks of Rclone UI" -- bash "$0" "$@"
+fi
 # Use the physical path, because npm names the root package by it, and build/notices finds the
 # root package to skip by comparing the two.
 cd -P "$(dirname "$0")/.."
