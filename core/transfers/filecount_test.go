@@ -12,8 +12,8 @@ import (
 	"github.com/rclone/rclone-ui/core/operations"
 )
 
-// Three folders that hold files of the same names are moved at once. rclone's own count of the
-// transferred files misses some of them, and the folders are no files.
+// Three folders that hold files of the same names are moved at once. Each folder counts apart, so
+// none is missed, and the folders are no files.
 func TestMovedFilesAreCounted(t *testing.T) {
 	f := newFixture(t)
 	st := f.plan(moveOf(t, 3, 40<<10, "20K", func(_, file int) string { return strconv.Itoa(file) }), moving,
@@ -28,7 +28,7 @@ func TestMovedFilesAreCounted(t *testing.T) {
 		}
 		return f.get(st.ID).EndedAt != nil
 	})
-	if got := f.get(st.ID); got.State != StateCompleted || max(got.Stats.Transfers, got.Stats.Renames) != 9 {
+	if got := f.get(st.ID); got.State != StateCompleted || got.Stats.Transfers != 9 {
 		t.Fatalf("%s %+v", got.State, got.Stats)
 	}
 	files, err := f.s.Files(f.ctx, st.ID, FilesQuery{Outcome: OutcomeTransferred})

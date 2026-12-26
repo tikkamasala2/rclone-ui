@@ -155,7 +155,8 @@ export function finishingWarning(count: number): string {
 
 /** Whether rclone's name of a file in progress is of the file at `source`. */
 function isAt(source: string, name: string): boolean {
-    return source.endsWith(`/${name}`) || source.endsWith(`:${name}`)
+    // Of several folders, a name can start with its folder's whole source.
+    return source === name || source.endsWith(`/${name}`) || source.endsWith(`:${name}`)
 }
 
 /**

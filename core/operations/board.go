@@ -1052,6 +1052,10 @@ func (it *boardItem) visible() bool {
 func (b *Board) List(f Filter, offset, limit int) (items []Item, total int) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	return b.list(f, offset, limit)
+}
+
+func (b *Board) list(f Filter, offset, limit int) (items []Item, total int) {
 	needle := strings.ToLower(strings.TrimSpace(f.Search))
 	items = []Item{}
 	add := func(it *boardItem) {
@@ -1120,6 +1124,10 @@ func (b *Board) unrun() []Item {
 func (b *Board) Counts() Counts {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	return b.counts()
+}
+
+func (b *Board) counts() Counts {
 	c := Counts{SizesKnown: true, Done: b.before + b.filesDone, Failed: b.filesFailed, Skipped: b.filesSkip}
 	// A file that only waits for its comparison most likely transfers nothing.
 	bytes := func(it *boardItem) int64 {

@@ -77,10 +77,11 @@ func (s *Service) tick(ctx context.Context) bool {
 	var pendingIDs []string
 	items := make(map[string]bus.TransferProgress, len(all))
 	for _, rn := range all {
-		done := rn.stats.Transferred()
+		done := rn.finished()
 		capCompleted(rn.stats)
 		stepOf := stepMatcher(rn.plan, rn.rec.Steps())
 		p := progressOf(rn.seq, rn.stats, done)
+		rn.steadySpeed(&p)
 		ofBoard(&p, rn.plan, rn.board, paused, rn.stats)
 		rn.finishing = markFinishing(&p, rn.finishing, s.now().UnixMilli())
 		c, w := rn.board.Counts(), rn.waitingMark()
@@ -98,7 +99,7 @@ func (s *Service) tick(ctx context.Context) bool {
 		seen := make(map[fileKey]int64, len(done))
 		var rows []fileRow
 		for _, snap := range done {
-			k := fileKey{snap.SrcFs, snap.Name, snap.What}
+			k := keyOf(snap)
 			at := snap.CompletedAt.UnixNano()
 			seen[k] = at
 			if rn.prev[k] != at {
@@ -157,7 +158,7 @@ func (s *Service) tick(ctx context.Context) bool {
 	return true
 }
 
-func progressOf(seq int64, stats *accounting.StatsInfo, done []accounting.TransferSnapshot) bus.TransferProgress {
+func progressOf(seq int64, stats counters, done []accounting.TransferSnapshot) bus.TransferProgress {
 	st := rclone.StatsOf(stats, false)
 	p := bus.TransferProgress{
 		Seq: seq, State: string(StateRunning),
@@ -213,8 +214,8 @@ func progressOf(seq int64, stats *accounting.StatsInfo, done []accounting.Transf
 // totals from the board, because each folder step overwrites the one queue count that rclone
 // keeps for the transfer. Its files are then its items.
 func ofBoard(p *bus.TransferProgress, plan operations.Plan, board *operations.Board, paused bool,
-	stats *accounting.StatsInfo) {
-	c := board.Counts()
+	stats counters) {
+	c, running := board.CountsAndRunning()
 	p.Waiting, p.Held, p.Skipped, p.Listing = c.Waiting, c.Held, c.Skipped, c.Listing
 	// A folder that still lists, or waits to be listed, has more to come.
 	if c.Growing {
@@ -223,7 +224,6 @@ func ofBoard(p *bus.TransferProgress, plan operations.Plan, board *operations.Bo
 	p.Paused = board.Idle() || paused && board.Pauses() && !plan.Whole() && !board.RunningFolder()
 	p.SizesKnown = true
 	if ofItems(plan, board) {
-		running, _ := board.List(operations.Filter{States: []operations.ItemState{operations.ItemRunning}}, 0, 0)
 		whole, folders := board.WholeFolders()
 		p.SizesKnown = c.SizesKnown && !c.Growing && whole == 0
 		p.ItemsDone, p.Items = c.Done, c.Done+c.Failed+c.Running+c.Waiting+c.Held+c.Listing
@@ -233,11 +233,7 @@ func ofBoard(p *bus.TransferProgress, plan operations.Plan, board *operations.Bo
 			done, all := board.FileCount()
 			p.Files, p.TotalFiles = int64(done), int64(all)
 		}
-		total := p.Bytes + c.WaitingBytes + c.HeldBytes
-		for _, t := range p.Transferring {
-			total += max(t.Size-t.Bytes, 0)
-		}
-		total += notStarted(running, p.Transferring, stats)
+		total := p.Bytes + c.WaitingBytes + c.HeldBytes + leftOf(stats, running, p.Transferring)
 		p.TotalBytes, p.Pct, p.ETASeconds = total, 0, nil
 		if p.SizesKnown && total > 0 {
 			p.Pct = int(min(100, p.Bytes*100/total))
@@ -265,10 +261,10 @@ func ofBoard(p *bus.TransferProgress, plan operations.Plan, board *operations.Bo
 	}
 }
 
-// filesOf counts the files that rclone has transferred. It counts by name, so of two folders that
-// have a file of the same name in progress it misses one. Each file that it moves also counts as
-// a rename, whatever its name.
-func filesOf(plan operations.Plan, stats *accounting.StatsInfo) int64 {
+// filesOf counts the files that rclone has transferred. Folders that share a group (see
+// operations.StepStats) are counted by name, so of two that have a file of the same name in progress
+// it misses one. Each file that it moves also counts as a rename, whatever its name.
+func filesOf(plan operations.Plan, stats counters) int64 {
 	n := stats.GetTransfers()
 	if !slices.ContainsFunc(plan.Steps, func(s operations.Step) bool { return s.Op != operations.OpMove && s.Op != operations.OpMoveFile }) {
 		n = max(n, stats.Renames(0))
@@ -283,7 +279,7 @@ func ofItems(plan operations.Plan, board *operations.Board) bool {
 
 // notStarted is the size of the running files that rclone hasn't started to count, which would
 // otherwise be missing from the total until it does.
-func notStarted(running []operations.Item, transferring []bus.TransferringFile, stats *accounting.StatsInfo) int64 {
+func notStarted(running []operations.Item, transferring []bus.TransferringFile, stats counters) int64 {
 	if !slices.ContainsFunc(running, func(it operations.Item) bool { return !it.Folder && it.Size > 0 }) {
 		return 0
 	}
@@ -314,7 +310,7 @@ func notStarted(running []operations.Item, transferring []bus.TransferringFile, 
 // capCompleted sets the most finished files that stats keeps back to maxCompleted, and lets go of
 // the oldest ones past it. A bisync lifts the cap (see maxCompleted), and without it each tick
 // would copy and sort every file that the bisync finished, and its end would write them all.
-func capCompleted(stats *accounting.StatsInfo) {
+func capCompleted(stats counters) {
 	stats.SetMaxCompletedTransfers(maxCompleted)
 	stats.RemoveDoneTransfers()
 }

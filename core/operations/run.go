@@ -34,6 +34,7 @@ type Record struct {
 	failed   []Failure
 	failures int
 	noted    noted
+	groups   stepGroups
 }
 
 type StepRecord struct {
@@ -185,11 +186,12 @@ func (p Plan) Run(ctx context.Context, exe string, rec *Record, board *Board) er
 			s.Except = slices.Compact(slices.Sorted(slices.Values(slices.Concat(s.Except, removed))))
 			rec.update(i, func(r *StepRecord) { r.Removed, r.Except = len(removed), s.Except })
 		}
+		stepGroup := rec.groupOf(stepCtx, p, i, group)
 		wg.Go(func() {
 			err := stepCtx.Err()
 			heldBack := false
 			if err == nil {
-				_, err = rclone.Run(stepCtx, rclone.CallOpts{Group: group}, func(ctx context.Context) error {
+				_, err = rclone.Run(stepCtx, rclone.CallOpts{Group: stepGroup}, func(ctx context.Context) error {
 					return guard(ctx, s, item.ID, board, func() error {
 						if item.expand {
 							err := p.runFolder(ctx, i, item.ID, s, rec, board)

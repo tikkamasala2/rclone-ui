@@ -88,6 +88,18 @@ describe('withLive', () => {
         expect(row.bytes).toBe(2)
     })
 
+    it('finds it when rclone names it by its whole source', () => {
+        const live = {
+            a: job({ transferring: [{ name: 'drive:clip.mov', size: 1, bytes: 1, speed: 1 }] }),
+        }
+        const [row] = withLive(
+            [item({ source: 'drive:clip.mov' })],
+            [{ transfer: 'a', total: 2 }],
+            live
+        )
+        expect(row.bytes).toBe(1)
+    })
+
     it("gives a lone folder the transfer's numbers, and no other folder any", () => {
         const folder = item({ name: 'trip', folder: true })
         const live = { a: job({}) }

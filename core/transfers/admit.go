@@ -79,6 +79,7 @@ func (s *Service) launch(p *pending) (*running, error) {
 	stats.SetMaxCompletedTransfers(maxCompleted)
 
 	plan, rec := rw.plan, operations.NewRecord(rw.plan)
+	rec.CountApart(maxCompleted)
 	ranOut := new(atomic.Bool)
 	var ready func(context.Context) error
 	if p.waited {
@@ -113,7 +114,7 @@ func (s *Service) launch(p *pending) (*running, error) {
 	}
 	rn := &running{
 		id: rw.id, group: group, seq: p.seq, operation: rw.operation, dryRun: rw.dryRun,
-		plan: plan, rec: rec, stats: stats, job: job, ranOut: ranOut,
+		plan: plan, rec: rec, stats: tally{stats, rec}, job: job, ranOut: ranOut,
 		owner: p.owner, watcher: p.owner != nil && rw.origin.Kind == OriginWatcher,
 		ended: make(chan struct{}), launched: make(chan struct{}),
 		quiet: p.quiet && !p.waited, free: p.free, cleared: cleared,

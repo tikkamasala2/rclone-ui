@@ -1,7 +1,6 @@
 package rclone
 
 import (
-	"github.com/rclone/rclone/fs/accounting"
 	"github.com/rclone/rclone/fs/rc"
 )
 
@@ -24,7 +23,7 @@ type StatsTransfer struct {
 	Speed float64 `json:"speedAvg"`
 }
 
-func StatsOf(stats *accounting.StatsInfo, short bool) Stats {
+func StatsOf(stats Reporter, short bool) Stats {
 	out, _ := stats.RemoteStats(short)
 	return ReadStats(out)
 }

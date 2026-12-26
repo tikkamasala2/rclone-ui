@@ -121,7 +121,7 @@ type running struct {
 	dryRun    bool
 	plan      operations.Plan
 	rec       *operations.Record
-	stats     *accounting.StatsInfo
+	stats     counters
 	job       *jobs.Job
 	ranOut    *atomic.Bool
 	owner     Owner
@@ -136,6 +136,8 @@ type running struct {
 
 	prev map[fileKey]int64
 	live *bus.TransferProgress
+	// stoodIn counts the ticks in a row that showed the last speed (see steadySpeed).
+	stoodIn int
 	// atStop is what was known when the job was stopped, guarded by Service.mu. A tick after
 	// that sees steps that have settled, which looks like a known total.
 	atStop *bus.TransferProgress
@@ -636,6 +638,7 @@ func (s *Service) finish(rn *running) {
 	delete(s.running, rn.id)
 	delete(s.open, rn.id)
 	s.mu.Unlock()
+	rn.rec.DropStats(ctx)
 	rclone.DeleteGroup(ctx, rn.group)
 
 	if final == StateFailed {
@@ -729,9 +732,9 @@ func (s *Service) writeEnd(ctx context.Context, tx *sql.Tx, id string, final *St
 }
 
 // DeletedDirs and Renames add their argument and return the total.
-func deletesOf(stats *accounting.StatsInfo) int64 { return stats.GetDeletes() + stats.DeletedDirs(0) }
+func deletesOf(stats counters) int64 { return stats.GetDeletes() + stats.DeletedDirs(0) }
 
-func summaryOf(stats *accounting.StatsInfo, duration float64) Summary {
+func summaryOf(stats counters, duration float64) Summary {
 	return Summary{
 		Bytes: stats.GetBytes(), TotalBytes: rclone.StatsOf(stats, true).TotalBytes,
 		Transfers: stats.GetTransfers(), Checks: stats.GetChecks(), Errors: stats.GetErrors(),
